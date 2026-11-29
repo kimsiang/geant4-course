@@ -349,6 +349,10 @@ def process(name, out_dir):
         text = text.replace('<link rel="stylesheet" href="assets/course.css">',
                             '<link rel="stylesheet" href="assets/fonts/fonts.css">\n<link rel="stylesheet" href="assets/course.css">', 1)
 
+    if 'assets/player-ui.css' not in text:
+        text = text.replace('<link rel="stylesheet" href="assets/course.css">',
+                            '<link rel="stylesheet" href="assets/course.css">\n<link rel="stylesheet" href="assets/player-ui.css">', 1)
+
     # ---- sprite
     text = re.sub(r"\n*<!--shell:sprite-->.*?<!--/shell:sprite-->", "", text, flags=re.S)
     text = re.sub(r"<body>\n*", lambda _: "<body>\n" + sprite() + "\n", text, count=1)
@@ -361,7 +365,7 @@ def process(name, out_dir):
     top = ('<!--shell:top--><a class="skip" href="#main">' + bi("Skip to content", "跳到正文") + '</a>\n'
            '<header class="topbar"><div class="tb-in">'
            '<button type="button" class="nav-toggle" aria-controls="nav" aria-expanded="false">' + icon("menu") +
-           '<span class="sr">' + bi("Open the item list", "打开目录") + '</span></button>'
+           '<span class="nav-toggle-text">' + bi("Contents", "目录") + '</span></button>'
            '<a class="brand" href="index.html">' + LOGO + '<b class="wm">' + bi(BRAND, BRAND_ZH) + '</b></a>'
            '<span class="tb-week">' + bi(week_en, week_zh) + '<span class="tb-title">' + bi(w_en, w_zh) + '</span></span>'
            f'<span class="tb-prog" data-prog="{key}" aria-hidden="true"><span class="pbar"><i></i></span><span class="pn"></span></span>'
@@ -401,10 +405,9 @@ def process(name, out_dir):
     text = re.sub(r"<!--shell:cover-->.*?<!--/shell:cover-->\s*", "", text, flags=re.S)
     cover = ""
     if (ROOT / f"media/brand/{key}.webp").exists():
-        num = "00" if key == "setup" else ("μ" if key == "primer" else f"{wk:02d}")
         cover = (f'<!--shell:cover--><figure class="wk-cover" aria-hidden="true"><img src="media/brand/{key}.webp" '
-                 f'srcset="media/brand/{key}-800.webp 800w, media/brand/{key}.webp 1600w" sizes="(max-width: 900px) 100vw, 1100px" '
-                 f'alt="" width="1600" height="640" decoding="async" fetchpriority="high"><span class="wk-cover-n">{num}</span></figure><!--/shell:cover-->')
+                 f'srcset="media/brand/{key}-800.webp 800w, media/brand/{key}.webp 1600w" sizes="(max-width: 620px) 95vw, 460px" '
+                 f'alt="" width="1600" height="640" decoding="async" fetchpriority="high"></figure><!--/shell:cover-->')
     text = re.sub(r"<title>(.*?)(?: · From Track to Truth)?</title>", lambda m: f"<title>{m.group(1)} · {BRAND}</title>", text, count=1)
     # ---- social preview
     text = re.sub(r"<!--shell:og-->.*?<!--/shell:og-->\n?", "", text, flags=re.S)
@@ -417,7 +420,16 @@ def process(name, out_dir):
               '</a><span aria-hidden="true">›</span><span>' + bi(crumb_en, crumb_zh) + '</span><span aria-hidden="true">›</span>'
               '<span aria-current="page">' + bi(w_en if is_primer else f"Week {wk}", w_zh if is_primer else f"第 {wk} 周") + '</span></nav><!--/shell:crumbs-->')
     text = re.sub(r"<!--shell:crumbs-->.*?<!--/shell:crumbs-->\s*", "", text, flags=re.S)
-    text = re.sub(r'(\s*)(<section class="hero")', lambda m: m.group(1) + cover + (m.group(1) if cover else "") + crumbs + m.group(1) + m.group(2), text, count=1)
+    # Restore the author's title before rebuilding the masthead on subsequent runs.
+    text = re.sub(r'<header class="lesson-masthead">\s*<div class="lesson-title">(.*?)</div>\s*</header>\s*<div>',
+                  lambda m: '<div>' + m.group(1), text, count=1, flags=re.S)
+    title_pattern = r'(<section class="hero"[^>]*>)\s*<div>\s*(<p class="prompt">.*?</p>\s*<h1[^>]*>.*?</h1>)'
+    text, count = re.subn(title_pattern, lambda m: crumbs + '\n  ' + m.group(1) +
+                          '\n    <header class="lesson-masthead"><div class="lesson-title">' +
+                          m.group(2) + '</div>' + cover + '</header>\n    <div>',
+                          text, count=1, flags=re.S)
+    if count != 1:
+        raise SystemExit(f"{name}: could not locate the lesson title")
 
     # ---- hero call to action (after the meta list, or after the lede)
     cta = ('<!--shell:cta--><div class="hero-cta">'
