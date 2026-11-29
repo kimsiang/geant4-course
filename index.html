@@ -1,3 +1,6 @@
+<!doctype html>
+<html lang="en" class="has-player is-home">
+<head>
 <meta charset="utf-8">
 <!--shell:csp--><script>(function(){if(/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname))return;var m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; connect-src 'self' https://api.anthropic.com https://api.deepseek.com https://api.moonshot.cn https://dashscope.aliyuncs.com https://open.bigmodel.cn https://api.siliconflow.cn https://api.openai.com https://openrouter.ai";document.head.appendChild(m);})();</script><!--/shell:csp-->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5,42 +8,58 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="From Track to Truth: Geant4 muon simulation in 12 weeks. A twelve-week bilingual online course in Geant4 detector simulation, from a Python Monte Carlo to a defended virtual experiment. Hands-on labs, 3D event displays, interactive models and quizzes.">
 <script>try{var l=JSON.parse(localStorage.getItem('g4c.lang'))}catch(e){}document.documentElement.setAttribute('data-lang',l||((navigator.language||'').toLowerCase().indexOf('zh')===0?'zh':'en'));document.documentElement.classList.add('has-player','is-home');</script>
-<meta property="og:title" content="From Track to Truth · Geant4 muon simulation in 12 weeks"><meta property="og:image" content="media/brand/og.jpg"><meta name="theme-color" content="#060B16">
+<meta property="og:title" content="From Track to Truth · Geant4 muon simulation in 12 weeks"><meta property="og:image" content="media/brand/og.jpg"><meta name="theme-color" content="#f8fafc">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/home-ui.css">
+<link rel="stylesheet" href="assets/syllabus-ui.css">
+</head>
+<body>
 <!--shell:sprite--><svg class="sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="i-overview" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.9" fill="currentColor"/></symbol><symbol id="i-reading" viewBox="0 0 24 24"><path d="M3 5.6C5.6 4.2 8.6 4.3 12 6.3c3.4-2 6.4-2.1 9-.7v13.2c-2.6-1.4-5.6-1.3-9 .7-3.4-2-6.4-2.1-9-.7z"/><path d="M12 6.3v13.2"/></symbol><symbol id="i-display" viewBox="0 0 24 24"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="m4 7.3 8 4.5 8-4.5M12 11.8v9.4"/></symbol><symbol id="i-interactive" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol><symbol id="i-lab" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></symbol><symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4M12 16.8v.1"/></symbol><symbol id="i-errors" viewBox="0 0 24 24"><path d="M12 3.8 21 19.5H3z"/><path d="M12 10v4.4M12 17v.1"/></symbol><symbol id="i-review" viewBox="0 0 24 24"><path d="M10.5 6.5H20M10.5 12H20M10.5 17.5H20"/><path d="m4 6.5 1.4 1.4L8 5.3M4 12l1.4 1.4L8 10.8M4 17.5l1.4 1.4L8 16.3"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 10.7 6.6-3.9M8.7 13.3l6.6 3.9"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.8 2.6 14.2 0 17M12 3.5c-2.6 2.8-2.6 14.2 0 17"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c1.3-3.8 4.2-5.5 7.5-5.5s6.2 1.7 7.5 5.5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21V4M5.5 4.5h11l-2.2 4 2.2 4h-11"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5 21 8.5l-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/></symbol><symbol id="i-cap" viewBox="0 0 24 24"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.3c3.3 2.3 7.7 2.3 11 0v-4.3M21.5 9.5v5"/></symbol><symbol id="i-lang" viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2c0 4-2 7-5 8.5M6 9c1.2 2 3.3 3.6 6 4.4"/><path d="m12.5 21 4-9 4 9M14 17.8h5"/></symbol></svg><!--/shell:sprite-->
 
 <a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="zh-Hans">跳到正文</span></a>
-<header class="topbar"><div class="tb-in"><a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path d="M5 25 15.5 15" class="logo-mu"/><path d="M15.5 15c3.5-3 7-5.6 11.5-6.5" class="logo-pos"/><path d="M15.5 15c1.8 3.6 4.6 6.5 9 8.5" class="logo-neu"/><circle cx="15.5" cy="15" r="2.2" class="logo-v"/></svg><b>From Track to Truth</b></a><span class="tb-week"><span lang="en">Course home</span><span lang="zh-Hans">课程主页</span></span><a class="tb-link" href="#syllabus"><span lang="en">Syllabus</span><span lang="zh-Hans">课程大纲</span></a><a class="tb-link" href="primer.html"><span lang="en">Primer</span><span lang="zh-Hans">入门背景</span></a><a class="tb-link" href="#faq">FAQ</a><span class="lang" role="group" aria-label="Language / 语言"><button type="button" data-setlang="en" id="lang-en">EN</button><button type="button" data-setlang="zh" id="lang-zh">中文</button><button type="button" data-setlang="both" id="lang-both">EN+中</button></span></div></header>
+<header class="topbar"><div class="tb-in"><a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path d="M5 25 15.5 15" class="logo-mu"/><path d="M15.5 15c3.5-3 7-5.6 11.5-6.5" class="logo-pos"/><path d="M15.5 15c1.8 3.6 4.6 6.5 9 8.5" class="logo-neu"/><circle cx="15.5" cy="15" r="2.2" class="logo-v"/></svg><b>From Track to Truth</b></a><span class="tb-week">Geant4</span><a class="tb-link" href="#syllabus"><span lang="en">Syllabus</span><span lang="zh-Hans">课程大纲</span></a><a class="tb-link" href="#h-evd"><span lang="en">Event display</span><span lang="zh-Hans">事例演示</span></a><a class="tb-link" href="#faq">FAQ</a><span class="lang" role="group" aria-label="Language / 语言"><button type="button" data-setlang="en" id="lang-en">EN</button><button type="button" data-setlang="zh" id="lang-zh">中文</button><button type="button" data-setlang="both" id="lang-both">EN+中</button></span></div></header>
 <div class="home">
 <main id="main" tabindex="-1">
-  <section class="h-hero" aria-labelledby="h-hero">
-    <picture class="h-hero-bg" aria-hidden="true"><source media="(max-width: 760px)" srcset="media/brand/hero-m.webp"><img src="media/brand/hero-1200.webp" srcset="media/brand/hero-1200.webp 1200w, media/brand/hero.webp 2400w" sizes="100vw" alt="" width="2400" height="1100" fetchpriority="high" decoding="async"></picture>
-    <div class="h-hero-l">
-      <p class="pill"><span class="pill-dot" aria-hidden="true"></span><span lang="en">Online course · 12 weeks · Geant4 11.4</span><span lang="zh-Hans">在线课程 · 12 周 · Geant4 11.4</span></p>
-      <h1 id="h-hero" class="b-title"><span lang="en">From Track <i>to</i> <em class="grad">Truth</em></span><span lang="zh-Hans">从径迹<em class="grad">到真相</em></span></h1>
-      <p class="b-sub"><span lang="en">Geant4 muon simulation in 12 weeks: one virtual laboratory, from the first track you draw to a number you can defend.</span><span lang="zh-Hans">12 周 Geant4 缪子模拟：一座虚拟实验室，从画出第一条径迹，到给出一个经得起追问的数。</span></p>
-      <p class="lede" lang="en">Learn Geant4 the way experiments use it. Each week is one run: a question, a short lesson, a model you can play with, a lab you run in your own terminal, and a self-check. You start with a Python Monte Carlo and finish with a virtual experiment you can defend in front of a referee.</p>
-      <p class="lede" lang="zh-Hans">像真正的实验那样学习 Geant4。每一周就是一次运行：一个问题、一段简短讲解、一个可以动手玩的模型、一个在你自己终端里完成的实验，以及一组自测题。从一个 Python 蒙特卡罗开始，到一个能在审稿人面前答辩的虚拟实验结束。</p>
-      <ul class="h-facts">
-        <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-layers"/></svg><span><b><span lang="en">Beginner to intermediate</span><span lang="zh-Hans">入门到中级</span></b><span lang="en">no particle physics needed</span><span lang="zh-Hans">无需粒子物理基础</span></span></li>
-        <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span><b data-effort><span lang="en">12 weeks</span><span lang="zh-Hans">12 周</span></b><span lang="en">about 2–3 h a week</span><span lang="zh-Hans">每周约 2–3 小时</span></span></li>
-        <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lang"/></svg><span><b><span lang="en">English and Chinese</span><span lang="zh-Hans">英文与中文</span></b><span lang="en">switch any time</span><span lang="zh-Hans">随时切换</span></span></li>
-        <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-code"/></svg><span><b>Geant4 11.4</b><span lang="en">musrSim on 10.7</span><span lang="zh-Hans">musrSim 用 10.7</span></span></li>
-      </ul>
-      <div class="hero-cta">
-        <a class="btn-p" href="primer.html" id="resume"><span lang="en">Start the course</span><span lang="zh-Hans">开始学习</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-r"/></svg></a>
-        <a class="btn-s" href="#syllabus"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-layers"/></svg><span lang="en">View the syllabus</span><span lang="zh-Hans">查看课程大纲</span></a>
-      </div>
-      <p class="h-by"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-user"/></svg><span lang="en">Taught by <b>Kim Siang Khaw</b> · Tsung-Dao Lee Institute, Shanghai Jiao Tong University</span><span lang="zh-Hans">主讲 <b>许金祥</b> · 上海交通大学李政道研究所</span></p>
-    </div>
-    <aside class="incl" aria-labelledby="h-incl">
-      <div class="incl-prog" id="course-prog"></div>
-      <h2 id="h-incl" class="incl-h"><span lang="en">This course includes</span><span lang="zh-Hans">课程包含</span></h2>
-      <ul><li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lab"/></svg><span lang="en">12 hands-on labs with real code</span><span lang="zh-Hans">12 个动手实验，附真实代码</span></li><li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-display"/></svg><span lang="en">8 animated 3D event displays</span><span lang="zh-Hans">8 个三维事例动画</span></li><li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-interactive"/></svg><span lang="en">12 interactive models in the browser</span><span lang="zh-Hans">12 个浏览器内交互模型</span></li><li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-quiz"/></svg><span lang="en">12 practice quizzes, 68 questions</span><span lang="zh-Hans">12 套练习测验，共 68 题</span></li><li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-code"/></svg><span lang="en">Expected output from real Geant4 11.4 runs</span><span lang="zh-Hans">真实 Geant4 11.4 运行的预期输出</span></li><li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lang"/></svg><span lang="en">Every page in English and Chinese</span><span lang="zh-Hans">每页均有英文与中文</span></li></ul>
-    </aside>
-  </section>
 
+  <section class="course-intro" aria-labelledby="h-hero">
+    <div class="intro-copy">
+      <p class="intro-subject"><span lang="en">Geant4 · Muon simulation</span><span lang="zh-Hans">Geant4 · 缪子模拟</span></p>
+      <h1 id="h-hero"><span lang="en">From Track<br><i>to Truth</i></span><span lang="zh-Hans">从径迹<br><i>到真相</i></span></h1>
+      <p class="intro-deck"><span lang="en">Follow a cosmic muon from its first simulated track to a detector measurement you can defend.</span><span lang="zh-Hans">从一条宇宙线缪子的模拟径迹出发，一步步完成能经得起答辩的探测器测量。</span></p>
+      <div class="intro-actions">
+        <a class="intro-start" href="week01.html" id="resume"><span lang="en">Start Week 1</span><span lang="zh-Hans">开始第 1 周</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-r"/></svg></a>
+        <a class="intro-outline" href="#syllabus"><span lang="en">Browse syllabus</span><span lang="zh-Hans">浏览大纲</span></a>
+      </div>
+      <p class="intro-instructor"><span lang="en">Kim Siang Khaw</span><span lang="zh-Hans">许金祥</span><span aria-hidden="true"> / </span><span lang="en">Tsung-Dao Lee Institute, SJTU</span><span lang="zh-Hans">上海交通大学李政道研究所</span></p>
+    </div>
+    <figure class="intro-figure">
+      <img src="media/brand/hero-m.webp" width="720" height="660" fetchpriority="high" alt="">
+      <figcaption><span class="figure-caption"><span lang="en">Muon tracks through rock</span><span lang="zh-Hans">缪子穿过岩层的径迹</span><small><span lang="en">Illustrative detector geometry</span><span lang="zh-Hans">探测器几何示意</span></small></span><a href="#h-evd"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-display"/></svg><span lang="en">3D display</span><span lang="zh-Hans">三维演示</span></a></figcaption>
+    </figure>
+  </section>
+  <div class="course-facts">
+    <span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span lang="en">12 weeks</span><span lang="zh-Hans">12 周</span></span>
+    <span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lab"/></svg><span lang="en">12 hands-on labs</span><span lang="zh-Hans">12 个动手实验</span></span>
+    <span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lang"/></svg><span lang="en">English &amp; Chinese</span><span lang="zh-Hans">中英双语</span></span>
+    <span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-code"/></svg>Geant4 11.4</span>
+  </div>
+  <section class="entry-links" aria-labelledby="entry-title">
+    <h2 id="entry-title"><span lang="en">Where to begin</span><span lang="zh-Hans">学习起点</span></h2>
+    <div class="entry-grid">
+      <a class="entry" href="primer.html"><img src="media/brand/primer-th.webp" alt="" width="112" height="100"><span class="entry-text"><small><span lang="en">Background</span><span lang="zh-Hans">物理背景</span></small><b><span lang="en">Meet the muon</span><span lang="zh-Hans">认识缪子</span></b><span><span lang="en">For newcomers to particle physics.</span><span lang="zh-Hans">从零了解粒子物理。</span></span></span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-r"/></svg></a>
+      <a class="entry" href="week01.html#s-task"><img src="media/brand/w01-th.webp" alt="" width="112" height="100"><span class="entry-text"><small><span lang="en">First lab</span><span lang="zh-Hans">首个实验</span></small><b><span lang="en">Build a muon telescope</span><span lang="zh-Hans">模拟缪子望远镜</span></b><span><span lang="en">Start in Python with two detector planes.</span><span lang="zh-Hans">用 Python 模拟两层探测器。</span></span></span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-r"/></svg></a>
+      <a class="entry" href="setup.html"><img src="media/brand/setup-th.webp" alt="" width="112" height="100"><span class="entry-text"><small><span lang="en">Environment</span><span lang="zh-Hans">环境配置</span></small><b><span lang="en">Install Geant4</span><span lang="zh-Hans">安装 Geant4</span></b><span><span lang="en">Prepare your computer for Week 2.</span><span lang="zh-Hans">为第 2 周的模拟做好准备。</span></span></span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-r"/></svg></a>
+    </div>
+  </section>
+  <section class="h-sec" id="syllabus" aria-labelledby="h-weeks">
+
+    <div class="outline-header"><div>
+    <h2 id="h-weeks" class="bi"><span lang="en">Course syllabus</span><span lang="zh-Hans">课程大纲</span></h2>
+    <p class="h-p syl-sum" id="syl-sum"></p>
+    </div><div class="incl-prog" id="course-prog"></div></div>
+    <div class="syl" id="weeks"><noscript><p><span lang="en">The syllabus needs JavaScript. Open a week directly: </span><span lang="zh-Hans">大纲需要 JavaScript。可直接打开：</span><a href="week01.html">Week 1</a> … <a href="week12.html">Week 12</a></p></noscript></div>
+  </section>
 
 <!-- fig:evd-muography -->
   <section class="run" aria-labelledby="h-evd">
@@ -61,23 +80,14 @@
   </section>
 
   <section class="h-sec" aria-labelledby="h-start">
-    <p class="eyebrow"><span lang="en">Start here</span><span lang="zh-Hans">从这里开始</span></p>
-    <h2 id="h-start" class="bi"><span lang="en">No particle physics needed: civil engineers and geologists are welcome.</span><span lang="zh-Hans">不需要粒子物理基础：欢迎土木工程和地质学的同学。</span></h2>
+    <p class="eyebrow"><span lang="en">Study paths</span><span lang="zh-Hans">学习路线</span></p>
+    <h2 id="h-start" class="bi"><span lang="en">Choose a research direction</span><span lang="zh-Hans">选择研究方向</span></h2>
     <p class="h-p" lang="en">Cosmic-ray muons rain down at about one per square centimetre per minute and cross hundreds of metres of rock. Counting how many get through a hillside, a dam or the ground above a tunnel reveals how much mass lies along each direction. This is muography, and Geant4 is the standard tool for simulating it before a detector goes into the field.</p>
     <p class="h-p" lang="zh-Hans">宇宙线缪子以每平方厘米每分钟约一个的速率落下，能穿过几百米的岩石。统计有多少缪子穿过了山坡、大坝或隧道上方的地层，就能知道每个方向上有多少质量。这就是缪子成像。在探测器进入现场之前，Geant4 是模拟它的标准工具。</p>
     <div class="paths">
-      <a class="path" href="primer.html"><span class="path-k"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-reading"/></svg><span lang="en">Step 0</span><span lang="zh-Hans">第 0 步</span></span><b><span lang="en">Background primer</span><span lang="zh-Hans">入门背景</span></b><span><span lang="en">What a muon is, the units (GeV, g/cm², m.w.e.), energy loss in rock, muography, and how a project maps onto the weeks. About 45 minutes.</span><span lang="zh-Hans">缪子是什么、相关单位（GeV、g/cm²、米水当量）、岩石中的能量损失、缪子成像，以及一个项目如何对应到各周。约 45 分钟。</span></span></a>
-      <a class="path" href="setup.html"><span class="path-k"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-code"/></svg><span lang="en">Week 0</span><span lang="zh-Hans">第 0 周</span></span><b><span lang="en">Set up your computer</span><span lang="zh-Hans">配置你的电脑</span></b><span><span lang="en">Geant4 11.4 with its datasets on Linux, macOS or Windows (WSL2): conda-forge without admin rights, or the course container. Do it before Week 2; plan about two hours.</span><span lang="zh-Hans">在 Linux、macOS 或 Windows（WSL2）上安装带数据集的 Geant4 11.4：无需管理员权限的 conda-forge，或课程容器。在第 2 周之前完成，预留约两小时。</span></span></a>
       <div class="path"><span class="path-k"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-cap"/></svg><span lang="en">Physics track</span><span lang="zh-Hans">物理方向</span></span><b><span lang="en">Weeks 1–12</span><span lang="zh-Hans">第 1–12 周</span></b><span><span lang="en">All twelve weeks. Final project: any virtual experiment, including μSR.</span><span lang="zh-Hans">全部十二周。结课项目：任何虚拟实验，包括 μSR。</span></span></div>
       <div class="path"><span class="path-k"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-layers"/></svg><span lang="en">Muography track</span><span lang="zh-Hans">缪子成像方向</span></span><b><span lang="en">Weeks 1–8, 11, 12</span><span lang="zh-Hans">第 1–8、11、12 周</span></b><span><span lang="en">Skim Week 9; Week 10 (muon spin) is optional. Final project: a void above a tunnel, an overburden or a dam density.</span><span lang="zh-Hans">第 9 周略读；第 10 周（缪子自旋）选修。结课项目：隧道上方空洞、覆盖层厚度或大坝密度。</span></span></div>
     </div>
-  </section>
-
-  <section class="h-sec" id="syllabus" aria-labelledby="h-weeks">
-    <p class="eyebrow"><span lang="en">Syllabus</span><span lang="zh-Hans">课程大纲</span></p>
-    <h2 id="h-weeks" class="bi"><span lang="en">Five stages, from seeing a track to trusting a number.</span><span lang="zh-Hans">五个阶段：从看见径迹，到相信一个数。</span></h2>
-    <p class="h-p syl-sum" id="syl-sum"></p>
-    <div class="syl" id="weeks"><noscript><p><span lang="en">The syllabus needs JavaScript. Open a week directly: </span><span lang="zh-Hans">大纲需要 JavaScript。可直接打开：</span><a href="week01.html">Week 1</a> … <a href="week12.html">Week 12</a></p></noscript></div>
   </section>
 
   <section class="h-sec" aria-labelledby="h-how">
@@ -125,3 +135,5 @@
 <script src="assets/evd-scenes.js"></script>
 <script src="assets/syllabus.js"></script>
 <script>G4C.home();</script>
+</body>
+</html>
