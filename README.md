@@ -235,6 +235,7 @@ python3 tools/background.py     # only if you edited the background text
 python3 tools/figures.py        # only if you edited a figure, caption or display placement
 python3 tools/shell.py          # navigator, item tags, times, download links, fonts, assets/syllabus.js
 python3 tools/zip_code.py       # rebuild downloads/ whenever code/ changes
+python3 tools/check_course.py   # verify local links, embedded source listings and ZIP contents
 ```
 
 `shell.py` reads each section's macro-command label to decide the item type (for example `hands-on · Lab 4` is a lab, `self-check` is the quiz, `4.1 · the Bethe formula` is a reading) and estimates its time: readings at about 110 English words a minute plus 1.5 minutes per box, figure, table or equation; 10 minutes for an interactive model; 1.5 minutes per quiz question; the lab gets the rest of the week's stated study time (`≈ 2.5 h` in the hero). Change those rules at the top of `tools/shell.py`.
