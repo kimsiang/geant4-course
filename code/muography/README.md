@@ -13,6 +13,9 @@ Every simulated muon stands for the same exposure, so counts become rates per da
 `code/muography/scattering/` — a separate small app: four ideal tracker planes, no field,
 a steel slab or cube in between.
 
+    # From code/muography/scattering/
+    cmake -S . -B build && cmake --build build -j4
+    cd build
     ./scattering slab_scan.mac            # 1, 2, 5, 10 cm of steel at 1, 3, 10 GeV
     python3 highland.py                   # simulated theta0 vs PDG Eq. 34.16
     ./scattering poca.mac                 # 20 cm steel cube, 200 000 muons

@@ -1230,6 +1230,8 @@ def load(name):
         meta = json.load(f)
     t = uproot.open(name + ".root")["tel"].arrays(["sx_rec", "sy_rec"], library="np")
     live_days = meta["n_generated"] * meta["seconds_per_event"] / 86400.0
+    if not np.isfinite(live_days) or live_days &lt;= 0:
+        raise SystemExit(f"{name}: expected a positive simulated exposure. Check the run metadata.")
     return meta, t["sx_rec"], t["sy_rec"], live_days
 
 
@@ -1240,6 +1242,8 @@ def directions(sx, sy):
 
 def exposure(delta, var_rate, sys_rate, z):
     """Days T with delta*T = z*sqrt(var_rate*T + (sys_rate*T)^2); inf if systematics win."""
+    if delta &lt;= 0:
+        return np.inf   # a deficit cannot reach a positive threshold for a void excess
     den = delta**2 - (z * sys_rate) ** 2
     return z**2 * var_rate / den if den &gt; 0 else np.inf
 
@@ -1251,6 +1255,9 @@ def main():
     ap.add_argument("--fabs", type=float, default=0.10, help="flux-model normalisation systematic")
     ap.add_argument("--frel", type=float, default=0.02, help="residual systematic of the relative method")
     args = ap.parse_args()
+
+    if not all(np.isfinite(x) and x &gt;= 0 for x in (args.fabs, args.frel)):
+        ap.error("systematic uncertainties must be finite and non-negative")
 
     m_off, sx0, sy0, d_off = load(args.off)
     m_on, sx1, sy1, d_on = load(args.on)
@@ -1276,11 +1283,14 @@ def main():
 
     W0, C0 = regions(sx0, sy0)
     W1, C1 = regions(sx1, sy1)
+    if min(W0, W1, C0, C1) == 0:
+        raise SystemExit(f"Too few events for the window/control ratio: window off/on {W0}/{W1}, "
+                         f"control off/on {C0}/{C1}. Check the geometry and increase the exposure.")
     rW0, rC0, rW1, rC1 = W0 / d_off, C0 / d_off, W1 / d_on, C1 / d_on
     excess = rW1 / rW0 - 1
     err = np.sqrt(1 / W1 + 1 / W0) * (rW1 / rW0)
     print(f"\nvoid window: {W0} -&gt; {W1} muons in the simulation = {rW0:,.0f} -&gt; {rW1:,.0f} per day, "
-          f"excess {100 * excess:+.1f} +/- {100 * err:.1f} % (MC statistics)")
+          f"excess {100 * excess:+.1f} +/- {100 * err:.1f} % (independent-Poisson approximation)")
     print(f"control ring (same zenith, away from the void): {C0} -&gt; {C1} muons, "
           f"ratio on/off {C1 / C0 * d_off / d_on:.3f}")
 
@@ -1357,8 +1367,8 @@ Run 0: 5000 sky muons, E 10-10000 GeV, theta &lt; 60 deg
         </li>
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Run void off and void on</span><span lang="zh-Hans">分别运行无空洞和有空洞</span></h3><label class="done" for="w12-mu3"><input type="checkbox" id="w12-mu3" data-progress="w12"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
-          <p lang="en">Each macro sends one million sky muons, about four hours of real exposure. The two runs use the same random seeds, so muons that never pass near the void are identical in both. The difference is the void and nothing else.</p>
-          <p lang="zh-Hans">每个宏发射一百万个天空缪子，相当于约四小时的真实曝光。两次运行使用相同的随机数种子，所以从不经过空洞附近的缪子在两次运行中完全相同。差别只来自空洞。</p>
+          <p lang="en">Each macro generates one million primaries, equivalent to about four hours of exposure in this source model. Both macros use the same seeds. This can correlate the on/off counts and matters when estimating the uncertainty on their ratio.</p>
+          <p lang="zh-Hans">每个宏产生一百万个初级粒子，按本源模型折算约为四小时曝光。两个宏使用相同的种子，两次计数可能相关，估计有、无空洞计数比的不确定度时应考虑这一点。</p>
           <div class="code"><div class="code-head"><span class="l"><b><span lang="en">terminal</span><span lang="zh-Hans">终端</span></b></span><button class="copy" type="button" data-copy="cmu-2">copy</button></div>
 <pre id="cmu-2">./muography void_off.mac
 ./muography void_on.mac</pre></div>
@@ -1382,7 +1392,7 @@ Run 0: 1000000 sky muons, E 10-10000 GeV, theta &lt; 60 deg
 telescope rate: 311,016 /day (void off), 317,026 /day (void on)
 void direction: zenith 30.8 deg, slopes (0.597, 0.000), angular radius 11.8 deg
 
-void window: 3207 -&gt; 4128 muons in the simulation = 18,952 -&gt; 24,395 per day, excess +28.7 +/- 3.0 % (MC statistics)
+void window: 3207 -&gt; 4128 muons in the simulation = 18,952 -&gt; 24,395 per day, excess +28.7 +/- 3.0 % (independent-Poisson approximation)
 control ring (same zenith, away from the void): 22101 -&gt; 22101 muons, ratio on/off 1.000
 
 exposure for a real telescope (days of data):
@@ -1393,8 +1403,8 @@ relative to control, +/-2%             0.2 h     0.5 h
 wrote analyse.png</pre></div>
           <p lang="en">Read the last table carefully. The void adds 29% more muons in its direction. If you compare with the flux model directly, the model's 10% normalisation error never shrinks with more data, and a 29% excess can never reach 3σ (it would need more than 30%). If you instead compare with a control region at the same zenith angle, which on flat ground sees the same rock, the normalisation cancels. Then a 1 m² telescope at this depth needs well under an hour. The method, not the detector, decides whether the project is feasible.</p>
           <p lang="zh-Hans">仔细读最后一张表。空洞让其方向上的缪子多了 29%。如果直接与通量模型比较，模型 10% 的归一化误差不会随数据增多而减小，29% 的超出永远到不了 3σ（需要超过 30%）。如果改为与同一天顶角的对照区比较（平地上它穿过的岩石相同），归一化误差就抵消了，此深度下 1 m² 的望远镜不到一小时就够。决定项目是否可行的是方法，而不是探测器。</p>
-          <p lang="en">Two things the table leaves out. The simulation itself is only four hours of exposure, so the excess carries a 3% Monte Carlo error; run longer before you quote it. And the control ring stays exactly the same (22 101 in both runs) because the same seeds were used: a neat check that the void is the only change.</p>
-          <p lang="zh-Hans">表中没有包含两点。模拟本身只有四小时曝光，所以超出量带有 3% 的蒙特卡罗误差；引用之前请跑更长时间。另外，对照区在两次运行中完全相同（都是 22 101），因为用了相同的种子：这恰好验证了空洞是唯一的变化。</p>
+          <p lang="en">The ±3.0 percentage points comes from treating the window counts as independent Poisson variables. The recorded control counts are identical (22,101 each). To estimate the Monte Carlo uncertainty with shared seeds, repeat the on/off pair with several independently chosen seed pairs. Calculate one excess per pair and report the standard error of their mean. The exposure table forecasts a future measurement under the specified systematics.</p>
+          <p lang="zh-Hans">±3.0 个百分点是把信号区两次计数视为独立泊松变量算出的近似值。本例两次对照区计数恰好均为 22,101。要估计共用种子时的蒙特卡罗误差，可做多组独立重复：每组内有、无空洞使用相同种子，各组之间独立选种。每组计算一个超出量，再报告各组均值的标准误差。曝光表则是在给定系统误差假设下对未来测量的预测。</p>
         </li>
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Check the rate by hand (Week 11, rung 2)</span><span lang="zh-Hans">手算检查计数率（第 11 周，第 2 级）</span></h3><label class="done" for="w12-mu5"><input type="checkbox" id="w12-mu5" data-progress="w12"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
