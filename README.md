@@ -182,10 +182,12 @@ Run without a macro (`./week05`) to open the interactive viewer, which is for ch
 
 The Geant4 reference runs use **11.4.p01**. Week 1 uses NumPy, and the interactive displays identify their input as simulation records or a toy model. Our build machine could not download the Geant4 data files, so runs used a small **test physics list** that needs none of them. It has standard EM processes (photoelectric, Compton, conversion, multiple scattering, ionisation, bremsstrahlung, annihilation, muon processes) plus decay, with the same 0.7 mm production cut as `FTFP_BERT`. Pages label these outputs accordingly. Students build with the real `FTFP_BERT` and should agree within the stated uncertainties; where they don't, that is worth a question in class.
 
-Two exceptions are marked on their pages:
+Two results have different provenance:
 
 - **Week 9 (musrSim)** needs Geant4 10.7 and ROOT, which we could not build. Its commands and messages are taken from the musrsim-sms source, not from a run. The Python analysis was run on a **synthetic** t1 file with the same branches, units and −1000 sentinel values.
-- **Week 12's `repro_check.sh`** was not run end to end, because there was no CMake-installed Geant4. Its inputs (three Week 10 runs) are real.
+- **Week 12’s reproducibility exercise** was run end to end from a fresh tagged checkout on Linux with Geant4 11.4.3 and the pinned Python packages. Rebuilding the Week 10 example and running `tf.mac` returned 1.3551 ± 0.0021 MHz, within the exercise’s ±0.0040 MHz tolerance around 1.3573 MHz.
+
+A separate Linux check used the conda-forge Geant4 11.4.3 build with its datasets and the physics lists shipped in the student sources. All ten CMake applications compiled. Week 2 produced the 2.5 m primary track, Week 8 produced identical summaries from the ROOT and binary decoders, and the Week 10 fit gave **10.004 ± 0.015 mT** for a 10 mT input (200,000 events). The muography on/off check used 50,000 primaries per configuration. The Week 9 analysis reproduced the printed output with the bundled synthetic sample; native musrSim was outside this check.
 
 Selected results:
 

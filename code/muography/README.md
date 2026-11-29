@@ -24,6 +24,6 @@ a steel slab or cube in between.
 Expected outputs on the course pages come from Geant4 11.4.p01 runs of these files with
 the course's dataset-free test physics list (standard EM processes, muon ionisation,
 bremsstrahlung, pair production and multiple scattering, decay). Students build with
-FTFP_BERT, which adds muon-nuclear interactions (about a tenth of the high-energy energy
-loss in rock): expect its telescope rates a few percent lower. The scattering results
-(multiple scattering) should agree within the statistical errors.
+FTFP_BERT. Keep the same cuts, source and geometry when comparing physics lists. Record
+the two exposures, the window and control counts, and the seed strategy before interpreting
+a difference in telescope rates.
