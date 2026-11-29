@@ -103,7 +103,7 @@
       var y = top + p * gap;
       x.fillStyle = 'rgba(115,147,255,0.10)'; x.fillRect(w * 0.04, y - th / 2, w * 0.92, th);
       x.strokeStyle = 'rgba(220,227,232,0.28)'; x.lineWidth = 1; x.strokeRect(w * 0.04 + .5, y - th / 2 + .5, w * 0.92 - 1, th - 1);
-      x.fillStyle = '#b9ccdd'; x.font = '11px "IBM Plex Mono", monospace';
+      x.fillStyle = '#b9ccdd'; x.font = G4C.plotFonts.tick;
       x.fillText('S' + (p + 1), w * 0.005, y + 3);
     }
     var red = '#FF6369', green = '#4FC98A', blue = '#7393FF';
@@ -149,19 +149,21 @@
     x.lineTo(R, B); x.closePath(); x.fill(); x.stroke();
     // frame + inward ticks
     x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
-    x.fillStyle = muted; x.font = '11px "IBM Plex Mono", monospace'; x.textAlign = 'center';
+    x.fillStyle = muted; x.font = G4C.plotFonts.tick; x.textAlign = 'center';
     for (var v = 1; v <= 4.001; v += 0.5) {
       var tx = L + (v - LO) / (HI - LO) * (R - L);
       x.beginPath(); x.moveTo(tx, B); x.lineTo(tx, B - (v % 1 === 0 ? 8 : 4)); x.stroke();
       if (v % 1 === 0) x.fillText(v.toFixed(0), tx, B + 14);
     }
-    x.textAlign = 'right'; x.fillText(G4C.t('Edep in S3 [MeV]','S3 能量沉积 [MeV]'), R, h - 2);
+    x.textAlign = 'right';
     var step = max > 400 ? 200 : max > 120 ? 50 : max > 40 ? 20 : 5;
     for (var c = step; c < max; c += step) {
       var ty = B - c / max * (B - T);
       x.beginPath(); x.moveTo(L, ty); x.lineTo(L + 6, ty); x.stroke();
       x.fillText(String(c), L - 6, ty + 4);
     }
+    x.font = G4C.plotFonts.label;
+    x.fillText(G4C.t('Edep in S3 [MeV]','S3 能量沉积 [MeV]'), R, h - 2);
     var mean = entries ? sum / entries : 0;
     result.textContent = entries
       ? G4C.t('Mean deposit', '平均能量沉积') + '  ' + mean.toFixed(3) + ' MeV'

@@ -84,7 +84,13 @@
     return f;
   };
 
-  var FONT = '11px "IBM Plex Mono", ui-monospace, monospace';
+  /* Canvas font strings follow the CSS stacks used by the surrounding lesson. */
+  G.plotFonts = {
+    readout: '10px ' + G.css('--mono'),
+    tick: '11px ' + G.css('--mono'),
+    label: '12px ' + G.css('--sans')
+  };
+  if (document.fonts) document.fonts.addEventListener('loadingdone', redraw);
   function niceStep(range, target) {
     var raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
     return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
@@ -95,7 +101,7 @@
   /* ROOT-style stat box drawn on a canvas */
   G.statBox = function (x, R, T, title, rows) {
     var fg = G.css('--fg'), frame = G.css('--frame'), panel = G.css('--panel');
-    x.font = FONT;
+    x.font = G.plotFonts.tick;
     var bw = 26;
     rows.forEach(function (r) { bw = Math.max(bw, x.measureText(r[0]).width + x.measureText(r[1]).width + 30); });
     bw = Math.max(bw, x.measureText(title).width + 20);
@@ -133,7 +139,7 @@
       x.stroke(); x.restore();
     }
     x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
-    x.fillStyle = muted; x.font = FONT; x.textAlign = 'center';
+    x.fillStyle = muted; x.font = G.plotFonts.tick; x.textAlign = 'center';
     var st = niceStep(o.hi - o.lo, Math.max(3, Math.floor((R - L) / 80))), dg = decimals(st);
     for (var v = Math.ceil(o.lo / st) * st; v <= o.hi + 1e-12; v += st) {
       var tx = L + (v - o.lo) / (o.hi - o.lo) * (R - L);
@@ -142,16 +148,18 @@
       var hx = tx + (st / 2) / (o.hi - o.lo) * (R - L);
       if (hx < R) { x.beginPath(); x.moveTo(hx, B); x.lineTo(hx, B - 4); x.stroke(); }
     }
-    x.textAlign = 'right'; x.fillText(o.xlabel || '', R, h - 2);
     var ys = niceStep(max, 4);
+    x.textAlign = 'right';
     for (var cc = ys; cc < max; cc += ys) {
       var ty = B - cc / max * (B - T);
       x.beginPath(); x.moveTo(L, ty); x.lineTo(L + 7, ty); x.stroke();
       x.fillText(String(+cc.toFixed(6)), L - 6, ty + 4);
     }
+    x.font = G.plotFonts.label;
+    x.fillText(o.xlabel || '', R, h - 2);
     if (o.ylabel) { x.save(); x.translate(11, T); x.rotate(-Math.PI / 2); x.textAlign = 'right'; x.fillText(o.ylabel, 0, 0); x.restore(); }
     if (o.stats) G.statBox(x, R, T, o.name || 'h1', o.stats);
-    if (o.curve && o.curveLabel) { x.fillStyle = neu; x.textAlign = 'left'; x.fillText('- - ' + o.curveLabel, L + 8, T + 16); }
+    if (o.curve && o.curveLabel) { x.font = G.plotFonts.label; x.fillStyle = neu; x.textAlign = 'left'; x.fillText('- - ' + o.curveLabel, L + 8, T + 16); }
     x.textAlign = 'left';
   };
 
@@ -179,7 +187,7 @@
     });
     x.restore();
     x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
-    x.fillStyle = muted; x.font = FONT;
+    x.fillStyle = muted; x.font = G.plotFonts.tick;
     for (var e = Math.ceil(lx0); e <= Math.floor(lx1); e++) {
       var tx = X(Math.pow(10, e));
       x.beginPath(); x.moveTo(tx, B); x.lineTo(tx, B - 8); x.stroke();
@@ -192,6 +200,7 @@
       x.textAlign = 'right'; x.fillText('10' + sup(f), L - 6, ty + 4);
       for (var n = 2; n < 10; n++) { var ny = Y(n * Math.pow(10, f)); if (ny > T) { x.beginPath(); x.moveTo(L, ny); x.lineTo(L + 4, ny); x.stroke(); } }
     }
+    x.font = G.plotFonts.label;
     x.textAlign = 'right'; x.fillText(o.xlabel || '', R, h - 2);
     if (o.ylabel) { x.save(); x.translate(11, T); x.rotate(-Math.PI / 2); x.textAlign = 'right'; x.fillText(o.ylabel, 0, 0); x.restore(); }
     if (o.lineLabel) { x.fillStyle = neu; x.textAlign = 'right'; x.fillText('- - ' + o.lineLabel, R - 8, T + 16); }

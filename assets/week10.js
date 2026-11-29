@@ -107,12 +107,12 @@
   function drawDisplay() {
     var c = el('w10-display'), r = G.size(c), x = r[0], w = r[1], h = r[2];
     if (!w) return;
-    var P = st.P, MONO = '"IBM Plex Mono", ui-monospace, monospace';
+    var P = st.P;
     x.fillStyle = G.css('--display-bg'); x.fillRect(0, 0, w, h);
     var cx = w * 0.5, cy = h * 0.5, sc = Math.min(w, h) / 120;     // px per mm
     /* field box + label */
     x.fillStyle = 'rgba(115,147,255,0.07)'; x.fillRect(0, 0, w, h);
-    x.font = '10px ' + MONO; x.fillStyle = 'rgba(220,227,232,0.6)'; x.textAlign = 'left';
+    x.font = G.plotFonts.readout; x.fillStyle = 'rgba(220,227,232,0.6)'; x.textAlign = 'left';
     x.fillText('B = ' + P.B + ' mT  ⊗ ' + G.t('into the page (+x)', '指入纸面 (+x)'), 10, h - 10);
     x.fillText('z → ' + G.t('beam', '束流') + '   y ↑', 10, 16);
     /* counters: 80 mm wide, 6 mm thick, at y = ±45 */
@@ -160,7 +160,7 @@
   function axes(f, ylo, yhi, xlabel, ylabel) {
     var x = f.x, muted = G.css('--muted'), frameC = G.css('--frame');
     x.strokeStyle = frameC; x.lineWidth = 1; x.strokeRect(f.L + .5, f.T + .5, f.R - f.L - 1, f.B - f.T);
-    x.fillStyle = muted; x.font = '11px "IBM Plex Mono", ui-monospace, monospace'; x.textAlign = 'center';
+    x.fillStyle = muted; x.font = G.plotFonts.tick; x.textAlign = 'center';
     for (var v = 0; v <= TMAX; v += 1) { var tx = f.L + v / TMAX * (f.R - f.L); x.beginPath(); x.moveTo(tx, f.B); x.lineTo(tx, f.B - 6); x.stroke(); if (v % 2 === 0) x.fillText(String(v), tx, f.B + 14); }
     var ys = G.niceStep(yhi - ylo, 4);
     x.textAlign = 'right';
@@ -180,7 +180,7 @@
     axes(f, 0, max, G.t('decay time [µs]', '衰变时间 [µs]'), G.t('positrons / 50 ns', '正电子数 / 50 ns'));
     var su = S.NU.reduce(function (a, b) { return a + b; }, 0), sd = S.ND.reduce(function (a, b) { return a + b; }, 0);
     G.statBox(x, f.R, f.T, 'N(t)', [['U (ID 11)', String(su)], ['D (ID 1)', String(sd)]]);
-    x.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    x.font = G.plotFonts.tick;
     x.fillStyle = G.css('--pos'); x.fillText('— U', f.L + 10, f.T + 16); x.fillStyle = G.css('--neg'); x.fillText('— D', f.L + 50, f.T + 16);
   }
   function drawAsym() {

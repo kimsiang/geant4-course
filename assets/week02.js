@@ -128,7 +128,7 @@
   }
 
   /* ---------- drawing ---------- */
-  var RED = '#FF6369', BLUE = '#7393FF', GREEN = '#4FC98A', HIT = '#F2D06B', DFG = 'rgba(220,227,232,', MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  var RED = '#FF6369', BLUE = '#7393FF', GREEN = '#4FC98A', HIT = '#F2D06B', DFG = 'rgba(220,227,232,';
   function col(q) { return q < 0 ? RED : q > 0 ? BLUE : GREEN; }
   function drawDisplay() {
     var r = G.size(cv), x = r[0], w = r[1], h = r[2];
@@ -141,7 +141,7 @@
     var cx = w / 2, cy = h / 2 + 6;
     x.strokeStyle = DFG + '0.45)'; x.lineWidth = 1;
     x.strokeRect(cx - H * sc + .5, cy - H * sc + .5, 2 * H * sc, 2 * H * sc);
-    x.fillStyle = DFG + '0.5)'; x.font = '10px ' + MONO; x.textAlign = 'left';
+    x.fillStyle = DFG + '0.5)'; x.font = G.plotFonts.readout; x.textAlign = 'left';
     x.fillText('World · G4_Galactic · ' + fmtLen(2 * H) + G.t(' cube', ' 立方体'), cx - H * sc + 6, cy - H * sc + 14);
     x.textAlign = 'center'; x.fillText('z →', cx + H * sc - 16, cy + H * sc - 8);
     var zx = function (z) { return cx + z * sc; };

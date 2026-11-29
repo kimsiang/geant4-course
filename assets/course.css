@@ -371,8 +371,9 @@ html[data-lang="both"] .evd-ctl [lang="zh-Hans"] { display: none; }
 
 /* ---------- static figures ---------- */
 .fig-svg { margin: 22px 0 0; }
-.fig-svg svg { display: block; width: 100%; height: auto; max-width: 820px; }
-.fig-svg svg text { font-family: var(--mono); font-size: 12px; fill: var(--fg); }
+.fig-svg svg { display: block; width: 100%; height: auto; max-width: 820px; font-size: 12px; }
+.fig-svg svg text { font-family: var(--sans); font-variant-numeric: tabular-nums; fill: var(--fg); }
+.fig-svg svg text[lang="zh-Hans"] { font-family: var(--zh); }
 .fig-svg svg .m { fill: var(--muted); } .fig-svg svg .neg { fill: var(--neg); } .fig-svg svg .pos { fill: var(--pos); } .fig-svg svg .neu { fill: var(--neu); }
 .fig-svg svg .s-fg { stroke: var(--fg); } .fig-svg svg .s-m { stroke: var(--muted); } .fig-svg svg .s-rule { stroke: var(--rule); }
 .fig-svg svg .s-neg { stroke: var(--neg); } .fig-svg svg .s-pos { stroke: var(--pos); } .fig-svg svg .s-neu { stroke: var(--neu); } .fig-svg svg .s-hit { stroke: #E2B04A; }

@@ -69,7 +69,7 @@
     if (p.mat === 'G4_Pb') G4PB.forEach(function (q) { x.fillStyle = neu; x.beginPath(); x.arc(X(q[0]), Y(q[2]), 4, 0, 2 * Math.PI); x.fill(); });
     x.strokeStyle = muted; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(p.cut), Tp); x.lineTo(X(p.cut), B); x.stroke(); x.setLineDash([]);
     x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(Lp + .5, Tp + .5, R - Lp - 1, B - Tp);
-    x.fillStyle = muted; x.font = '11px "IBM Plex Mono", monospace'; x.textAlign = 'center';
+    x.fillStyle = muted; x.font = G.plotFonts.tick; x.textAlign = 'center';
     ['1 µm', '10 µm', '0.1 mm', '1 mm', '10 mm'].forEach(function (lab, i) { var xx = X(Math.pow(10, i - 3)); x.beginPath(); x.moveTo(xx, B); x.lineTo(xx, B - 8); x.stroke(); x.fillText(lab, xx, B + 14); });
     var st = G.niceStep(ymax, 5); x.textAlign = 'right';
     for (var v = st; v < ymax; v += st) { x.beginPath(); x.moveTo(Lp, Y(v)); x.lineTo(Lp + 7, Y(v)); x.stroke(); x.fillText(String(+v.toFixed(3)), Lp - 6, Y(v) + 4); }

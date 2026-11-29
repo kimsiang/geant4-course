@@ -108,7 +108,7 @@
     if (isFinite(st.N) && st.N >= 100 && st.N <= 1e9) { x.fillStyle = G.css('--neg'); x.beginPath(); x.arc(X(st.N), Y(p.prec), 5, 0, 2 * Math.PI); x.fill(); }
     x.restore();
     x.strokeStyle = G.css('--frame'); x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
-    x.fillStyle = G.css('--muted'); x.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    x.fillStyle = G.css('--muted'); x.font = G.plotFonts.tick;
     x.textAlign = 'center';
     for (var e = lx0; e <= lx1; e++) { var tx = X(Math.pow(10, e)); x.beginPath(); x.moveTo(tx, B); x.lineTo(tx, B - 7); x.stroke(); x.fillText('1e' + e, tx, B + 14); }
     x.textAlign = 'right';

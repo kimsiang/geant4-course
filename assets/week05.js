@@ -47,7 +47,7 @@
     x.beginPath(); x.moveTo(X(0), Y(PED)); x.lineTo(X(emax), Y(PED + GAIN * st.q.ly * emax)); x.stroke(); x.setLineDash([]);
     /* threshold */
     x.strokeStyle = neg; x.beginPath(); x.moveTo(L, Y(st.q.thr)); x.lineTo(R, Y(st.q.thr)); x.stroke();
-    x.fillStyle = neg; x.font = '11px "IBM Plex Mono", monospace'; x.textAlign = 'right'; x.fillText(G.t('threshold ', '阈值 ') + st.q.thr + ' ADC', R - 4, Y(st.q.thr) - 4);
+    x.fillStyle = neg; x.font = G.plotFonts.tick; x.textAlign = 'right'; x.fillText(G.t('threshold ', '阈值 ') + st.q.thr + ' ADC', R - 4, Y(st.q.thr) - 4);
     x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
     x.fillStyle = muted; x.textAlign = 'center';
     for (var e = 0; e <= emax; e++) { x.beginPath(); x.moveTo(X(e), B); x.lineTo(X(e), B - 7); x.strokeStyle = frame; x.stroke(); x.fillText(String(e), X(e), B + 14); }
