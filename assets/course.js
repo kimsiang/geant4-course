@@ -84,7 +84,13 @@
     return f;
   };
 
-  var FONT = '11px "IBM Plex Mono", ui-monospace, monospace';
+  /* Canvas font strings follow the CSS stacks used by the surrounding lesson. */
+  G.plotFonts = {
+    readout: '10px ' + G.css('--mono'),
+    tick: '11px ' + G.css('--mono'),
+    label: '12px ' + G.css('--sans')
+  };
+  if (document.fonts) document.fonts.addEventListener('loadingdone', redraw);
   function niceStep(range, target) {
     var raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
     return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
@@ -95,7 +101,7 @@
   /* ROOT-style stat box drawn on a canvas */
   G.statBox = function (x, R, T, title, rows) {
     var fg = G.css('--fg'), frame = G.css('--frame'), panel = G.css('--panel');
-    x.font = FONT;
+    x.font = G.plotFonts.tick;
     var bw = 26;
     rows.forEach(function (r) { bw = Math.max(bw, x.measureText(r[0]).width + x.measureText(r[1]).width + 30); });
     bw = Math.max(bw, x.measureText(title).width + 20);
@@ -133,7 +139,7 @@
       x.stroke(); x.restore();
     }
     x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
-    x.fillStyle = muted; x.font = FONT; x.textAlign = 'center';
+    x.fillStyle = muted; x.font = G.plotFonts.tick; x.textAlign = 'center';
     var st = niceStep(o.hi - o.lo, Math.max(3, Math.floor((R - L) / 80))), dg = decimals(st);
     for (var v = Math.ceil(o.lo / st) * st; v <= o.hi + 1e-12; v += st) {
       var tx = L + (v - o.lo) / (o.hi - o.lo) * (R - L);
@@ -142,16 +148,18 @@
       var hx = tx + (st / 2) / (o.hi - o.lo) * (R - L);
       if (hx < R) { x.beginPath(); x.moveTo(hx, B); x.lineTo(hx, B - 4); x.stroke(); }
     }
-    x.textAlign = 'right'; x.fillText(o.xlabel || '', R, h - 2);
     var ys = niceStep(max, 4);
+    x.textAlign = 'right';
     for (var cc = ys; cc < max; cc += ys) {
       var ty = B - cc / max * (B - T);
       x.beginPath(); x.moveTo(L, ty); x.lineTo(L + 7, ty); x.stroke();
       x.fillText(String(+cc.toFixed(6)), L - 6, ty + 4);
     }
+    x.font = G.plotFonts.label;
+    x.fillText(o.xlabel || '', R, h - 2);
     if (o.ylabel) { x.save(); x.translate(11, T); x.rotate(-Math.PI / 2); x.textAlign = 'right'; x.fillText(o.ylabel, 0, 0); x.restore(); }
     if (o.stats) G.statBox(x, R, T, o.name || 'h1', o.stats);
-    if (o.curve && o.curveLabel) { x.fillStyle = neu; x.textAlign = 'left'; x.fillText('- - ' + o.curveLabel, L + 8, T + 16); }
+    if (o.curve && o.curveLabel) { x.font = G.plotFonts.label; x.fillStyle = neu; x.textAlign = 'left'; x.fillText('- - ' + o.curveLabel, L + 8, T + 16); }
     x.textAlign = 'left';
   };
 
@@ -179,7 +187,7 @@
     });
     x.restore();
     x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
-    x.fillStyle = muted; x.font = FONT;
+    x.fillStyle = muted; x.font = G.plotFonts.tick;
     for (var e = Math.ceil(lx0); e <= Math.floor(lx1); e++) {
       var tx = X(Math.pow(10, e));
       x.beginPath(); x.moveTo(tx, B); x.lineTo(tx, B - 8); x.stroke();
@@ -192,6 +200,7 @@
       x.textAlign = 'right'; x.fillText('10' + sup(f), L - 6, ty + 4);
       for (var n = 2; n < 10; n++) { var ny = Y(n * Math.pow(10, f)); if (ny > T) { x.beginPath(); x.moveTo(L, ny); x.lineTo(L + 4, ny); x.stroke(); } }
     }
+    x.font = G.plotFonts.label;
     x.textAlign = 'right'; x.fillText(o.xlabel || '', R, h - 2);
     if (o.ylabel) { x.save(); x.translate(11, T); x.rotate(-Math.PI / 2); x.textAlign = 'right'; x.fillText(o.ylabel, 0, 0); x.restore(); }
     if (o.lineLabel) { x.fillStyle = neu; x.textAlign = 'right'; x.fillText('- - ' + o.lineLabel, R - 8, T + 16); }
@@ -519,7 +528,17 @@
   function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   G.home = function () {
-    var SY = window.G4C_SYLLABUS; if (!SY) return;
+    var el = d.getElementById('weeks'), SY = window.G4C_SYLLABUS;
+    if (!SY) {
+      if (el) {
+        var fallback = [{ file: 'primer.html', en: 'Background primer', zh: '入门背景' },
+          { file: 'setup.html', en: 'Set up your computer', zh: '配置你的电脑' }].concat(G.weeks);
+        el.innerHTML = '<ul class="stage-fallback">' + fallback.map(function (page) {
+          return '<li><a href="' + page.file + '">' + G.bi(page) + '</a></li>';
+        }).join('') + '</ul>';
+      }
+      return;
+    }
     var keys = ['primer', 'setup'].concat(G.weeks.map(function (w) { return 'w' + G.pad(w.n); }));
     var allItems = 0, allDone = 0, allMin = 0, weekMin = 0, pagesDone = 0;
     function state(k) {
@@ -527,49 +546,104 @@
       p.items.forEach(function (it) { if (done[it.id]) n++; });
       return { p: p, done: done, n: n, total: p.items.length };
     }
-    function pill(st) {
-      if (st.n === 0) return '<span class="st-pill">' + G.bi({ en: 'Not started', zh: '未开始' }) + '</span>';
-      if (st.n === st.total) return '<span class="st-pill ok">' + icon('check') + G.bi({ en: 'Completed', zh: '已完成' }) + '</span>';
-      return '<span class="st-pill go">' + G.bi({ en: st.n + ' of ' + st.total, zh: st.n + ' / ' + st.total }) + '</span>';
-    }
-    function row(k, numHtml, title, sub, open) {
-      var st = state(k), p = st.p, f = G.fmtMin(p.total);
-      allItems += st.total; allDone += st.n; allMin += p.total; if (k !== 'primer' && k !== 'setup') weekMin += p.total; if (st.n === st.total) pagesDone++;
-      var counts = {}; p.items.forEach(function (it) { counts[it.type] = (counts[it.type] || 0) + 1; });
+    var activeTab = el && el.querySelector('[role="tab"][aria-selected="true"]');
+    var lastV = G.load('last', null);
+    var lastPage = lastV && SY[lastV.key];
+    var selected = activeTab ? Number(activeTab.dataset.stage) :
+      lastPage ? (lastPage.week ? G.weeks[lastPage.week - 1].stage : 0) : 1;
+    var opened = el ? Array.from(el.querySelectorAll('.unit-items[open]'), function (v) { return v.id; }) : [];
+
+    function weekRow(k, title, label) {
+      var st = state(k), p = st.p;
+      allItems += st.total;
+      allDone += st.n;
+      allMin += p.total;
+      if (p.week) weekMin += p.total;
+      if (st.n === st.total) pagesDone++;
       var lis = p.items.map(function (it) {
-        var t = TYPE[it.type] || TYPE.reading, fm = G.fmtMin(it.min);
-        return '<li class="' + (st.done[it.id] ? 'is-done' : '') + '"><a href="' + p.file + '#' + it.id + '">' + icon(t[0]) +
-          '<span class="t">' + G.bi({ en: esc(it.en), zh: esc(it.zh) }) + '</span><small>' + G.bi({ en: t[1] + ' · ' + fm.en, zh: t[2] + ' · ' + fm.zh }) + '</small>' +
-          '<span class="tick" aria-hidden="true">' + icon('check') + '</span></a></li>';
+        var t = TYPE[it.type] || TYPE.reading;
+        var doneText = st.done[it.id] ? '<span class="unit-check">' + icon('check') + '<span class="sr">' +
+          G.bi({ en: 'Completed', zh: '已完成' }) + '</span></span>' : '';
+        return '<li><a href="' + p.file + '#' + it.id + '">' + icon(t[0]) +
+          '<span class="unit-item-name">' + G.bi({ en: esc(it.en), zh: esc(it.zh) }) + doneText + '</span>' +
+          '<small>' + G.bi(G.fmtMin(it.min)) + '</small></a></li>';
       }).join('');
-      var pct = Math.round(100 * st.n / st.total);
-      return '<details class="syl-w"' + (open ? ' open' : '') + '><summary>' + numHtml +
-        '<span class="syl-t"><b>' + G.bi(title) + '</b><small>' + G.bi(sub) + G.bi({ en: ' · ' + st.total + ' items · ' + f.en + (counts.lab ? ' · lab' : '') + (counts.display ? ' · 3D display' : ''), zh: ' · ' + st.total + ' 项 · ' + f.zh + (counts.lab ? ' · 实验' : '') + (counts.display ? ' · 三维显示' : '') }) + '</small></span>' +
-        pill(st) + icon('chev') + '</summary><div class="syl-body"><span class="pbar" aria-hidden="true"><i style="width:' + pct + '%"></i></span><ol>' + lis + '</ol>' +
-        '<a class="btn-s" href="' + p.file + '">' + G.bi(k === 'primer' ? { en: 'Open the primer', zh: '打开入门背景' } : k === 'setup' ? { en: 'Open the setup page', zh: '打开配置页面' } : { en: 'Open week ' + p.week, zh: '打开第 ' + p.week + ' 周' }) + icon('arrow-r') + '</a></div></details>';
+      var status = st.n ? '<span class="unit-status">' + icon('check') + G.bi(st.n === st.total ?
+        { en: 'Completed', zh: '已完成' } : { en: st.n + ' of ' + st.total + ' complete', zh: '已完成 ' + st.n + ' / ' + st.total + ' 项' }) + '</span>' : '';
+      return '<article class="stage-unit"><a class="unit-link" href="' + p.file + '">' +
+        '<img class="unit-img" src="media/brand/' + k + '-th.webp" width="112" height="74" loading="lazy" alt="">' +
+        '<div class="unit-info"><small>' + G.bi(label) + '</small><h4>' + G.bi(title) + '</h4>' +
+        '<div class="unit-meta"><span>' + icon('clock') + G.bi(G.fmtMin(p.total)) + '</span>' + status + '</div></div>' +
+        '<span class="unit-arrow">' + icon('arrow-r') + '</span></a>' +
+        '<details class="unit-items" id="items-' + k + '"' + (opened.includes('items-' + k) ? ' open' : '') + '><summary>' +
+        icon('layers') + G.bi({ en: st.total + ' activities', zh: st.total + ' 项学习内容' }) +
+        '<span class="sr">' + G.bi(title) + '</span>' + icon('chev') + '</summary><ol>' + lis + '</ol></details></article>';
     }
-    function th(k, label) { return '<span class="syl-n syl-th" style="background-image:url(media/brand/' + k + '-th.webp)"><b>' + label + '</b></span>'; }
-    var html = '<div class="syl-stage"><p class="syl-sh">' + icon('flag') + G.bi({ en: 'Start here', zh: '从这里开始' }) + '</p>' +
-      row('primer', th('primer', 'μ'), { en: 'Background primer', zh: '入门背景' }, { en: 'for every student', zh: '适合所有同学' }) +
-      (SY.setup ? row('setup', th('setup', '00'), { en: 'Week 0 · Set up your computer', zh: '第 0 周 · 配置你的电脑' }, { en: 'before Week 2', zh: '第 2 周之前' }) : '') + '</div>';
-    var last = 0;
-    G.weeks.forEach(function (w) {
-      if (w.stage !== last) {
-        if (last) html += '</div>';
-        var s = G.stages[w.stage - 1];
-        html += '<div class="syl-stage"><p class="syl-sh"><span class="syl-sn">' + s.id + '</span>' + G.bi({ en: 'Stage ' + s.id + ' · ' + s.en, zh: '第 ' + s.id + ' 阶段 · ' + s.zh }) + '</p>';
-        last = w.stage;
-      }
-      var k = 'w' + G.pad(w.n);
-      html += row(k, th(k, G.pad(w.n)), w, { en: 'Week ' + w.n, zh: '第 ' + w.n + ' 周' });
+
+    var groups = [{ id: 0, en: 'Preparation', zh: '课前准备' }].concat(G.stages);
+    var titles = [
+      { en: 'Before you begin', zh: '学习前的准备' },
+      { en: 'Follow a particle through matter', zh: '追踪粒子穿过物质的过程' },
+      { en: 'Turn energy deposits into hits', zh: '从能量沉积到击中信号' },
+      { en: 'Choose the physics and reconstruct momentum', zh: '选择物理过程并重建动量' },
+      { en: 'Build and analyse a virtual experiment', zh: '搭建并分析虚拟实验' },
+      { en: 'Validate and defend your results', zh: '验证结果并完成答辩' }
+    ];
+    var tabs = '', panels = '';
+    groups.forEach(function (g) {
+      var weeks = G.weeks.filter(function (w) { return w.stage === g.id; });
+      var range = g.id ? { en: 'Weeks ' + weeks[0].n + '–' + weeks[weeks.length - 1].n,
+        zh: '第 ' + weeks[0].n + '–' + weeks[weeks.length - 1].n + ' 周' } : { en: 'Primer and setup', zh: '基础知识与安装' };
+      var active = g.id === selected;
+      tabs += '<button type="button" role="tab" id="tab-stage-' + g.id + '" data-stage="' + g.id +
+        '" aria-controls="panel-stage-' + g.id + '" aria-selected="' + active + '" tabindex="' + (active ? '0' : '-1') + '">' +
+        '<span class="stage-id" aria-hidden="true">' + (g.id ? G.pad(g.id) : icon('cap')) + '</span>' +
+        '<span class="stage-tab-title">' + G.bi(g) + '</span></button>';
+      var rows = g.id ? weeks.map(function (w) {
+        return weekRow('w' + G.pad(w.n), w, { en: 'Week ' + G.pad(w.n), zh: '第 ' + w.n + ' 周' });
+      }).join('') : weekRow('primer', SY.primer, { en: 'Background', zh: '背景知识' }) +
+        (SY.setup ? weekRow('setup', { en: 'Set up your computer', zh: '配置你的电脑' }, { en: 'Week 00', zh: '第 0 周' }) : '');
+      panels += '<div role="tabpanel" class="stage-panel" id="panel-stage-' + g.id + '" aria-labelledby="tab-stage-' +
+        g.id + '"' + (active ? '' : ' hidden') + '><header class="stage-heading"><p>' + G.bi(range) +
+        '</p><h3>' + G.bi(titles[g.id]) + '</h3></header>' + rows + '</div>';
     });
-    html += '</div>';
-    var el = d.getElementById('weeks'); if (el) el.innerHTML = html;
+    if (el) {
+      el.innerHTML = '<div class="stage-tabs" role="tablist" aria-label="' + G.t('Course stages', '课程阶段') +
+        '">' + tabs + '</div><div class="stage-content">' + panels + '</div>';
+      var tablist = el.querySelector('.stage-tabs');
+      var buttons = Array.from(tablist.querySelectorAll('[role="tab"]'));
+      function select(tab) {
+        buttons.forEach(function (button) {
+          var active = button === tab;
+          button.setAttribute('aria-selected', String(active));
+          button.tabIndex = active ? 0 : -1;
+          d.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+        });
+      }
+      tablist.addEventListener('click', function (event) {
+        var tab = event.target.closest('[role="tab"]');
+        if (tab) select(tab);
+      });
+      tablist.addEventListener('keydown', function (event) {
+        var i = buttons.indexOf(event.target);
+        if (i < 0) return;
+        switch (event.key) {
+          case 'Home': i = 0; break;
+          case 'End': i = buttons.length - 1; break;
+          case 'ArrowRight': case 'ArrowDown': i = (i + 1) % buttons.length; break;
+          case 'ArrowLeft': case 'ArrowUp': i = (i + buttons.length - 1) % buttons.length; break;
+          default: return;
+        }
+        event.preventDefault();
+        select(buttons[i]);
+        buttons[i].focus();
+      });
+    }
 
     var hrs = Math.round(allMin / 60), wh = Math.round(weekMin / 60);
     var sum = d.getElementById('syl-sum');
-    if (sum) sum.innerHTML = G.bi({ en: '12 weeks, a primer and a setup page · ' + allItems + ' items · about ' + hrs + ' hours of study in all. Open a week to see its items; ticks show what you have completed in this browser.',
-      zh: '12 周，加上入门背景和配置页面 · 共 ' + allItems + ' 项 · 总计约 ' + hrs + ' 小时。展开任一周可查看各项内容；勾号表示你在本浏览器中已完成的项。' });
+    if (sum) sum.innerHTML = G.bi({ en: '12 weeks · ' + allItems + ' activities · about ' + hrs + ' hours including preparation',
+      zh: '12 周 · ' + allItems + ' 项学习内容 · 含课前准备共约 ' + hrs + ' 小时' });
     d.querySelectorAll('[data-total-en]').forEach(function (e) { e.textContent = 'about ' + hrs + ' hours'; });
     d.querySelectorAll('[data-total-zh]').forEach(function (e) { e.textContent = '共约 ' + hrs + ' 小时'; });
     var sup = d.querySelector('[data-support]'), S = G.support || {};
@@ -585,7 +659,7 @@
     /* course progress + resume */
     var pct = allItems ? Math.round(100 * allDone / allItems) : 0;
     var cp = d.getElementById('course-prog');
-    var lastV = G.load('last', null), res = d.getElementById('resume');
+    var res = d.getElementById('resume');
     var resumeTxt = '';
     if (lastV && SY[lastV.key]) {
       var p = SY[lastV.key], it = p.items.filter(function (x) { return x.id === lastV.item; })[0];

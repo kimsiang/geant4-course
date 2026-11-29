@@ -61,7 +61,6 @@
     var sx = (w - 40) / (2 * world.half.z * 1.08), sy = (h - 40) / (2 * world.half.x * 1.08), s = Math.min(sx, sy);
     var cx = w / 2, cy = h / 2;
     var Z = function (z) { return cx + z * s; }, X = function (v) { return cy - v * s; };
-    var MONO = '"IBM Plex Mono", ui-monospace, monospace';
     st.vols.forEach(function (v) {
       var x0 = Z(v.abs[2] - v.half.z), y0 = X(v.abs[0] + v.half.x), ww = 2 * v.half.z * s, hh = 2 * v.half.x * s;
       var sens = /ScintSD/.test(v.sens), isW = v.name === 'World';
@@ -69,7 +68,7 @@
       x.strokeStyle = isW ? 'rgba(220,227,232,0.45)' : sens ? '#7393FF' : 'rgba(220,227,232,0.6)';
       x.lineWidth = 1;
       x.fillRect(x0, y0, Math.max(ww, 1), Math.max(hh, 1)); x.strokeRect(x0 + .5, y0 + .5, Math.max(ww, 1), Math.max(hh, 1));
-      x.fillStyle = sens ? '#7393FF' : 'rgba(220,227,232,0.75)'; x.font = '10px ' + MONO; x.textAlign = 'left';
+      x.fillStyle = sens ? '#7393FF' : 'rgba(220,227,232,0.75)'; x.font = G.plotFonts.readout; x.textAlign = 'left';
       var lab = v.name + (v.id > 0 ? ' · ID ' + v.id : '');
       x.fillText(lab, isW ? x0 + 6 : x0 + Math.max(ww, 1) + 4, isW ? y0 + 14 : y0 + Math.max(hh, 1) / 2 + 3);
     });

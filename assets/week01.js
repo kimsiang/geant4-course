@@ -79,7 +79,7 @@
   }
 
   /* ---------- drawing ---------- */
-  var RED = '#FF6369', BLUE = '#7393FF', HIT = '#F2D06B', DFG = 'rgba(220,227,232,', MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  var RED = '#FF6369', BLUE = '#7393FF', HIT = '#F2D06B', DFG = 'rgba(220,227,232,';
   function drawDisplay() {
     var r = G.size(cv), x = r[0], w = r[1], hgt = r[2];
     if (!w) return;
@@ -94,7 +94,7 @@
     [yU, yD].forEach(function (y, i) {
       x.fillStyle = 'rgba(115,147,255,0.14)'; x.fillRect(cx - p.L / 2 * s, y - 2.5, p.L * s, 5);
       x.strokeStyle = DFG + '0.45)'; x.lineWidth = 1; x.strokeRect(cx - p.L / 2 * s + .5, y - 2.5 + .5, p.L * s - 1, 4);
-      x.fillStyle = DFG + '0.55)'; x.font = '10px ' + MONO; x.textAlign = 'left';
+      x.fillStyle = DFG + '0.55)'; x.font = G.plotFonts.readout; x.textAlign = 'left';
       x.fillText(i ? G.t('lower layer', '下层') : G.t('upper layer', '上层'), cx + p.L / 2 * s + 8, y + 3);
     });
     /* dimension marks */
@@ -116,7 +116,7 @@
       if (ry.hit) { x.beginPath(); x.arc(cx + ry.x1 * s, yD, 2, 0, 2 * Math.PI); x.fill(); }
     });
     x.globalAlpha = 1;
-    x.fillStyle = DFG + '0.5)'; x.textAlign = 'left'; x.font = '10px ' + MONO;
+    x.fillStyle = DFG + '0.5)'; x.textAlign = 'left'; x.font = G.plotFonts.readout;
     x.fillText(G.t('side view (x–z), last 60 tracks', '侧视图 (x–z)，最近 60 条径迹'), side.x + 10, side.y + side.h - 10);
     x.restore();
     /* top view of the lower layer */

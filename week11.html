@@ -11,6 +11,7 @@
 <!--shell:og--><meta property="og:title" content="Debug and validate · From Track to Truth"><meta property="og:image" content="media/brand/w11.webp"><meta name="theme-color" content="#060B16"><!--/shell:og-->
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/course.css">
+<link rel="stylesheet" href="assets/player-ui.css">
 <style>
 #w11-cases button.on{background:var(--fg);color:var(--bg)}
 .w11-tree{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-top:0}
@@ -32,17 +33,16 @@
 <body>
 <!--shell:sprite--><svg class="sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="i-overview" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.9" fill="currentColor"/></symbol><symbol id="i-reading" viewBox="0 0 24 24"><path d="M3 5.6C5.6 4.2 8.6 4.3 12 6.3c3.4-2 6.4-2.1 9-.7v13.2c-2.6-1.4-5.6-1.3-9 .7-3.4-2-6.4-2.1-9-.7z"/><path d="M12 6.3v13.2"/></symbol><symbol id="i-display" viewBox="0 0 24 24"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="m4 7.3 8 4.5 8-4.5M12 11.8v9.4"/></symbol><symbol id="i-interactive" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol><symbol id="i-lab" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></symbol><symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4M12 16.8v.1"/></symbol><symbol id="i-errors" viewBox="0 0 24 24"><path d="M12 3.8 21 19.5H3z"/><path d="M12 10v4.4M12 17v.1"/></symbol><symbol id="i-review" viewBox="0 0 24 24"><path d="M10.5 6.5H20M10.5 12H20M10.5 17.5H20"/><path d="m4 6.5 1.4 1.4L8 5.3M4 12l1.4 1.4L8 10.8M4 17.5l1.4 1.4L8 16.3"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 10.7 6.6-3.9M8.7 13.3l6.6 3.9"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.8 2.6 14.2 0 17M12 3.5c-2.6 2.8-2.6 14.2 0 17"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c1.3-3.8 4.2-5.5 7.5-5.5s6.2 1.7 7.5 5.5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21V4M5.5 4.5h11l-2.2 4 2.2 4h-11"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5 21 8.5l-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/></symbol><symbol id="i-cap" viewBox="0 0 24 24"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.3c3.3 2.3 7.7 2.3 11 0v-4.3M21.5 9.5v5"/></symbol><symbol id="i-lang" viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2c0 4-2 7-5 8.5M6 9c1.2 2 3.3 3.6 6 4.4"/><path d="m12.5 21 4-9 4 9M14 17.8h5"/></symbol></svg><!--/shell:sprite-->
 <!--shell:top--><a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="zh-Hans">跳到正文</span></a>
-<header class="topbar"><div class="tb-in"><button type="button" class="nav-toggle" aria-controls="nav" aria-expanded="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span class="sr"><span lang="en">Open the item list</span><span lang="zh-Hans">打开目录</span></span></button><a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path d="M5 25 15.5 15" class="logo-mu"/><path d="M15.5 15c3.5-3 7-5.6 11.5-6.5" class="logo-pos"/><path d="M15.5 15c1.8 3.6 4.6 6.5 9 8.5" class="logo-neu"/><circle cx="15.5" cy="15" r="2.2" class="logo-v"/></svg><b class="wm"><span lang="en">From Track to Truth</span><span lang="zh-Hans">从径迹到真相</span></b></a><span class="tb-week"><span lang="en">Week 11 of 12</span><span lang="zh-Hans">第 11 / 12 周</span><span class="tb-title"><span lang="en">Debug and validate</span><span lang="zh-Hans">调试与验证</span></span></span><span class="tb-prog" data-prog="w11" aria-hidden="true"><span class="pbar"><i></i></span><span class="pn"></span></span><span class="lang" role="group" aria-label="Language / 语言"><button type="button" data-setlang="en" id="lang-en">EN</button><button type="button" data-setlang="zh" id="lang-zh">中文</button><button type="button" data-setlang="both" id="lang-both">EN+中</button></span></div></header><!--/shell:top-->
+<header class="topbar"><div class="tb-in"><button type="button" class="nav-toggle" aria-controls="nav" aria-expanded="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span class="nav-toggle-text"><span lang="en">Contents</span><span lang="zh-Hans">目录</span></span></button><a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path d="M5 25 15.5 15" class="logo-mu"/><path d="M15.5 15c3.5-3 7-5.6 11.5-6.5" class="logo-pos"/><path d="M15.5 15c1.8 3.6 4.6 6.5 9 8.5" class="logo-neu"/><circle cx="15.5" cy="15" r="2.2" class="logo-v"/></svg><b class="wm"><span lang="en">From Track to Truth</span><span lang="zh-Hans">从径迹到真相</span></b></a><span class="tb-week"><span lang="en">Week 11 of 12</span><span lang="zh-Hans">第 11 / 12 周</span><span class="tb-title"><span lang="en">Debug and validate</span><span lang="zh-Hans">调试与验证</span></span></span><span class="tb-prog" data-prog="w11" aria-hidden="true"><span class="pbar"><i></i></span><span class="pn"></span></span><span class="lang" role="group" aria-label="Language / 语言"><button type="button" data-setlang="en" id="lang-en">EN</button><button type="button" data-setlang="zh" id="lang-zh">中文</button><button type="button" data-setlang="both" id="lang-both">EN+中</button></span></div></header><!--/shell:top-->
 <div class="player">
 <!--shell:nav--><nav class="nav" id="nav" aria-label="Items on this page / 本页目录"><div class="nav-in"><a class="nav-home" href="index.html"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-l"/></svg><span lang="en">Course home</span><span lang="zh-Hans">课程主页</span></a><p class="nav-week"><span lang="en">Week 11 · Trust it</span><span lang="zh-Hans">第 11 周 · 信任</span></p><p class="nav-title"><span lang="en">Debug and validate</span><span lang="zh-Hans">调试与验证</span></p><div class="nav-prog" data-prog="w11"><span class="pbar"><i></i></span><span class="pn"></span></div><ol class="nav-items"><li><a href="#s-goals" data-item="s-goals"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-overview"/></svg><span class="t"><span lang="en">Overview and goals</span><span lang="zh-Hans">概览与目标</span><small><span lang="en">Overview · 3 min</span><span lang="zh-Hans">概览 · 3 分钟</span></small></span><span class="tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span></a></li><li><a href="#background" data-item="background"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-reading"/></svg><span class="t"><span lang="en">Background</span><span lang="zh-Hans">背景知识</span><small><span lang="en">Reading · 6 min</span><span lang="zh-Hans">阅读 · 6 分钟</span></small></span><span class="tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span></a></li><li><a href="#s-tree" data-item="s-tree"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-reading"/></svg><span class="t"><span lang="en">11.1 Debugging is a tree</span><span lang="zh-Hans">11.1 调试是一棵树</span><small><span lang="en">Reading · 15 min</span><span lang="zh-Hans">阅读 · 15 分钟</span></small></span><span class="tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span></a></li><li><a href="#s-valid" data-item="s-valid"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-reading"/></svg><span class="t"><span lang="en">11.2 What counts as validated</span><span lang="zh-Hans">11.2 什么才算“验证”</span><small><span lang="en">Reading · 7 min</span><span lang="zh-Hans">阅读 · 7 分钟</span></small></span><span class="tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span></a></li><li><a href="#s-toy" data-item="s-toy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-interactive"/></svg><span class="t"><span lang="en">Interactive: six real cases</span><span lang="zh-Hans">交互：六个真实案例</span><small><span lang="en">Interactive · 10 min</span><span lang="zh-Hans">交互 · 10 分钟</span></small></span><span class="tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span></a></li><li><a href="#s-task" data-item="s-task"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lab"/></svg><span class="t"><span lang="en">Hands-on: Labs 11.1 and 11.2</span><span lang="zh-Hans">动手：实验 11.1 与 11.2</span><small><span lang="en">Hands-on lab · 1 h 45 min</span><span lang="zh-Hans">动手实验 · 1 小时 45 分钟</span></small></span><span class="tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span></a></li><li><a href="#s-quiz" data-item="s-quiz"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-quiz"/></svg><span class="t"><span lang="en">Practice quiz</span><span lang="zh-Hans">练习测验</span><small><span lang="en">Practice quiz · 9 min</span><span lang="zh-Hans">练习测验 · 9 分钟</span></small></span><span class="tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span></a></li><li><a href="#s-err" data-item="s-err"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-errors"/></svg><span class="t"><span lang="en">Common errors</span><span lang="zh-Hans">常见错误</span><small><span lang="en">Reading · 12 min</span><span lang="zh-Hans">阅读 · 12 分钟</span></small></span><span class="tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span></a></li><li><a href="#s-review" data-item="s-review"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-review"/></svg><span class="t"><span lang="en">Review notes</span><span lang="zh-Hans">复习要点</span><small><span lang="en">Checklist · 5 min</span><span lang="zh-Hans">清单 · 5 分钟</span></small></span><span class="tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span></a></li><li><a href="#s-share" data-item="s-share"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-share"/></svg><span class="t"><span lang="en">Share this week</span><span lang="zh-Hans">分享本周成果</span><small><span lang="en">Share · 5 min</span><span lang="zh-Hans">分享 · 5 分钟</span></small></span><span class="tick" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span></a></li></ol><p class="nav-total"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span lang="en">About 2 h 55 min in total</span><span lang="zh-Hans">共约 2 小时 55 分钟</span></p></div></nav><div class="nav-scrim" hidden></div>
 <main id="main" tabindex="-1">
 <!--/shell:nav-->
-  <!--shell:cover--><figure class="wk-cover" aria-hidden="true"><img src="media/brand/w11.webp" srcset="media/brand/w11-800.webp 800w, media/brand/w11.webp 1600w" sizes="(max-width: 900px) 100vw, 1100px" alt="" width="1600" height="640" decoding="async" fetchpriority="high"><span class="wk-cover-n">11</span></figure><!--/shell:cover-->
   <!--shell:crumbs--><nav class="crumbs" aria-label="Breadcrumb / 路径"><a href="index.html"><span lang="en">From Track to Truth</span><span lang="zh-Hans">从径迹到真相</span></a><span aria-hidden="true">›</span><span><span lang="en">Stage 5 · Trust it</span><span lang="zh-Hans">第 5 阶段 · 信任</span></span><span aria-hidden="true">›</span><span aria-current="page"><span lang="en">Week 11</span><span lang="zh-Hans">第 11 周</span></span></nav><!--/shell:crumbs-->
   <section class="hero" aria-labelledby="h-hero">
+    <header class="lesson-masthead"><div class="lesson-title"><p class="prompt">$ <span>git checkout fault-1</span></p>
+      <h1 id="h-hero" class="bi"><span lang="en">Break the simulation on purpose, then say exactly how far you trust it.</span><span lang="zh-Hans">故意弄坏模拟，然后准确说出你有多信任它。</span></h1></div><!--shell:cover--><figure class="wk-cover" aria-hidden="true"><img src="media/brand/w11.webp" srcset="media/brand/w11-800.webp 800w, media/brand/w11.webp 1600w" sizes="(max-width: 620px) 95vw, 460px" alt="" width="1600" height="640" decoding="async" fetchpriority="high"></figure><!--/shell:cover--></header>
     <div>
-      <p class="prompt">$ <span>git checkout fault-1</span></p>
-      <h1 id="h-hero" class="bi"><span lang="en">Break the simulation on purpose, then say exactly how far you trust it.</span><span lang="zh-Hans">故意弄坏模拟，然后准确说出你有多信任它。</span></h1>
       <p class="lede" lang="en">Six copies of your Week 5 counter, each with one wrong line. Most compile, run and print plausible numbers. You find them by walking a tree in a fixed order rather than by guessing. Then you compare a working simulation with the PDG and find that two clear "disagreements" were both mistakes in the comparison.</p>
       <p class="lede" lang="zh-Hans">你第 5 周计数器的六个副本，每个都有一行写错。大多数能编译、能运行，还能打印出看似合理的数字。你要按固定顺序走一棵决策树来找出它们，而不是靠猜。然后你把一个正常的模拟与 PDG 比较，会发现两个明显的“不一致”其实都是比较本身出了错。</p>
       <ul class="meta">
@@ -268,6 +268,8 @@ Geant4 output such as 1.94 +/- 0.03 MeV/cm is per unit length. A PDG
       <ol class="steps">
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Lab 11.1: build the fault lab (instructor, or yourself)</span><span lang="zh-Hans">实验 11.1：搭建故障实验室（教师或你自己）</span></h3><label class="done" for="w11-s1"><input type="checkbox" id="w11-s1" data-progress="w11"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
+          <p lang="en">Open a terminal in <code>week11</code>. You also need the <a href="downloads/week05-code.zip">Week 5 counter source</a> in a sibling <code>week05</code> folder. The script creates a new <code>faultlab</code> repository. To resume later, enter that repository and check <code>git status</code> for your current branch and edits.</p>
+          <p lang="zh-Hans">在 <code>week11</code> 目录打开终端，把<a href="downloads/week05-code.zip">第 5 周计数器源码</a>解压到同级 <code>week05</code> 目录。脚本会新建 <code>faultlab</code> 仓库。下次继续时，进入该仓库，用 <code>git status</code> 查看当前分支和修改。</p>
           <div class="files">
             <details><summary><b>make_faults.sh</b><span class="tag geant4">GEANT4</span><button class="copy" type="button" data-copy="f11-mf">copy</button></summary><pre id="f11-mf" data-src="code/week11/make_faults.sh">#!/bin/bash
 # make_faults.sh -- Lab 11.1: turn a working week05 counter into a git repository with one
@@ -275,22 +277,37 @@ Geant4 output such as 1.94 +/- 0.03 MeV/cm is per unit length. A PDG
 # setting, compiles, and runs. The edits are stored base64-encoded so that running the script does
 # not tell you what they are. Self-paced? Run it, do NOT decode it, diagnose every branch first;
 # the answers are in FAULTS_ANSWERS.md.
-# Usage: bash make_faults.sh path/to/week05 faultlab
+# Usage: bash make_faults.sh ../week05 faultlab
 #        cd faultlab &amp;&amp; git branch          # main, fault-1 ... fault-6
 set -euo pipefail
-SRC=$1; OUT=${2:-faultlab}
-rm -rf "$OUT"; mkdir -p "$OUT"
-# copy the sources, never a build directory: its CMakeCache.txt points at the old source tree
-(cd "$SRC" &amp;&amp; tar --exclude=./build --exclude='./*.log' --exclude='./*.root' -cf - .) | (cd "$OUT" &amp;&amp; tar -xf -)
+SRC=${1:?Usage: bash make_faults.sh ../week05 [new-lab-folder]}
+OUT=${2:-faultlab}
+python3 - "$SRC" "$OUT" &lt;&lt;'PYTHON'
+from pathlib import Path
+from shutil import copytree, ignore_patterns
+import sys
+
+src, dest = (Path(arg).resolve() for arg in sys.argv[1:])
+if not (src / "week05.cc").is_file():
+    sys.exit(f"Week 5 source missing in {src}. Extract week05-code.zip first.")
+if dest.exists() or src in dest.parents:
+    sys.exit(f"Choose a new destination outside the Week 5 source: {dest}")
+copytree(src, dest, ignore=ignore_patterns(".git", "build", "__pycache__", "*.log", "*.root"))
+PYTHON
 cd "$OUT"
 printf 'build/\n*.log\n*.root\n' &gt; .gitignore
-git init -q -b main &amp;&amp; git add -A &amp;&amp; git commit -qm "working counter (week05)"
+git init -q -b main
+git config user.name &gt;/dev/null || git config --local user.name "Course fault lab"
+git config user.email &gt;/dev/null || git config --local user.email "faultlab@example.invalid"
+git add -A
+git commit -qm "working counter (week05)"
 
-d () { echo "$1" | base64 -d; }
+d () { python3 -c 'import base64, sys; sys.stdout.buffer.write(base64.b64decode(sys.argv[1]))' "$1"; }
+edit () { sed -i.bak "$1" "$2" &amp;&amp; rm -- "$2.bak"; }
 fault () {   # fault &lt;n&gt; &lt;file, encoded&gt; &lt;sed expression, encoded&gt;
   local f; f=$(d "$2")
   git checkout -q -b "fault-$1" main
-  sed -i "$(d "$3")" "$f"
+  edit "$(d "$3")" "$f"
   git diff --quiet &amp;&amp; { echo "fault-$1: pattern not found (is $SRC the course's week05?)"; exit 1; }
   git commit -qam "fault-$1"            # the message gives nothing away
   git checkout -q main
@@ -301,7 +318,7 @@ fault 2 c3JjL0V2ZW50QWN0aW9uLmNj cy9lZGVwXFswXF0gPj0gZkVkZXBUaHJlc2hvbGQsIGVkZXB
 fault 3 c3JjL0RldGVjdG9yQ29uc3RydWN0aW9uLmNj cy9TZXRTZW5zaXRpdmVEZXRlY3RvcigiQ291bnRlciIsIG11b25TRCkvU2V0U2Vuc2l0aXZlRGV0ZWN0b3IoImNvdW50ZXIiLCBtdW9uU0QpLw==
 git checkout -q -b fault-4 main
 d I3ByYWdtYSBvbmNlCiNpbmNsdWRlICJHNERlY2F5UGh5c2ljcy5oaCIKI2luY2x1ZGUgIkc0Vk1vZHVsYXJQaHlzaWNzTGlzdC5oaCIKY2xhc3MgTGlnaHRQaHlzaWNzTGlzdCA6IHB1YmxpYyBHNFZNb2R1bGFyUGh5c2ljc0xpc3QKewogIHB1YmxpYzoKICAgIExpZ2h0UGh5c2ljc0xpc3QoKSB7IFJlZ2lzdGVyUGh5c2ljcyhuZXcgRzREZWNheVBoeXNpY3MoKSk7IH0KfTsK &gt; include/LightPhysicsList.hh
-sed -i "$(d cy8jaW5jbHVkZSAiRlRGUF9CRVJULmhoIi8jaW5jbHVkZSAiTGlnaHRQaHlzaWNzTGlzdC5oaCIvOyBzL25ldyBGVEZQX0JFUlQoKS9uZXcgTGlnaHRQaHlzaWNzTGlzdCgpLw==)" week05.cc
+edit "$(d cy8jaW5jbHVkZSAiRlRGUF9CRVJULmhoIi8jaW5jbHVkZSAiTGlnaHRQaHlzaWNzTGlzdC5oaCIvOyBzL25ldyBGVEZQX0JFUlQoKS9uZXcgTGlnaHRQaHlzaWNzTGlzdCgpLw==)" week05.cc
 git add -A &amp;&amp; git commit -qm "fault-4" &amp;&amp; git checkout -q main
 fault 5 c3JjL0RldGVjdG9yQ29uc3RydWN0aW9uLmNj cy9HNFRocmVlVmVjdG9yKDAsIDAsICsxMFwuIFwqIGNtKS9HNFRocmVlVmVjdG9yKDAsIDAsIC05LjUgKiBjbSkv
 fault 6 dHJpZ2dlci5tYWM= cy9iZWFtT24gMjAwMDAvYmVhbU9uIDIwMC8=
@@ -311,7 +328,7 @@ cmake -S . -B build &gt; /dev/null || echo "could not configure build/ here: run
 git branch</pre></details>
           </div>
           <div class="code"><div class="code-head"><span class="l"><b>terminal</b></span><button class="copy" type="button" data-copy="c11-a">copy</button></div>
-<pre id="c11-a">bash make_faults.sh path/to/week05 faultlab
+<pre id="c11-a">bash make_faults.sh ../week05 faultlab
 cd faultlab &amp;&amp; git branch</pre></div>
           <div class="code out"><div class="code-head"><span class="l"><b><span lang="en">expected</span><span lang="zh-Hans">预期</span></b></span></div>
 <pre>  fault-1

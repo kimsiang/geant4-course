@@ -78,8 +78,8 @@
     var c = el('w8-display'), r = G.size(c), x = r[0], w = r[1], h = r[2];
     if (!w) return;
     x.fillStyle = G.css('--display-bg'); x.fillRect(0, 0, w, h);
-    var P = st.P, nt = P.threads, MONO = '"IBM Plex Mono", ui-monospace, monospace';
-    x.font = '10px ' + MONO; x.textAlign = 'left'; x.fillStyle = 'rgba(220,227,232,0.6)';
+    var P = st.P, nt = P.threads;
+    x.font = G.plotFonts.readout; x.textAlign = 'left'; x.fillStyle = 'rgba(220,227,232,0.6)';
     var stages = [G.t('events', '事件'), G.t('worker threads', '工作线程'), G.t('output files', '输出文件'), 'read_muons.py'];
     var colx = [0.04, 0.30, 0.58, 0.84].map(function (f) { return f * w; });
     stages.forEach(function (s, i) { x.fillText(s, colx[i], 16); });

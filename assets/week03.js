@@ -58,7 +58,7 @@
     for (var i = 0; i < n; i++) { var ev = crossing(); st.counts.push(ev.length + 1); st.N++; if (i === n - 1) st.last = ev; }
   }
 
-  var DFG = 'rgba(220,227,232,', AMBER = '#E2B04A', LIGHT = '#DCE3E8', RED = '#FF6369', MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  var DFG = 'rgba(220,227,232,', AMBER = '#E2B04A', LIGHT = '#DCE3E8', RED = '#FF6369';
   function drawDisplay() {
     var r = G.size(cv), x = r[0], w = r[1], h = r[2];
     if (!w) return;
@@ -66,7 +66,7 @@
     var bx = w * 0.18, bw = w * 0.64, by = h * 0.18, bh = h * 0.64, cy = by + bh / 2;
     x.fillStyle = 'rgba(115,147,255,0.10)'; x.fillRect(bx, by, bw, bh);
     x.strokeStyle = DFG + '0.45)'; x.strokeRect(bx + .5, by + .5, bw, bh);
-    x.fillStyle = DFG + '0.55)'; x.font = '10px ' + MONO; x.textAlign = 'left';
+    x.fillStyle = DFG + '0.55)'; x.font = G.plotFonts.readout; x.textAlign = 'left';
     x.fillText('Block · ' + st.p.mat + ' · 10 cm', bx + 6, by + 14);
     x.fillText('World · G4_AIR', 8, 14);
     var zx = function (z) { return bx + z / L * bw; };

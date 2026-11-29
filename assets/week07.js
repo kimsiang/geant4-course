@@ -88,7 +88,7 @@
   function stats(a) { var s = 0, s2 = 0; a.forEach(function (v) { s += v; s2 += v * v; }); var m = s / a.length; return { mean: m, sd: Math.sqrt(Math.max(0, s2 / a.length - m * m)) }; }
   function median(a) { var b = a.slice().sort(function (u, v) { return u - v; }); return b[Math.floor(b.length / 2)]; }
 
-  var DFG = 'rgba(220,227,232,', MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  var DFG = 'rgba(220,227,232,';
   function drawDisplay() {
     var c = el('w7-display'), r = G.size(c), x = r[0], w = r[1], h = r[2];
     if (!w) return;
@@ -97,7 +97,7 @@
     var sx = (w - 40) / 2.6, sy = Math.min((h - 50) / (2 * maxX * 1.1), sx * 400);
     var Zx = function (z) { return 20 + (z - Z0) * sx; }, Xy = function (v) { return h / 2 - v * sy; };
     x.fillStyle = 'rgba(115,147,255,0.12)'; x.fillRect(Zx(ZM0), 12, (ZM1 - ZM0) * sx, h - 36);
-    x.fillStyle = DFG + '0.55)'; x.font = '10px ' + MONO; x.textAlign = 'center';
+    x.fillStyle = DFG + '0.55)'; x.font = G.plotFonts.readout; x.textAlign = 'center';
     var narrow = w < 760;   /* on phones the B label goes on its own line below the view label */
     x.fillText('B = ' + st.P.B.toFixed(2) + ' T  ' + G.t('(along y, out of the page)', '（沿 y，指出纸面）'), Zx(0), narrow ? 40 : 24);
     ZP.forEach(function (z) { x.strokeStyle = DFG + '0.5)'; x.beginPath(); x.moveTo(Zx(z), 12); x.lineTo(Zx(z), h - 24); x.stroke(); });

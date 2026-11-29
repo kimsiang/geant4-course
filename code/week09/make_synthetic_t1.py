@@ -1,4 +1,4 @@
-"""Write data/musrSim_201.root: a SYNTHETIC tree with the branch names, jagged hit
+"""Write data/synthetic_t1.root: a SYNTHETIC tree with the branch names, jagged hit
 structure, units (MeV, microseconds) and -1000 sentinels of musrSim's t1 tree.
 It is NOT musrSim output. It exists so the Week 9 analysis can be run and checked
 before you have a musrSim build. Physics in it: mu+ lifetime 2.1969811 us (PDG).
@@ -37,10 +37,10 @@ branches = {
     "muDecayTime": mu_decay_time,
     "det": ak.zip({"ID": ak.values_astype(det_ID, np.int32), "edep": ak.Array(det_edep), "time_start": ak.Array(det_t)}),
 }
-with uproot.recreate("data/musrSim_201.root") as f:
+with uproot.recreate("data/synthetic_t1.root") as f:
     # musrSim names: det_n (hit counter), det_ID, det_edep, det_time_start
     f.mktree("t1", {k: v.type if hasattr(v, "type") else v.dtype for k, v in branches.items()},
              counter_name=lambda counted: counted + "_n",
              field_name=lambda outer, inner: outer + "_" + inner)
     f["t1"].extend(branches)
-print("wrote data/musrSim_201.root with", N, "events (SYNTHETIC)")
+print("wrote data/synthetic_t1.root with", N, "events (SYNTHETIC)")

@@ -13,6 +13,9 @@ Every simulated muon stands for the same exposure, so counts become rates per da
 `code/muography/scattering/` — a separate small app: four ideal tracker planes, no field,
 a steel slab or cube in between.
 
+    # From code/muography/scattering/
+    cmake -S . -B build && cmake --build build -j4
+    cd build
     ./scattering slab_scan.mac            # 1, 2, 5, 10 cm of steel at 1, 3, 10 GeV
     python3 highland.py                   # simulated theta0 vs PDG Eq. 34.16
     ./scattering poca.mac                 # 20 cm steel cube, 200 000 muons
@@ -21,6 +24,6 @@ a steel slab or cube in between.
 Expected outputs on the course pages come from Geant4 11.4.p01 runs of these files with
 the course's dataset-free test physics list (standard EM processes, muon ionisation,
 bremsstrahlung, pair production and multiple scattering, decay). Students build with
-FTFP_BERT, which adds muon-nuclear interactions (about a tenth of the high-energy energy
-loss in rock): expect its telescope rates a few percent lower. The scattering results
-(multiple scattering) should agree within the statistical errors.
+FTFP_BERT. Keep the same cuts, source and geometry when comparing physics lists. Record
+the two exposures, the window and control counts, and the seed strategy before interpreting
+a difference in telescope rates.

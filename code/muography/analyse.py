@@ -33,6 +33,8 @@ def load(name):
         meta = json.load(f)
     t = uproot.open(name + ".root")["tel"].arrays(["sx_rec", "sy_rec"], library="np")
     live_days = meta["n_generated"] * meta["seconds_per_event"] / 86400.0
+    if not np.isfinite(live_days) or live_days <= 0:
+        raise SystemExit(f"{name}: expected a positive simulated exposure. Check the run metadata.")
     return meta, t["sx_rec"], t["sy_rec"], live_days
 
 
@@ -43,6 +45,8 @@ def directions(sx, sy):
 
 def exposure(delta, var_rate, sys_rate, z):
     """Days T with delta*T = z*sqrt(var_rate*T + (sys_rate*T)^2); inf if systematics win."""
+    if delta <= 0:
+        return np.inf   # a deficit cannot reach a positive threshold for a void excess
     den = delta**2 - (z * sys_rate) ** 2
     return z**2 * var_rate / den if den > 0 else np.inf
 
@@ -54,6 +58,9 @@ def main():
     ap.add_argument("--fabs", type=float, default=0.10, help="flux-model normalisation systematic")
     ap.add_argument("--frel", type=float, default=0.02, help="residual systematic of the relative method")
     args = ap.parse_args()
+
+    if not all(np.isfinite(x) and x >= 0 for x in (args.fabs, args.frel)):
+        ap.error("systematic uncertainties must be finite and non-negative")
 
     m_off, sx0, sy0, d_off = load(args.off)
     m_on, sx1, sy1, d_on = load(args.on)
@@ -79,11 +86,14 @@ def main():
 
     W0, C0 = regions(sx0, sy0)
     W1, C1 = regions(sx1, sy1)
+    if min(W0, W1, C0, C1) == 0:
+        raise SystemExit(f"Too few events for the window/control ratio: window off/on {W0}/{W1}, "
+                         f"control off/on {C0}/{C1}. Check the geometry and increase the exposure.")
     rW0, rC0, rW1, rC1 = W0 / d_off, C0 / d_off, W1 / d_on, C1 / d_on
     excess = rW1 / rW0 - 1
     err = np.sqrt(1 / W1 + 1 / W0) * (rW1 / rW0)
     print(f"\nvoid window: {W0} -> {W1} muons in the simulation = {rW0:,.0f} -> {rW1:,.0f} per day, "
-          f"excess {100 * excess:+.1f} +/- {100 * err:.1f} % (MC statistics)")
+          f"excess {100 * excess:+.1f} +/- {100 * err:.1f} % (independent-Poisson approximation)")
     print(f"control ring (same zenith, away from the void): {C0} -> {C1} muons, "
           f"ratio on/off {C1 / C0 * d_off / d_on:.3f}")
 
