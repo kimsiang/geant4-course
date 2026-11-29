@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "media" / "week09-musrsim.gif"
-with uproot.open(ROOT / "code" / "week09" / "data" / "musrSim_201.root") as f:
+with uproot.open(ROOT / "code" / "week09" / "examples" / "synthetic_t1.root") as f:
     d = f["t1"].arrays(["muDecayTime", "muDecayDetID"], library="np")
 T = d["muDecayTime"][(d["muDecayDetID"] == 201) & (d["muDecayTime"] > 0)]
 
