@@ -8,9 +8,6 @@
   --divider: #d0dae6;
   --link: #164d9c;
   --teal: #126e72;
-  --head: "IBM Plex Sans Condensed", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --sans: "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --mono: "IBM Plex Mono", "Microsoft YaHei", monospace;
   --display-bg: #091828;
   --panel: #091828;
   --muted: #bdcee1;
@@ -47,7 +44,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--divider); }
 .byline { color: #b5d7ec; margin-bottom: 1rem; }
 .byline > span:first-child { color: #82c9e2; padding: 0 .18rem; }
 h1 { font-size: clamp(3rem, 6vw, 5.5rem); letter-spacing: -.04em; line-height: 1.01; }
-h1 [lang="zh-Hans"] { line-height: 1.18; }
+h1 [lang="zh-Hans"] { line-height: 1.2; letter-spacing: 0; }
 h1 .term { white-space: nowrap; }
 .lede { color: #cfdeed; font-size: clamp(1.02rem, 1.35vw, 1.18rem); margin-top: 1.2rem; max-width: 46ch; }
 .actions, .links { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.4rem; margin-top: 1.5rem; }

@@ -71,10 +71,10 @@ html.has-player body { background: var(--reader-page); }
 }
 .player .hero .prompt span { color: #8de9e3; }
 .player .hero h1 {
-  font-size: clamp(2.05rem, 3.55vw, 3.4rem); line-height: 1.04; color: #fff;
+  font-size: clamp(2rem, 3.15vw, 3.15rem); font-weight: 650; line-height: 1.1; color: #fff;
   letter-spacing: -.027em; text-wrap: pretty;
 }
-.player .hero h1 [lang="zh-Hans"] { line-height: 1.28; }
+.player .hero h1 [lang="zh-Hans"] { line-height: 1.28; letter-spacing: 0; }
 html[data-lang="both"] .player .hero h1 [lang="zh-Hans"] { color: #c4dfef; }
 .lesson-masthead .wk-cover {
   position: absolute; z-index: 0; inset: 0 0 0 auto; width: 48%;
@@ -120,6 +120,8 @@ html[data-lang="both"] .player .hero h1 [lang="zh-Hans"] { color: #c4dfef; }
 .player .run .prose p, .player .run .prose li { max-width: 72ch; }
 .player .run .prose .steps > li { max-width: none; }
 .player .run .prose p { line-height: 1.72; }
+.player .run .prose p[lang="zh-Hans"] { line-height: 1.8; max-width: 38em; }
+.player .run :is(h2,h3) [lang="zh-Hans"] { letter-spacing: normal; }
 .player .mark { min-height: 44px; }
 .player .item-end { border-top-style: solid; border-color: var(--reader-line); }
 

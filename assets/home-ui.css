@@ -38,16 +38,16 @@
 }
 .intro-copy { align-self: center; }
 .intro-subject, .entry-text small {
-  color: var(--action); font: 500 .75rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em;
+  color: var(--action); font: 600 .77rem/1.5 var(--sans); text-transform: uppercase; letter-spacing: .07em;
 }
 .intro-subject { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
 .intro-subject::before { content: ''; width: 29px; height: 2px; background: currentColor; }
 .course-intro h1 {
-  margin: 0; font: 700 clamp(3.65rem, 6.35vw, 6.1rem)/.99 var(--sans);
-  color: var(--ink); letter-spacing: -.065em;
+  margin: 0; font: 650 clamp(3.45rem, 6.05vw, 5.95rem)/1.02 var(--sans);
+  color: var(--ink); letter-spacing: -.052em;
 }
-.course-intro h1 i { font-family: Georgia, 'Noto Serif CJK SC', serif; font-weight: 500; color: var(--action); letter-spacing: -.055em; }
-.course-intro h1 [lang="zh-Hans"] { letter-spacing: -.035em; line-height: 1.15; }
+.course-intro h1 .title-accent { font-weight: 520; color: var(--action); }
+.course-intro h1 [lang="zh-Hans"] { letter-spacing: 0; line-height: 1.17; }
 .intro-deck { max-width: 39ch; font: 400 clamp(1.05rem, 1.45vw, 1.32rem)/1.48 var(--sans); margin: 22px 0 0; color: var(--secondary); }
 .intro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin: 24px 0; }
 .intro-start, .intro-outline {
@@ -57,7 +57,7 @@
 .intro-start { background: var(--action-fill); color: #fff; padding: 12px 19px; border-radius: 7px; text-decoration: none; }
 .intro-start:hover { background: #12388f; color: #fff; }
 .intro-outline { color: var(--action); text-decoration: underline; text-underline-offset: .25em; }
-.intro-instructor { font-size: .85rem; margin: 0; color: var(--secondary); }
+.intro-instructor { font-size: .89rem; margin: 0; color: var(--secondary); }
 .intro-instructor > span[aria-hidden] { margin-inline: 4px; color: var(--secondary); }
 .intro-figure {
   position: relative; display: flex; flex-direction: column; justify-content: flex-end;
@@ -92,7 +92,7 @@
 .entry img { width: 100%; height: 76px; border-radius: 5px; object-fit: cover; }
 .entry-text > :is(b,span,small) { display: block; }
 .entry-text b { margin: 4px 0; font: 600 clamp(.96rem, 1.1vw, 1.12rem)/1.18 var(--sans); }
-.entry-text small { font-size: .66rem; }
+.entry-text small { font-size: .72rem; }
 .entry-text > span { font-size: .84rem; line-height: 1.38; color: var(--secondary); }
 .entry .ic { width: 16px; color: var(--action); }
 .is-home .h-sec { border-top: 1px solid var(--edge); padding: 42px 0; }

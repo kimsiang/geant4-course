@@ -124,7 +124,7 @@ The fifteen static figures are inline SVG, drawn from `tools/svgfigs.py`, and fo
 │   ├── evdisplay.js      3D event-display engine (three.js + bloom, timeline, HUD, controls)
 │   ├── evd-scenes.js     the eight scenes (index, primer, Weeks 1, 2, 3, 5, 7, 10)
 │   ├── evd-data.js       real Geant4 tracks for Weeks 2, 3 and 7 (≈ 38 KB)
-│   ├── fonts/            self-hosted IBM Plex (woff2, latin + latin-ext + greek), fonts.css, OFL licence
+│   ├── fonts/            local Inter, Noto Sans SC and IBM Plex Mono webfonts and OFL licenses
 │   └── vendor/three/     self-hosted three.js r128 and its seven example add-ons (MIT licence)
 ├── media/                share GIFs (stills/ = first frames for reduced motion); evd-*.gif are the event-display fallbacks
 ├── feedback/             student questionnaire (reusable with real cohorts)
@@ -309,7 +309,7 @@ All links are relative, so the site also works from any sub-path or another stat
 
 ## Access from mainland China
 
-- **Fonts and three.js are self-hosted.** IBM Plex (SIL Open Font Licence) is served from `assets/fonts/`, and three.js r128 with its add-ons from `assets/vendor/three/`, so no page loads anything from Google, cdnjs or jsDelivr. Chinese text uses the reader's system CJK font (PingFang SC, Microsoft YaHei, Noto Sans CJK).
+- **Fonts and three.js are self-hosted.** The site loads its WOFF2 files from `assets/fonts/` and three.js r128 from `assets/vendor/three/`. English and Chinese can be read without a third-party font service. System fonts cover characters outside the shipped subsets.
 - **Software:** the setup page gives TUNA/USTC mirrors for conda-forge and PyPI. Geant4 datasets and the container build still download from cern.ch / gitlab.cern.ch; allow time, or pre-download them once for a class.
 - **Hosting:** `github.io` can be slow or unreachable. Because the site is plain static files, a mirror on a university web server or a domestic object-storage bucket needs no changes.
 
@@ -321,7 +321,7 @@ All links are relative, so the site also works from any sub-path or another stat
 
 The pages keep the course's Geant4-run structure. Each page still reads like a Geant4 run: every item shows the macro command it stands for (`/run/initialize` for the goals, `/run/beamOn` for the interactive model, `G4Exception` for common errors).
 
-- **Type:** IBM Plex Sans Condensed (headings), IBM Plex Sans (body), IBM Plex Mono (code), Noto Sans SC (Chinese).
+- **Type:** Inter for Latin headings, interface text and prose, Noto Sans SC for Chinese, and IBM Plex Mono for commands and code. Inter’s Latin, extended Latin and Greek subsets include real italic faces for variables. The Inter files come from `@fontsource-variable/inter@5.3.0` (weight axis) and are distributed with `assets/fonts/LICENSE-Inter.txt`.
 - **Colour:** Geant4 visualisation convention (red = negative, green = neutral, blue = positive) on a cool paper `#F3F5F9` (light) or deep navy `#070C18` (dark). Event displays, covers and the home hero stay dark in both themes.
 - **Motifs:** ROOT-style histograms with stat boxes, `G4Exception` banners, hairline tables, and dark glowing event displays.
 - **Editable styles:** `assets/course.css` provides shared components. The home, syllabus, preview and lesson reader use `home-ui.css`, `syllabus-ui.css`, `landing-ui.css` and `player-ui.css` in the same directory. `tools/shell.py` generates shared lesson markup and the icon set.
