@@ -177,13 +177,13 @@ python ok</pre></div>
         </li>
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Build and run Week 2</span><span lang="zh-Hans">编译并运行第 2 周</span></h3><label class="done" for="w00-k2"><input type="checkbox" id="w00-k2" data-progress="setup"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
-      <p lang="en">Download <a href="downloads/week02-code.zip">week02-code.zip</a>, unzip it, and build. The last line of the build should read <code>[100%] Built target week02</code>; the run prints one step table that you will compare with Week 2, step 3.</p>
-      <p lang="zh-Hans">下载 <a href="downloads/week02-code.zip">week02-code.zip</a>，解压后编译。编译最后一行应为 <code>[100%] Built target week02</code>；运行会打印一张步表，你将在第 2 周第 3 步中逐行对照。</p>
+      <p lang="en">Start in the Week 2 source directory. From a clone (including the course container), run <code>cd code/week02</code> from the repository root. For the <a href="downloads/week02-code.zip">standalone download</a>, extract the ZIP and enter its <code>week02</code> folder. Both routes should now show <code>CMakeLists.txt</code> and <code>run1.mac</code>.</p>
+      <p lang="zh-Hans">先进入第 2 周源码目录。如果已克隆仓库（包括课程容器），请在仓库根目录运行 <code>cd code/week02</code>；如果使用<a href="downloads/week02-code.zip">独立下载包</a>，请解压后进入 <code>week02</code> 文件夹。两种方式都应能看到 <code>CMakeLists.txt</code> 和 <code>run1.mac</code>。</p>
       <div class="code"><div class="code-head"><span class="l"><b>terminal</b><span class="tag geant4">GEANT4</span></span><button class="copy" type="button" data-copy="c-k2">copy</button></div>
-<pre id="c-k2">unzip week02-code.zip &amp;&amp; cd week02
-cmake -S . -B build
-cmake --build build -j4
-cd build &amp;&amp; ./week02 run1.mac</pre></div>
+<pre id="c-k2">cmake -S . -B build &amp;&amp; cmake --build build -j4
+(cd build &amp;&amp; ./week02 run1.mac)</pre></div>
+      <p lang="en">Look for the primary <code>mu-</code> with track ID 1 and parent ID 0. In the reference event it travels from z = −1.0 m to +1.5 m in vacuum. Find <code>OutOfWorld</code> and <code>Transportation</code> in the final row, then compare your result with the <a href="week02.html#c-run1">annotated step table</a>.</p>
+      <p lang="zh-Hans">找到径迹编号为 1、母径迹编号为 0 的初级 <code>mu-</code>。在参考事例中，它在真空里从 z = −1.0 m 飞至 +1.5 m。请在最后一行找到 <code>OutOfWorld</code> 与 <code>Transportation</code>，再对照<a href="week02.html#c-run1">带解读的步表</a>。</p>
         </li>
       </ol>
     </div>

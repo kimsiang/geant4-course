@@ -200,7 +200,7 @@ Selected results:
 
 Where Geant4 11.4 or musrSim behaves differently from what older tutorials and course notes say, the page states the behaviour we measured, in a labelled box (`Course-Wxx-…`). The ones a maintainer should know about:
 
-- **Week 2 / 11:** A gun placed outside the world is *not* stopped by Geant4 11.4. The muon is transported through air that does not exist, with no warning. A gun at −1 m in a 1 m world is outside it, which is why the pages use −0.4 m.
+- **Week 2 / 11:** A gun placed outside the world is *not* stopped by Geant4 11.4. The muon is transported through air that does not exist, with no warning. Week 2 places its default gun at z = −1 m inside a 3 m cube. Its downstream boundary at +1.5 m gives a 2.5 m path for the reference muon.
 - **Week 7:** A single quadratic small-deflection fit biases momentum by ~50%; the page uses a two-line fit. The default stepper in 11.4 is Dormand–Prince 4/5, not ClassicalRK4.
 - **Week 8:** Ntuple merging and `CloseFile()` failure modes, as they actually behave in 11.4.
 - **Week 9:** musrSim's seed offset only works with `/musr/run/randomOption 1`. `data/` must exist before the run. The run number comes from `atoi()` of the macro file name.
