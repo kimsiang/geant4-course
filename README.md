@@ -6,7 +6,7 @@ By the Muon Physics Group, Tsung-Dao Lee Institute, Shanghai Jiao Tong Universit
 
 🌐 **Site:** https://kimsiang.github.io/geant4-course/
 
-**中文简介** · 这是一门独立完整的《从径迹到真相》Geant4 双语在线课程，共 12 周，从一个 Python 蒙特卡罗小程序开始，一直到学生能够答辩的虚拟实验。每周一页，可在英文、中文或中英对照之间切换。每页包含学习目标、讲义、三维事例动画、交互模型、可运行的 Geant4 代码及预期输出、自测题、常见错误，以及一张可分享的动图；左侧目录标出每一项的类型和预计时间，学习进度保存在浏览器中。页面上的物理数字都来自真实的 Geant4 11.4 运行。
+**中文简介** · 这是一门独立完整的《从径迹到真相》Geant4 双语在线课程，共 12 周，从一个 Python 蒙特卡罗小程序开始，一直到学生能够答辩的虚拟实验。每周一页，可在英文、中文或中英对照之间切换。每页包含学习目标、讲义、三维事例动画、交互模型、可运行的 Geant4 代码及预期输出、自测题、常见错误，以及一张可分享的动图；左侧目录标出每一项的类型和预计时间，学习进度保存在浏览器中。第 1 周使用 NumPy；页面区分了 Geant4 参考运行、教学模型和第 9 周的合成数据。
 
 ---
 
@@ -30,6 +30,8 @@ By the Muon Physics Group, Tsung-Dao Lee Institute, Shanghai Jiao Tong Universit
 ## New to particle physics?
 
 Students from civil engineering, geology and other fields should start with the **[background primer](primer.html)** (about 45 minutes). It explains what a muon is, where cosmic muons come from, the units (GeV, g/cm², m.w.e.), how muons lose energy in rock, how absorption and scattering muography work, and how a muography project maps onto the weeks of the course, with a bilingual glossary. Every week page also opens with a plain-language **background** section and a note on how that week is used in muography projects.
+
+For a first result, open the **[Week 1 telescope lab](https://kimsiang.github.io/geant4-course/week01.html#s-task)**. Run the NumPy example, predict what happens when both detector dimensions double, and check the result with the same simulated tracks. Week 1 needs only Python and NumPy.
 
 Before Week 2, every student installs Geant4 with **[Week 0 · Set up your computer](setup.html)** (about two hours).
 
@@ -178,7 +180,7 @@ Run without a macro (`./week05`) to open the interactive viewer, which is for ch
 
 ## How the numbers on the pages were produced
 
-Every expected output, every fitted value and every GIF that shows physics comes from a **real run of Geant4 11.4.p01**, not invented. Our build machine could not download the Geant4 data files, so runs used a small **test physics list** that needs none of them. It has standard EM processes (photoelectric, Compton, conversion, multiple scattering, ionisation, bremsstrahlung, annihilation, muon processes) plus decay, with the same 0.7 mm production cut as `FTFP_BERT`. Pages label these outputs accordingly. Students build with the real `FTFP_BERT` and should agree within the stated uncertainties; where they don't, that is worth a question in class.
+The Geant4 reference runs use **11.4.p01**. Week 1 uses NumPy, and the interactive displays identify their input as simulation records or a toy model. Our build machine could not download the Geant4 data files, so runs used a small **test physics list** that needs none of them. It has standard EM processes (photoelectric, Compton, conversion, multiple scattering, ionisation, bremsstrahlung, annihilation, muon processes) plus decay, with the same 0.7 mm production cut as `FTFP_BERT`. Pages label these outputs accordingly. Students build with the real `FTFP_BERT` and should agree within the stated uncertainties; where they don't, that is worth a question in class.
 
 Two exceptions are marked on their pages:
 

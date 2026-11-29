@@ -375,6 +375,14 @@ N= 100000 eps=0.0482 sigma=0.0007 rel.unc.=1.40%</pre></div>
 <pre>eps = 0.04920 +/- 0.00022   pull vs 0.04901: +0.88 sigma</pre></div>
           <p lang="en">A pull of +0.88σ means agreement. This compares the Monte Carlo with the model it samples. It says nothing yet about real muons.</p>
           <p lang="zh-Hans">+0.88σ 的偏差说明两者一致。这只是把蒙特卡罗与它所抽样的模型相比，还不能说明真实缪子的情况。</p>
+          <h4 class="bi"><span lang="en">Check the geometry before changing the sky</span><span lang="zh-Hans">先检验几何，再改变角分布</span></h4>
+          <p lang="en">Predict ε for touching layers. Then double the side length and separation together. Run these three cases with the same seed so each comparison uses the same tracks.</p>
+          <p lang="zh-Hans">先预测两层重合时的 ε，再预测边长和间距同时加倍时的 ε。三种几何都用同一个种子，让每次比较都使用同一组径迹。</p>
+          <div class="code"><div class="code-head"><span class="l"><b>terminal</b></span><button class="copy" type="button" data-copy="c-limit">copy</button></div>
+<pre id="c-limit">python -c "from telescope_transmission import transmission_probability as t; print([float(t(100000, L, d, seed=0)[0]) for L, d in [(0.3, 0), (0.3, 0.5), (0.6, 1.0)]])"</pre></div>
+          <details><summary><span lang="en">Compare with your prediction</span><span lang="zh-Hans">核对预测</span></summary>
+          <p lang="en">The first fraction is 1 because every upper-layer hit also crosses the lower layer. The other two fractions match exactly. Scaling both lengths preserves the ratio <i>d/L</i> and the hit decision for each track. A disagreement points to the propagation or boundary calculation.</p>
+          <p lang="zh-Hans">第一项为 1，因为每条穿过上层的径迹也穿过下层。后两项完全相同：两个长度同比例缩放后，<i>d/L</i> 不变，每条径迹的击中判定也不变。如果结果不同，请检查径迹外推和边界判断。</p></details>
         </li>
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Break it on purpose: sample θ uniformly</span><span lang="zh-Hans">故意破坏：让 θ 均匀分布</span></h3><label class="done" for="w01-s4"><input type="checkbox" id="w01-s4" data-progress="w01"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
