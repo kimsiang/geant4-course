@@ -185,8 +185,9 @@
     else window.addEventListener('resize', function () { self.resize(); });
     window.addEventListener('g4c:lang', function () {
       self.updateHud(true);
-      if (!self.running) self.render();
+      self.measureLabels();
     });
+    if (document.fonts) document.fonts.addEventListener('loadingdone', function () { self.measureLabels(); });
     this.evIndex = -1;
     this.ready = true;
     this.el.querySelectorAll('.evd-ctl button').forEach(function (button) { button.disabled = false; });
@@ -199,6 +200,8 @@
     if (!this.renderer) return;
     var w = this.stage.clientWidth, h = this.stage.clientHeight;
     if (!w || !h) return;
+    this.stageWidth = w;
+    this.stageHeight = h;
     this.renderer.setSize(w, h, false); this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     if (this.def.camera && this.def.camera.fitWidth) {   // keep a given horizontal extent on narrow screens
@@ -207,6 +210,11 @@
       this.camera.fov = Math.max(this.def.camera.fov || 36, Math.min(80, vfov));
     }
     this.camera.updateProjectionMatrix();
+    this.measureLabels();
+  };
+
+  Display.prototype.measureLabels = function () {
+    this.labelsChanged = true;
     if (!this.running) this.render();
   };
 
@@ -281,7 +289,9 @@
         var d = document.createElement('div'); d.className = 'lbl' + (cls ? ' ' + cls : '');
         d.innerHTML = typeof text === 'string' ? text : bi(text);
         self.labelsEl.appendChild(d); var L = { el: d, p: V(p), owner: self.evBuilding ? 'event' : 'static' };
-        self.labels.push(L); return L;
+        self.labels.push(L);
+        self.labelsChanged = true;
+        return L;
       }
     };
     return A;
@@ -393,7 +403,16 @@
     if (!this.renderer) return;
     if (!cameraChanged) this.controls.update();
     this.composer.render();
-    var w = this.stage.clientWidth, h = this.stage.clientHeight, cam = this.camera;
+    var w = this.stageWidth, h = this.stageHeight, cam = this.camera;
+    if (!w || !h) return;
+    // Batch the layout reads only when the stage or label content changes.
+    if (this.labelsChanged) {
+      this.labels.forEach(function (label) {
+        label.width = label.el.offsetWidth;
+        label.height = label.el.offsetHeight;
+      });
+      this.labelsChanged = false;
+    }
     // Projected labels can stack up as the detector turns. Keep text on the
     // stage and separate neighbours vertically without moving the geometry.
     var placed = [];
@@ -402,7 +421,7 @@
       var vis = v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1;
       L.el.style.visibility = vis ? '' : 'hidden';
       if (!vis) return;
-      var width = L.el.offsetWidth, height = L.el.offsetHeight;
+      var width = L.width, height = L.height;
       var left = Math.max(4, Math.min(w - width - 4, (v.x + 1) * w / 2 - width / 2));
       // On a phone a two-line label can cover the detector it describes.
       // Position it on the outer side of its anchor, away from the beam.
