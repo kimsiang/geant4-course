@@ -1,0 +1,150 @@
+name: Verify course UI revision
+on:
+  push:
+    branches: ['improve/reading-and-resume']
+    paths: ['.github/workflows/verify-course-ui.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check lessons and downloads
+        run: python3 tools/check_course.py
+      - name: Run Impeccable and responsive browser checks
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP" playwright-core@1.55.0 axe-core@4.10.3
+          python3 -m http.server --bind 127.0.0.1 8066 > "$RUNNER_TEMP/server.log" 2>&1 &
+          trap 'kill "$!"' EXIT
+          cat > "$RUNNER_TEMP/verify.cjs" <<'NODE'
+          const { chromium } = require("playwright-core");
+          const fs = require("node:fs");
+          const assert = require("node:assert/strict");
+          const base = "http://127.0.0.1:8066/";
+          const pages = fs.readdirSync(".").filter(f => f.endsWith(".html"));
+          const problems = [];
+          const check = (passed, note) => { if (!passed) problems.push(note); };
+          (async () => {
+            const browser = await chromium.launch({channel:"chrome", args:["--enable-unsafe-swiftshader"]});
+            let checks = 0, resume = 0, labels = 0, scans = 0;
+            try {
+              const page = await browser.newPage({reducedMotion:"reduce",hasTouch:true});
+              page.on("pageerror", e => problems.push(e.message));
+              page.on("response", r => check(r.status() < 400, "response " + r.url()));
+              page.setDefaultTimeout(7500);
+              const layout = async (w,lang,theme,zoom=1) => {
+                await page.setViewportSize({width:w, height:w===320?740:900});
+                await page.emulateMedia({colorScheme:theme});
+                await page.evaluate(([l,z])=>{
+                  document.documentElement.style.fontSize = z*100+'%';
+                  document.querySelector('[data-setlang='+l+']').click();
+                }, [lang,zoom]);
+                await page.evaluate(() => document.fonts.ready);
+                await page.waitForTimeout(100);
+              };
+              await page.goto(base);
+              const states = await page.evaluate(()=>{
+                const list = [null];
+                for (const [key, page] of Object.entries(G4C_SYLLABUS)) {
+                  const primary=page.items.find(x=>x.id==="s-task")||page.items[0];
+                  list.push({key,item:primary.id});
+                  for (const item of page.items) {
+                    if (item.type==='review') continue;
+                    for(const step of (item.steps || item.checks || [])) list.push({key,item:item.id,step});
+                  }
+                }
+                return list;
+              });
+              for(const [width,lang,size] of [[320,'both',1],[320,'both',2],[320,'zh',1],[320,'en',1],[390,'both',1],[1440,'both',1]]) {
+                await layout(width,lang,'light',size);
+                for(const state of states) {
+                  const m=await page.evaluate(async (state)=>{
+                    G4C.save('last',state);
+                    G4C.home();
+                    await document.fonts.ready;
+                    const a=document.querySelector('#resume'), box=a.getBoundingClientRect();
+                    const i=a.querySelector('svg').getBoundingClientRect();
+                    const end=Math.max(...Array.from(a.querySelectorAll('span[lang]'),el=>el.getBoundingClientRect().right));
+                    return [Math.abs((i.y+i.bottom-box.y-box.bottom)/2), i.left-end, box.right, i.right<=box.right, a.getAttribute('href'),document.documentElement.scrollWidth];
+                  },state);
+                  check(m[0]<1 && m[1]>2 && m[2]<=width+1 && m[3] && m[5]<=width && (!state?.step || m[4].endsWith('#step-'+state.step)),[width,lang,state,m]);
+                  if(width===320 && lang==='both' && size===1 && state?.step==='w12-s5') console.log("Week 12 bounds",m);
+                  resume++;
+                }
+              }
+              console.log("Resume states checked",resume,"issues",problems.slice(0,4));
+              for (const name of pages) {
+                await page.goto(base+name);
+                await page.addScriptTag({content:fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')}).catch(()=>{});
+                if(!(await page.evaluate(()=>Boolean(window.axe)))) await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8'));
+                for (const [width,lang,theme] of [[1440,'en','light'],[390,'zh','dark'],[320,'both','light']]) {
+                  await layout(width,lang,theme);
+                  const m=await page.evaluate(()=>{
+                    let lab=document.querySelector('.hero-cta a[href="#s-task"]');
+                    let names=[...document.querySelectorAll('[data-label-zh]')];
+                    return [document.documentElement.scrollWidth,lab?.getBoundingClientRect().bottom,
+                      names.filter(n=>n.getAttribute('aria-label')!==n.dataset.labelZh).length,names.length];
+                  });
+                  check(m[0]<=width,[name,width,'overflow',m[0]]);
+                  if(name.startsWith('week'))check(m[1]>0&&m[1]<(width===320?740:900),[name,lang,'lab',m[1]]);
+                  if(lang==='zh') { labels+=m[3];check(m[2]===0,[name,'labels']); }
+                  checks++;
+                  const violations=await page.evaluate(async()=> (await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},resultTypes:['violations']})).violations.map(v=>[v.id,v.nodes.length,v.nodes[0].target]));
+                  if(violations.length) problems.push([name,lang,violations]);
+                  scans++;
+                }
+                for (const [width,lang,zoom] of [[320,'both',2],[360,'en',1],[768,'both',1],[1100,'zh',1]]) {
+                  await layout(width,lang,'dark',zoom);
+                  const m=await page.evaluate(()=>{
+                    const marks=[...document.querySelectorAll('.step-links a')];
+                    const absent=marks.filter(a=>!a.textContent.trim() || !document.getElementById(a.hash.slice(1)));
+                    const cut=[...document.querySelectorAll('pre[role=group]')].filter(e=>e.clientWidth&&(e.scrollHeight>e.clientHeight||e.scrollWidth>e.clientWidth)&&e.tabIndex<0);
+                    return [document.documentElement.scrollWidth,absent.length,cut.map(e=>e.id)];
+                  });
+                  check(m[0]<=width&&m[1]===0&&m[2].length===0,[name,width,lang,'reflow',m]);
+                  checks++;
+                }
+                console.log("Page checked",name);
+              }
+              console.log("Totals", {checks,labels,scans},JSON.stringify(problems.slice(0,15)));
+              await page.goto(base+'week01.html');
+              await layout(320,'both','light');
+              const block=page.locator('#c-py');
+              const text=await block.textContent();
+              const panel=block.locator('..');
+              await panel.locator('.wrap-code, .code-tools button').first().waitFor({state:"visible"});
+              await panel.locator('.code-tools button').nth(1).click();
+              check(await block.evaluate(e=>e.classList.contains('wrap-code')&&e.scrollWidth<=e.clientWidth+1),'wrap action');
+              await panel.locator('.code-tools button').first().click();
+              check(await block.evaluate(e=>e.classList.contains('full-code')&&e.scrollHeight<=e.clientHeight+1),'expand action');
+              await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}));
+              await panel.locator('.copy').click();
+              const download=page.waitForEvent('download');
+              await panel.locator('.copy-hint a').click();
+              assert.equal(fs.readFileSync(await (await download).path(),'utf8'),text);
+              console.log("Copy and file save passed",text.length);
+              await page.goto(base+'week08.html');
+              await page.locator('#w8-thr').press("End");
+              await page.waitForTimeout(500);
+              check(await page.locator('#w8-display').evaluate(e=>e.getBoundingClientRect().height>=410),'thread lanes');
+              console.log("Failures",JSON.stringify(problems.slice(0,35)));
+              assert.equal(problems.length,0);
+            } finally { await browser.close(); }
+          })().catch(err=>{console.error(err);process.exitCode=1;});
+          NODE
+          node "$RUNNER_TEMP/verify.cjs"
+      - name: Inspect the course with Impeccable
+        if: always()
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP" impeccable@4.13.20
+          "$RUNNER_TEMP/node_modules/.bin/impeccable" detect --json . > "$RUNNER_TEMP/scan.json" || test "$?" = 2
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          doc = json.loads((Path(os.environ["RUNNER_TEMP"]) / "scan.json").read_text())
+          print("Impeccable report", str(doc)[:4000])
+          PY
