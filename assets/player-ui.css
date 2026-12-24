@@ -41,7 +41,7 @@ html.has-player body { background: var(--reader-page); }
 .player > main { max-width: 1130px; width: 100%; padding-top: 20px; }
 .player .nav { border-color: var(--reader-line); background: var(--reader-paper); }
 .player .nav-in { padding: 22px 16px 36px; }
-.player .nav-home { color: var(--reader-muted); min-height: 36px; font-family: var(--sans); }
+.player .nav-home { color: var(--reader-muted); min-height: 44px; font-family: var(--sans); }
 .player .nav-week { margin-top: 18px; color: var(--reader-blue) !important; }
 .player .nav-title { font-size: 1.45rem; line-height: 1.18; }
 .player .nav-prog { margin: 15px 0 18px; padding-bottom: 18px; border-bottom: 1px solid var(--reader-line); }
@@ -50,6 +50,27 @@ html.has-player body { background: var(--reader-page); }
 .player .nav-items a[aria-current=true] { background: var(--accent-soft); }
 .player .nav-items a[aria-current=true]::before { display: block; background: var(--reader-blue); }
 .player .nav-items small { font-family: var(--sans); color: var(--reader-muted); font-size: .77rem; }
+.step-links { margin-inline-start: 28px; font: 500 .875rem/1.4 var(--sans); }
+.step-links summary {
+  min-height: 44px;
+  padding: 12px 8px;
+  color: var(--reader-blue);
+  cursor: pointer;
+}
+.step-links summary:hover { text-decoration: underline; }
+.step-links summary [lang="zh-Hans"] { margin-inline-start: .5em; }
+.step-links ol { margin: 0; padding-inline-start: 1.5em; }
+.step-links li::marker { color: var(--reader-teal); font-variant-numeric: tabular-nums; }
+.player .step-links a {
+  display: block;
+  min-height: 44px;
+  padding: 10px 6px;
+  font-size: .875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+html[data-lang="both"] .step-links a > span[lang="zh-Hans"] { display: block; color: var(--reader-muted); }
+html[data-lang="both"] .step-links a > span[lang="en"] + span[lang="zh-Hans"]::before { content: none; }
 .player .crumbs { font-family: var(--sans); font-size: .86rem; color: var(--reader-muted); }
 .player .crumbs a { color: var(--reader-blue); text-decoration: underline; text-underline-offset: .2em; }
 
@@ -109,7 +130,6 @@ html[data-lang="both"] .player .stage b [lang="zh-Hans"]::before { content: " / 
 .player .hero-cta { margin: 0 0 20px; gap: 12px; }
 .player .hero-cta a { min-height: 44px; }
 .player .hero-sum { font-family: var(--sans); color: var(--reader-muted); }
-.player .hero-cta .btn-p { background: #144c98; color: white; border-color: #144c98; box-shadow: none; }
 
 .player .run {
   margin: 0 0 22px; background: var(--reader-paper);
@@ -137,7 +157,7 @@ html[data-lang="both"] .player .stage b [lang="zh-Hans"]::before { content: " / 
   .player, .has-player .tb-in { padding-inline: clamp(18px, 2.5vw, 42px); }
 }
 @media (max-width: 1099px) {
-  .player .nav-in { padding-inline: max(18px, env(safe-area-inset-left)); }
+  .player .nav-in { padding: 0 max(18px, env(safe-area-inset-left)) 36px; }
 }
 @media (max-width: 760px) {
   .player .hero { grid-template-columns: minmax(0, 1fr); padding-bottom: 18px; }
@@ -166,7 +186,7 @@ html[data-lang="both"] .player .stage b [lang="zh-Hans"]::before { content: " / 
   .player .hero .statbox [role="cell"] { max-width: none; text-align: left; }
   .player .hero .meta { gap: 8px 16px; }
 }
-@media (max-width: 560px) {
+@media (max-width: 620px) {
   .has-player .tb-in { padding-inline: 8px; }
   .has-player .topbar .lang button { padding-inline: 8px; }
   /* Keep the icon-only home link named when the visible wordmark is compact. */
@@ -180,12 +200,16 @@ html[data-lang="both"] .player .stage b [lang="zh-Hans"]::before { content: " / 
 .player .run :is(p, h3, .code-head, summary, .dl) { overflow-wrap: anywhere; }
 .player .dl .btn-s { max-width: 100%; }
 .player .hero h1 { text-wrap: balance; }
-.player .hero-cta .btn-p {
-  /* The original course theme sets its gradient and shadow with !important. */
-  background: #144c98 !important;
-  box-shadow: none !important;
-}
 @media (max-width: 620px) {
+  html[data-lang="both"] .player :is(.hero-cta, .done-cta) a > span[lang="zh-Hans"]::before { content: none; }
+  html[data-lang="both"] .player .hero-cta .btn-s {
+    position: relative;
+    display: grid;
+    gap: 4px;
+    text-align: center;
+    padding-inline: 34px;
+  }
+  html[data-lang="both"] .player .hero-cta .btn-s .ic { position: absolute; left: 12px; }
   .player .run .prose > .steps { padding-inline-start: 0; }
   .player .steps > li { padding: 14px; }
   .player .step-head {
@@ -203,6 +227,10 @@ html[data-lang="both"] .player .stage b [lang="zh-Hans"]::before { content: " / 
 .player .q-opts button { min-width: 0; overflow-wrap: anywhere; }
 .player .q-fb:empty { display: none; }
 .player .q-retry { margin-top: 12px; color: var(--reader-blue); }
+.player .q-undo { display: block; margin-bottom: 16px; color: var(--reader-blue); }
+.player .btns button, .player .btn, .player .done, .player .review label { min-height: 44px; }
+.player .q, .player .q-undo { scroll-margin-top: 4px; }
+html[data-lang="both"] .player .q-undo [lang="zh-Hans"] { display: block; }
 .player .q-retry, .player .score button { min-height: 44px; line-height: 1.4; font-weight: 600; }
 .player .score button:disabled { color: var(--reader-muted); cursor: default; }
 html[data-lang="both"] .player :is(.q-retry, .score) [lang="zh-Hans"] { display: block; }

@@ -18,7 +18,7 @@
   :root { --page: #0d1929; --surface: #13243a; --ink: #eff6fc; --body: #bdccde; --divider: #34465c; --link: #98c9ff; --teal: #79dddd; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 400 1rem/1.6 var(--sans); }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1rem/1.6 var(--sans); overflow-wrap: anywhere; }
 [data-lang="en"] [lang="zh-Hans"], [data-lang="zh"] [lang="en"] { display: none !important; }
 [data-lang="both"] span[lang]+span[lang] { display: block; }
 .wrap { max-width: 76rem; margin-inline: auto; padding-inline: clamp(1.1rem, 4.5vw, 4rem); }
@@ -36,7 +36,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--divider); }
 .brand, .switch { display: inline-flex; gap: .55rem; align-items: center; }
 .brand { font: 650 1.15rem/1 var(--head); color: var(--ink); text-decoration: none; }
 .switch { gap: 0; padding: 2px; border: 1px solid var(--divider); border-radius: 7px; }
-.switch button { background: transparent; color: var(--body); border: 0; font: 550 .8rem var(--sans); border-radius: 4px; padding: .45rem .55rem; min-height: 34px; }
+.switch button { background: transparent; color: var(--body); border: 0; font: 550 .8rem var(--sans); border-radius: 4px; padding: .45rem .55rem; min-height: 44px; }
 .switch button[aria-pressed="true"] { color: white; background: #20476e; }
 .hero { color: #fff; background: linear-gradient(110deg, #112d4d, #091726); }
 .hero-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: clamp(1.8rem, 5vw, 5rem); align-items: center; padding-block: clamp(2.5rem, 6vw, 5.25rem); }
@@ -45,7 +45,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--divider); }
 .byline > span:first-child { color: #82c9e2; padding: 0 .18rem; }
 h1 { font-size: clamp(3rem, 6vw, 5.5rem); letter-spacing: -.04em; line-height: 1.01; }
 h1 [lang="zh-Hans"] { line-height: 1.2; letter-spacing: 0; }
-h1 .term { white-space: nowrap; }
+h1 .term { display: inline-block; max-width: 100%; }
 .lede { color: #cfdeed; font-size: clamp(1.02rem, 1.35vw, 1.18rem); margin-top: 1.2rem; max-width: 46ch; }
 .actions, .links { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.4rem; margin-top: 1.5rem; }
 .start, .secondary { font-weight: 600; padding-block: .65rem; }
@@ -73,7 +73,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 2.45; margin-b
 .minus { color: #ff6369; } .plus { color: #7393ff; } .legend .neutral { color: #4fc98a; border-top-style: dashed; }
 .controls { grid-column: 1/-1; flex-wrap: wrap; padding: .75rem 1rem; background: #112a42; }
 .controls > div { flex-wrap: wrap; justify-content: flex-start; }
-.controls button { background: #183955; color: #eef7ff; border: 1px solid #5e819d; border-radius: 4px; padding: .45rem .75rem; font: 600 .9rem/1.4 var(--sans); min-height: 40px; }
+.controls button { background: #183955; color: #eef7ff; border: 1px solid #5e819d; border-radius: 4px; padding: .45rem .75rem; font: 600 .9rem/1.4 var(--sans); min-height: 44px; }
 .controls .fire { background: #c0e7ff; color: #0c2944; border-color: transparent; }
 .controls .reset { background: transparent; }
 .controls button:hover { outline: 1px solid #c0e7ff; }
@@ -91,7 +91,6 @@ output, .readout { color: #c1e6f8; }
 .stages .arrow { color: var(--link); font-size: 1.3rem; }
 .entry { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 2rem 4rem; padding-top: 0; }
 .entry p { margin-top: .8rem; }
-.author { border-inline-start: 2px solid var(--teal); padding-inline-start: 1.2rem; }
 .author .micro { color: var(--teal); margin: 0 0 .45rem; }
 .author h3 { font-size: 1.65rem; line-height: 1.15; }
 .links { margin-top: 1rem; font-weight: 600; }
@@ -107,5 +106,13 @@ footer .wrap { padding-block: 1.2rem; font-size: .88rem; }
 }
 @media (max-width: 560px) {
   .console { grid-template-columns: minmax(0,1fr); }
-  [data-lang="both"] .hero-art a { white-space: normal; }
+  .mast, footer .wrap, .hero-art figcaption, .plot-title { flex-wrap: wrap; }
+  .brand { max-width: 100%; flex: 1 1 7rem; }
+  .brand svg { flex-shrink: 0; }
+  .switch { max-width: 100%; }
+  .switch button { padding-inline: min(2vw, .5rem); }
+  .hero-art a { white-space: normal; }
+  h1 { font-size: min(3rem, 18vw); }
+  h2 { font-size: min(2rem, 14vw); }
+  .plot { padding-inline: min(1rem, 4vw); }
 }

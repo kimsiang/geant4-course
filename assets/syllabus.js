@@ -83,6 +83,11 @@ window.G4C_SYLLABUS = {
     "checks": [
      "w00-a1",
      "w00-a3"
+    ],
+    "steps": [
+     "w00-a1",
+     "w00-a2",
+     "w00-a3"
     ]
    },
    {
@@ -313,6 +318,15 @@ window.G4C_SYLLABUS = {
     "zh": "动手：实验 2",
     "min": 40,
     "checks": [
+     "w02-s1",
+     "w02-s2",
+     "w02-s3",
+     "w02-s4",
+     "w02-s5",
+     "w02-s6",
+     "w02-s7"
+    ],
+    "steps": [
      "w02-s1",
      "w02-s2",
      "w02-s3",

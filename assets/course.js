@@ -323,6 +323,8 @@
           var b = document.createElement('button'); b.type = 'button'; b.id = 'q-' + key + '-' + qi + '-' + oi;
           b.innerHTML = '<span class="o">' + 'abcdef'[pos] + '</span>' + G.bi(op);
           b.addEventListener('click', function () {
+            var undo = root.querySelector('.q-undo');
+            if (undo) undo.remove();
             saved[qi] = oi;
             G.save('quiz.' + key, saved);
             show(qi, ops, fb);
@@ -374,10 +376,23 @@
       rb.innerHTML = G.bi({ en: 'Try again (all questions)', zh: '重新作答全部题目' });
       rb.disabled = !n;
       rb.addEventListener('click', function () {
+        var previous = saved;
         saved = {};
         G.save('quiz.' + key, saved);
         render();
-        resumeQuestion(root.querySelector('.q-opts'));
+        var undo = document.createElement('button');
+        undo.type = 'button';
+        undo.className = 'btn q-undo';
+        undo.innerHTML = G.bi({ en: 'Undo reset · Restore ' + n + '/' + qs.length, zh: '撤销重置 · 恢复 ' + n + '/' + qs.length });
+        undo.addEventListener('click', function () {
+          saved = previous;
+          G.save('quiz.' + key, saved);
+          render();
+          scoreEl.querySelector('button').focus();
+        });
+        root.prepend(undo);
+        undo.focus();
+        undo.scrollIntoView({ block: 'start' });
       });
       scoreEl.appendChild(rb);
     }
@@ -813,7 +828,17 @@
         if (left) { var f = fmtMin(left); stats += '<li>' + icon('clock') + G.bi({ en: 'About <b>' + f.en + '</b> left', zh: '还剩约 <b>' + f.zh + '</b>' }) + '</li>'; }
         var nextW = wk ? G.weeks[wk] : key === 'setup' ? G.weeks[1] : G.weeks[0], ctas = '';
         if ((wk === 8 || wk === 9) && G.optionalWeek(9)) nextW = G.weeks[10];
-        if (nextW) ctas += '<a class="btn-p" href="' + nextW.file + '">' + G.bi({ en: (wk || key === 'setup' ? 'Continue to Week ' : 'Start Week ') + nextW.n, zh: (wk || key === 'setup' ? '继续第 ' : '开始第 ') + nextW.n + ' 周' }) + icon('arrow-r') + '</a>';
+        var from = key === 'setup' && new URLSearchParams(location.search).get('from');
+        if (from === 'w01-s1' || from === 'w01-s7') {
+          var number = from.slice(-1);
+          ctas += '<a class="btn-p" href="week01.html#step-' + from + '">' +
+            G.bi({ en: 'Return to Week 1 · Step ' + number, zh: '返回第 1 周 · 第 ' + number + ' 步' }) + icon('arrow-r') + '</a>';
+        } else if (nextW) {
+          ctas += '<a class="btn-p" href="' + nextW.file + '">' + G.bi({
+            en: (wk || key === 'setup' ? 'Continue to Week ' : 'Start Week ') + nextW.n,
+            zh: (wk || key === 'setup' ? '继续第 ' : '开始第 ') + nextW.n + ' 周'
+          }) + icon('arrow-r') + '</a>';
+        }
         ctas += '<a class="btn-s" href="index.html">' + icon('home') + G.bi({ en: 'Course home', zh: '课程主页' }) + '</a>';
         ctas += '<p class="save-confirm">' + G.bi({ en: 'Saved in this browser only.', zh: '仅保存在本浏览器中。' }) + '</p>';
         body.innerHTML = G.ring(pct, pct + '%', G.t('done', '完成')) + '<ul class="done-stats">' + stats + '</ul><div class="done-cta">' + ctas + '</div>';
@@ -846,17 +871,47 @@
     items.forEach(function (item) {
       checkpoints[item.id] = qa('.step-head', item).filter(function (heading) {
         var box = q('input[data-progress]', heading);
-        if (!box || box.hasAttribute('data-optional')) return false;
+        if (!box) return false;
         heading.id = 'step-' + box.id;
         heading.dataset.checkpoint = box.id;
         return true;
       });
+      var steps = checkpoints[item.id];
+      if (!links[item.id] || steps.length < 2) return;
+      var menu = d.createElement('details');
+      menu.className = 'step-links';
+      menu.innerHTML = '<summary>' + G.bi({ en: 'Lab steps', zh: '实验步骤' }) + '</summary><ol></ol>';
+      var list = q('ol', menu);
+      steps.forEach(function (heading) {
+        var row = d.createElement('li');
+        var link = d.createElement('a');
+        link.href = '#' + heading.id;
+        qa('h3 > [lang]', heading).forEach(function (title) {
+          var label = d.createElement('span');
+          label.lang = title.lang;
+          label.textContent = title.textContent;
+          link.appendChild(label);
+        });
+        row.appendChild(link);
+        list.appendChild(row);
+      });
+      links[item.id].after(menu);
     });
-    var pending = false;
+    var pending = false, readingWidth = innerWidth;
     function rememberPosition() {
       pending = false;
       var toolbar = q('.topbar');
-      var line = (toolbar ? toolbar.getBoundingClientRect().height : 0) + Math.min(120, innerHeight / 5);
+      var toolbarHeight = toolbar ? toolbar.getBoundingClientRect().height : 0;
+      // The old scroll offset can point to a different lab after rotation.
+      if (readingWidth !== innerWidth) {
+        readingWidth = innerWidth;
+        var activeHeading = lastStep && d.getElementById('step-' + lastStep);
+        if (activeHeading) {
+          var offset = activeHeading.getBoundingClientRect().top - toolbarHeight - 16;
+          window.scrollBy({ top: offset, behavior: 'instant' });
+        }
+      }
+      var line = toolbarHeight + Math.min(120, innerHeight / 5);
       var section = items.find(function (item) {
         var bounds = item.getBoundingClientRect();
         return bounds.top <= line && bounds.bottom > line;
@@ -925,7 +980,10 @@
     close.className = 'nav-close';
     close.innerHTML = icon('close');
     close.setAttribute('aria-label', 'Close contents / 关闭目录');
-    drawer.prepend(close);
+    var tools = d.createElement('div');
+    tools.className = 'nav-tools';
+    tools.append(q('.nav-home', drawer), close);
+    drawer.prepend(tools);
 
     function openNav() {
       if (releaseFocus || !mq.matches) return;
@@ -1172,6 +1230,8 @@
     });
   }
   window.addEventListener('load', focusScrollers);
+  window.addEventListener('g4c:lang', focusScrollers);
+  if (d.fonts) d.fonts.addEventListener('loadingdone', focusScrollers);
   var fst; window.addEventListener('resize', function () { clearTimeout(fst); fst = setTimeout(focusScrollers, 150); });
   d.addEventListener('toggle', function () { setTimeout(focusScrollers, 0); }, true);
 })();
@@ -1340,6 +1400,9 @@
     }
 
     var hrs = Math.round(allMin / 60), wh = Math.round(weekMin / 60);
+    var planSummary = d.getElementById('plan-summary');
+    if (planSummary) planSummary.innerHTML = G.bi(G.track() === 'muography' ?
+      { en: 'Muography track', zh: '缪子成像方向' } : { en: 'Physics track', zh: '物理方向' });
     var trackStatus = d.getElementById('track-status');
     if (trackStatus) trackStatus.innerHTML = G.bi(G.track() === 'muography' ?
       { en: 'Weeks 1–8 and 11–12 count towards your progress. Skim Week 9 if useful. Week 10 is optional.',
@@ -1368,14 +1431,24 @@
     var resumeTxt = '';
     if (lastV && SY[lastV.key]) {
       var p = SY[lastV.key], it = p.items.filter(function (x) { return x.id === lastV.item; })[0];
-      var stepIndex = it && it.checks ? it.checks.indexOf(lastV.step) : -1;
+      var steps = it && (it.steps || it.checks);
+      var stepIndex = steps ? steps.indexOf(lastV.step) : -1;
       var target = stepIndex >= 0 ? 'step-' + lastV.step : it && it.id;
       var resumeLabel = p.week ? { en: 'Resume week ' + p.week, zh: '继续第 ' + p.week + ' 周' } :
         lastV.key === 'primer' ? { en: 'Resume the primer', zh: '继续阅读入门背景' } :
           { en: 'Resume setup', zh: '继续配置' };
       if (stepIndex >= 0 && lastV.key !== 'setup') {
-        resumeLabel.en += ' · Step ' + (stepIndex + 1);
-        resumeLabel.zh += ' · 第 ' + (stepIndex + 1) + ' 步';
+        var lab = '';
+        var labZh = '';
+        if (it.id === 's-scatter') {
+          lab = 'Lab 7.3, ';
+          labZh = '实验 7.3 ';
+        } else if (lastV.key === 'w12') {
+          lab = it.id === 's-mustart' ? 'Starter, ' : 'Proposal, ';
+          labZh = it.id === 's-mustart' ? '起点项目' : '提案';
+        }
+        resumeLabel.en += ' <span class="resume-detail">' + lab + 'Step ' + (stepIndex + 1) + '</span>';
+        resumeLabel.zh += ' <span class="resume-detail">' + labZh + '第 ' + (stepIndex + 1) + ' 步</span>';
       }
       if (res) {
         res.href = p.file + (target ? '#' + target : '');

@@ -30,7 +30,7 @@
 .is-home .topbar .tb-link { padding: 13px 5px; }
 .is-home .topbar .tb-link:hover { color: var(--action); text-decoration: underline; text-underline-offset: 4px; }
 .is-home .topbar .lang { background: var(--field); border-color: var(--edge); border-radius: 7px; }
-.is-home .topbar .lang button { color: var(--secondary); min-height: 40px; border-radius: 5px; }
+.is-home .topbar .lang button { color: var(--secondary); min-height: 44px; min-width: 44px; border-radius: 5px; }
 .is-home .topbar .lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .is-home .topbar .lang:focus-within { overflow: visible; }
 .is-home .topbar .lang button:focus-visible { position: relative; outline: 3px solid var(--action); }
@@ -67,6 +67,7 @@ html[data-lang="both"] .intro-deck [lang="zh-Hans"] { margin-top: .4em; }
 .intro-start .ic { position: absolute; inset-inline-end: 1em; top: 50%; transform: translateY(-50%); }
 html[data-lang="both"] .intro-start > span[lang="en"] + span[lang="zh-Hans"]::before { content: none; }
 .intro-start > span { text-wrap: balance; }
+.intro-start .resume-detail { display: block; font-size: .9em; font-weight: 500; margin-top: .15em; }
 .intro-start:hover { background: #12388f; color: #fff; }
 .intro-outline { color: var(--action); text-decoration: underline; text-underline-offset: .25em; }
 .intro-instructor { font-size: .89rem; margin: 0; color: var(--secondary); }
@@ -117,6 +118,12 @@ html[data-lang="both"] .intro-instructor [lang="zh-Hans"] { display: block; marg
 .outline-header .ring b { font-size: .84rem; }
 .outline-header .ring small { display: none; }
 .outline-header .incl-prog > div:last-child > span { max-width: 30ch; }
+html[data-lang="both"] #syl-sum > span { display: block; }
+.study-plan { margin-block: 16px; border-block: 1px solid var(--edge); }
+.study-plan summary { padding-block: 12px; cursor: pointer; color: var(--action); font-weight: 600; }
+.study-plan summary:hover { text-decoration: underline; }
+.study-plan summary [lang="zh-Hans"] { margin-inline-start: .4em; }
+.study-plan[open] { padding-bottom: 14px; }
 .is-home #h-evd { scroll-margin-top: 90px; }
 .is-home .paths { grid-template-columns: repeat(2,minmax(0,1fr)); }
 html[data-lang="both"] .course-intro h1 [lang="zh-Hans"] { display: block; margin-top: .35em; font-size: .55em; }
