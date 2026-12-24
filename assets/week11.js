@@ -66,7 +66,17 @@
   var cur = 0, checked = {}, verdict = null;
   function renderCases() {
     el('w11-cases').innerHTML = CASES.map(function (c, i) { return '<button type="button" id="w11-c' + i + '" class="' + (i === cur ? 'on' : '') + '">' + c.name + '</button>'; }).join('');
-    CASES.forEach(function (c, i) { el('w11-c' + i).addEventListener('click', function () { cur = i; checked = {}; verdict = null; renderAll(); }); });
+    CASES.forEach(function (c, i) {
+      var button = el('w11-c' + i);
+      button.setAttribute('aria-pressed', String(i === cur));
+      button.addEventListener('click', function () {
+        cur = i;
+        checked = {};
+        verdict = null;
+        renderAll();
+        el('w11-c' + i).focus({ preventScroll: true });
+      });
+    });
   }
   function renderAll() {
     renderCases();
@@ -77,13 +87,11 @@
       var shown = checked[i], evid = shown ? (c.ev[i] || (i === 0 ? '' : OK[i]) || '') : '';
       if (shown && i === 0 && !c.ev[0]) evid = G.t('No numbers to compare: the run did not finish.', '没有可比较的数字：运行没有结束。');
       var cls = verdict === null ? '' : (i === c.broken ? ' is-broken' : '');
-      return '<li class="w11-node' + cls + '"><div class="w11-row"><span class="w11-q"><b>L' + i + '</b> ' + G.bi(L) + ' <small>' + esc(L.how) + '</small></span>' +
-        '<span class="w11-act"><button type="button" data-chk="' + i + '"' + (shown ? ' disabled' : '') + '>' + G.t('check', '检查') + '</button>' +
-        '<button type="button" data-blame="' + i + '"' + (verdict !== null ? ' disabled' : '') + '>' + G.t('broken here', '坏在这里') + '</button></span></div>' +
-        (shown ? '<pre class="w11-ev">' + esc(evid) + '</pre>' : '') + '</li>';
+      return '<li class="w11-node' + cls + '"><div class="w11-row"><span class="w11-q" id="w11-layer-' + i + '"><b>L' + i + '</b> ' + G.bi(L) + ' <small>' + esc(L.how) + '</small></span>' +
+        '<span class="w11-act"><button type="button" aria-describedby="w11-layer-' + i + '" data-chk="' + i + '"' + (shown ? ' disabled' : '') + '>' + G.t('check', '检查') + '</button>' +
+        '<button type="button" aria-describedby="w11-layer-' + i + '" data-blame="' + i + '"' + (verdict !== null ? ' disabled' : '') + '>' + G.t('broken here', '坏在这里') + '</button></span></div>' +
+        (shown ? '<pre class="w11-ev" tabindex="-1" id="w11-evidence-' + i + '">' + esc(evid) + '</pre>' : '') + '</li>';
     }).join('');
-    Array.prototype.forEach.call(el('w11-tree').querySelectorAll('[data-chk]'), function (b) { b.addEventListener('click', function () { checked[+b.dataset.chk] = 1; renderAll(); }); });
-    Array.prototype.forEach.call(el('w11-tree').querySelectorAll('[data-blame]'), function (b) { b.addEventListener('click', function () { verdict = +b.dataset.blame; renderAll(); }); });
     var out = el('w11-verdict');
     if (verdict === null) { out.innerHTML = G.t('Checks used: ', '已用检查次数：') + n; return; }
     var right = verdict === c.broken, skipped = [];
@@ -92,6 +100,20 @@
       G.t('checks used: ', '检查次数：') + n + (skipped.length ? ' · <span class="p">' + G.t('skipped before it: ', '在它之前跳过了：') + skipped.join(', ') + '</span>' : '') +
       '<br>' + G.bi(c.why);
   }
+  el('w11-tree').addEventListener('click', function (event) {
+    var button = event.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-chk')) {
+      var layer = button.dataset.chk;
+      checked[layer] = 1;
+      renderAll();
+      el('w11-evidence-' + layer).focus();
+    } else {
+      verdict = Number(button.dataset.blame);
+      renderAll();
+      el('w11-verdict').focus();
+    }
+  });
   renderAll();
 
   /* ---- validation ladder ---- */
@@ -111,21 +133,62 @@
     wide: [2.5138, 0.0571, 2.5230, 0, 0.025],
     book: [1.94, 0.03, 1.98, 0.02, 0.04]
   };
+  var fields = ['w11-sim', 'w11-sime', 'w11-ref', 'w11-refs', 'w11-refy'].map(el);
+  var uncertainties = fields.filter(function (field) { return field.min === '0'; });
+
+  function invalid(inputs, en, zh) {
+    inputs.forEach(function (field) {
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-describedby', 'w11-error');
+    });
+    el('w11-error').innerHTML = G.bi({ en: en, zh: zh });
+    el('w11-out').textContent = '';
+  }
+
   function calc() {
-    var v = ['w11-sim', 'w11-sime', 'w11-ref', 'w11-refs', 'w11-refy'].map(function (id) { return +el(id).value; });
-    var comb = Math.sqrt(v[1] * v[1] + v[3] * v[3] + v[4] * v[4]), ns = comb > 0 ? Math.abs(v[0] - v[2]) / comb : NaN;
+    fields.forEach(function (field) {
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+    });
+    var missing = fields.filter(function (field) { return !Number.isFinite(field.valueAsNumber); });
+    if (missing.length) {
+      return invalid(missing, 'Enter a finite number in each highlighted field.', '请在每个标出的输入框中填写有限数值。');
+    }
+    var negative = uncertainties.filter(function (field) { return field.valueAsNumber < 0; });
+    if (negative.length) {
+      return invalid(negative, 'Uncertainties must be zero or positive.', '不确定度必须大于或等于零。');
+    }
+    var v = fields.map(function (field) { return field.valueAsNumber; });
+    var comb = Math.hypot(v[1], v[3], v[4]);
+    if (comb === 0) {
+      return invalid(uncertainties, 'Enter at least one uncertainty above zero to compare these measurements.',
+        '请至少输入一个大于零的不确定度，再比较这两个测量值。');
+    }
+    var ns = Math.abs(v[0] - v[2]) / comb;
+    if (!Number.isFinite(comb) || !Number.isFinite(ns)) {
+      return invalid(fields, 'These values exceed the calculation range. Rescale all entries to the same units.',
+        '数值超出计算范围，请将所有输入换算成合适的统一单位。');
+    }
+    el('w11-error').textContent = '';
     var top = -1; for (var i = 0; i < RUNGS.length; i++) { if (el('w11-r' + i).checked) top = i; else break; }
     var gap = []; for (var j = top + 1; j < RUNGS.length; j++) if (el('w11-r' + j).checked) gap.push(j + 1);
+    // Keep a rounded display from obscuring which side of the 3σ rule applies.
+    var shown = ns.toFixed(Math.abs(ns - 3) < 0.05 ? 2 : 1);
+    var relation = ' = ';
+    if (Number(shown) === 3 && ns !== 3) relation = ns < 3 ? ' &lt; ' : ' &gt; ';
     el('w11-out').innerHTML =
-      'discrepancy_sigma = |' + v[0] + ' − ' + v[2] + '| / √(' + v[1] + '² + ' + v[3] + '² + ' + v[4] + '²) = <b>' + (isFinite(ns) ? ns.toFixed(1) : '—') + 'σ</b>\n' +
-      (ns > 3 ? '<span class="bad">' + G.t('Disagreement. Before blaming the physics: are the two observables the same quantity?', '不一致。在怪物理之前先问：两个可观测量是同一个量吗？') + '</span>\n' : '<span class="ok">' + G.t('Consistent within the stated uncertainties, which is evidence, not proof.', '在给定不确定度内相容，这是证据，不是证明。') + '</span>\n') +
+      'discrepancy_sigma = |' + v[0] + ' − ' + v[2] + '| / √(' + v[1] + '² + ' + v[3] + '² + ' + v[4] + '²)' + relation + '<b>' + shown + 'σ</b>\n' +
+      (ns >= 3 ? '<span class="bad">' + G.t('At least 3σ. Check that the observables measure the same quantity.', '偏差达到或超过 3σ。请检查两者是否测量同一个物理量。') + '</span>\n' : '<span class="ok">' + G.t('Below the 3σ threshold. Check the uncertainties before drawing a conclusion.', '偏差小于 3σ。请先检查不确定度，再下结论。') + '</span>\n') +
       G.t('Highest rung reached: ', '达到的最高阶：') + (top < 0 ? G.t('none', '无') : (top + 1) + ' · ' + G.t(RUNGS[top].en, RUNGS[top].zh)) +
       (gap.length ? '\n<span class="p">' + G.t('Ticked rungs ', '勾选了第 ') + gap.join(', ') + G.t(' do not count: a ladder is climbed in order.', ' 阶但不算数：阶梯必须按顺序爬。') + '</span>' : '');
   }
   Object.keys(PRE).forEach(function (k) {
-    el('w11-p-' + k).addEventListener('click', function () { ['w11-sim', 'w11-sime', 'w11-ref', 'w11-refs', 'w11-refy'].forEach(function (id, i) { el(id).value = PRE[k][i]; }); calc(); });
+    el('w11-p-' + k).addEventListener('click', function () {
+      fields.forEach(function (field, i) { field.value = PRE[k][i]; });
+      calc();
+    });
   });
-  ['w11-sim', 'w11-sime', 'w11-ref', 'w11-refs', 'w11-refy'].forEach(function (id) { el(id).addEventListener('input', calc); });
+  fields.forEach(function (field) { field.addEventListener('input', calc); });
   RUNGS.forEach(function (_, i) { el('w11-r' + i).addEventListener('change', calc); });
   window.addEventListener('g4c:lang', function () { renderAll(); calc(); });
   calc();

@@ -47,6 +47,10 @@
   function nDelta(m, tc) { var k = kin(); if (tc >= k.wmax) return 0; return 0.5 * K * m.ZA * m.rho / k.b2 * (1 / tc - 1 / k.wmax - k.b2 / k.wmax * Math.log(k.wmax / tc)) * L; }
 
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({
+    'w6-split': '平均能损中的连续部分和 δ 射线部分随射程阈值的变化',
+    'w6-count': '每次穿越的 δ 射线数随射程阈值的变化，双对数坐标'
+  });
   function params() { return { mat: el('w6-mat').value, cut: Math.pow(10, +el('w6-cut').value) }; }
   function fmtE(m) { return m >= 1 ? m.toPrecision(3) + ' MeV' : m >= 1e-3 ? (m * 1e3).toPrecision(3) + ' keV' : (m * 1e6).toFixed(0) + ' eV'; }
   function fmtL(mm) { return mm >= 1 ? +mm.toPrecision(3) + ' mm' : +(mm * 1000).toPrecision(3) + ' µm'; }
@@ -98,6 +102,9 @@
     el('w6-cont').textContent = rest.toFixed(1) + ' MeV (' + (100 * rest / tot).toFixed(0) + ' %)';
     el('w6-expl').textContent = (tot - rest).toFixed(1) + ' MeV (' + (100 * (tot - rest) / tot).toFixed(0) + ' %)';
     el('w6-tot').textContent = tot.toFixed(1) + ' MeV';
+    report(G.t('Continuous loss ', '连续能损 ') + el('w6-cont').textContent +
+      G.t('. Explicit loss ', '。显式能损 ') + el('w6-expl').textContent +
+      G.t('. Delta rays per crossing ', '。每次穿越的 δ 射线数 ') + el('w6-nd').textContent);
   }
   function draw() { drawSplit(); drawCount(); drawStats(); }
   G.onRedraw(draw);

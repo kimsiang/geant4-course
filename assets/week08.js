@@ -10,6 +10,10 @@
   'use strict';
   var G = window.G4C, SEED = 20261025, N = 20000;
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({
+    'w8-display': '事例如何分配到工作线程并写入输出文件',
+    'w8-hist': '触发事例的 ADC 能谱'
+  });
 
   function gen() {
     var r = G.rng(SEED), ev = [];
@@ -69,7 +73,15 @@
       if (P.truthInDaq) { out.push(['warn', 'daq tree also has Edep0_MeV: no hardware analogue. The lab decoder cannot fill it,']); out.push(['warn', 'so any cut on it makes simulation and data disagree by construction.']); ok = false; }
       if (target.threads !== null) ok = false;
     }
-    return { P: P, files: files, out: out, ok: ok };
+    var summary = nt + G.t(' threads, ', ' 个线程，') + files.length + G.t(' output files. ', ' 个输出文件。');
+    if (!target) summary += G.t('Reader cannot find muons.root.', '找不到 muons.root。');
+    else if (!target.readable) summary += G.t('No readable trees. Close the file.', '没有可读的数据树，请先关闭文件。');
+    else {
+      summary += target.name + G.t(' recorded ', ' 记录了 ') + trig.length + ' / ' + rows.length +
+        G.t(' events. Mean ADC ', ' 个事例。平均 ADC ') + m0.toFixed(1);
+      if (P.truthInDaq) summary += G.t('. The DAQ contains simulated truth.', '。DAQ 含有模拟真值。');
+    }
+    return { P: P, files: files, out: out, ok: ok, summary: summary, lang: G.lang };
   }
 
   var st;
@@ -119,6 +131,7 @@
     x.fillText(st.ok ? G.t('chain OK', '链路正常') : G.t('chain broken', '链路断开'), colx[3], h / 2);
   }
   function drawOut() {
+    report(st.summary);
     el('w8-out').innerHTML = st.out.map(function (l) { return '<span class="' + (l[0] === 'bad' ? 'bad' : l[0] === 'warn' ? 'p' : '') + '">' + l[1] + '</span>'; }).join('\n');
     /* ADC histogram of the triggered events in what was read */
     var rows = EV.filter(function (e) { return e.trig; }), nb = 60, lo = 0, hi = 600, bins = new Array(nb).fill(0), s = 0, s2 = 0;
@@ -128,7 +141,11 @@
       stats: [['Entries', String(rows.length)], ['Mean', m.toFixed(1)], ['Std Dev', Math.sqrt(s2 / rows.length - m * m).toFixed(1)]] });
   }
   function run() { el('w8-thr-out').textContent = el('w8-thr').value; st = compute(); drawStream(); drawOut(); }
-  G.onRedraw(function () { if (st) { drawStream(); drawOut(); } });
+  G.onRedraw(function () {
+    if (st.lang !== G.lang) st = compute();
+    drawStream();
+    drawOut();
+  });
   ['w8-thr', 'w8-merge', 'w8-close', 'w8-truth', 'w8-readone'].forEach(function (id) { el(id).addEventListener(id === 'w8-thr' ? 'input' : 'change', run); });
   run();
 

@@ -39,6 +39,11 @@
   /* ---------- state ---------- */
   var st = {};
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({
+    tele: '望远镜事例显示，含侧视图和下层俯视图',
+    conv: '相对不确定度随事例数的变化，双对数坐标'
+  });
+  var reportPseudo = G.plotSummary({ 'pe-hist': '400 次伪实验的透射率估计分布' });
   var cv = el('tele'), hc = el('pe-hist'), gc = el('conv');
   function params() { return { model: el('w1-model').value, L: +el('w1-L').value, d: +el('w1-d').value, npe: +el('w1-npe').value }; }
 
@@ -148,6 +153,9 @@
     el('r-rel').textContent = st.k > 0 && st.k < st.N ? (100 * s / e).toFixed(2) + ' %' : '—';
     el('r-ref').textContent = st.ref.toFixed(4);
     el('r-pull').textContent = isFinite(pull) ? (pull >= 0 ? '+' : '') + pull.toFixed(2) + ' σ' : '—';
+    report(el('r-N').textContent + G.t(' simulated muons. ', ' 个模拟缪子。') +
+      el('r-k').textContent + G.t(' crossed both layers. Transmission ', ' 个穿过两层。透射率 ') +
+      el('r-e').textContent + G.t(', standard uncertainty ', '，标准不确定度 ') + el('r-s').textContent);
     var row = el('r-pull').parentNode; row.classList.toggle('good', isFinite(pull) && Math.abs(pull) < 2); row.classList.toggle('bad', isFinite(pull) && Math.abs(pull) >= 3);
   }
   function drawPE() {
@@ -178,6 +186,8 @@
       en: 'Std Dev of the ' + M + ' estimates is <b>' + sd.toFixed(4) + '</b>. The formula √(ε(1−ε)/N) predicts <b>' + sig.toFixed(4) + '</b>.',
       zh: M + ' 个估计值的标准差为 <b>' + sd.toFixed(4) + '</b>，公式 √(ε(1−ε)/N) 预言 <b>' + sig.toFixed(4) + '</b>。'
     });
+    reportPseudo(G.t('Trials per run ', '每次试验数 ') + p.npe + G.t('. Standard deviation ', '。标准差 ') +
+      sd.toFixed(4) + G.t(', predicted ', '，预言值 ') + sig.toFixed(4));
   }
   function drawConv() {
     var eps = st.ref, maxN = st.N;

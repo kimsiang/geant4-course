@@ -14,6 +14,11 @@
   /* our Geant4 11.4 results (1,000 mu- each, sigma_x = 50 um, Si 300 um, B = 1.5 T) */
   var G4RES = [[1.101, 0.0040], [2.103, 0.0031], [5.105, 0.0042], [10.105, 0.0064], [20.105, 0.0113]];
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({
+    'w7-display': '谱仪俯视图，含径迹、击中和拟合直线',
+    'w7-hist': '相对动量残差分布',
+    'w7-curve': '动量分辨率随动量的变化，双对数坐标'
+  });
 
   function highland(p, xX0) { if (xX0 <= 0) return 0; return 0.0136 / p * Math.sqrt(xX0) * (1 + 0.038 * Math.log(xX0)); }
   function params() {
@@ -134,6 +139,9 @@
     el('w7-tot').textContent = (100 * Math.sqrt(meas * meas + ms * ms)).toFixed(2) + ' %';
     el('w7-bias').textContent = (100 * median(st.res)).toFixed(2) + ' %';
     el('w7-sd').textContent = (100 * sd).toFixed(2) + ' %';
+    report(G.t('Deflection ', '偏转角 ') + el('w7-defl').textContent +
+      G.t('. Predicted resolution ', '。预期分辨率 ') + el('w7-tot').textContent +
+      G.t(', residual spread ', '，残差标准差 ') + el('w7-sd').textContent);
   }
   function drawCurve() {
     var P = st.P, pts = st.curve.slice();

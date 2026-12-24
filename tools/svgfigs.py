@@ -239,8 +239,8 @@ for k, (en, zh, e, g) in enumerate(cuts):
     b.append(T(790, y, f"{g:.1f}", None, "m", "end", 10))
 b.append(T(480, 214, "one range, different energies per material", "同一射程，不同材料对应不同能量", "m", size=10))
 SVG["physlist"] = (svg(280, b, "List of the eight physics constructors in FTFP_BERT, and bars of production thresholds for a 0.7 millimetre cut in five materials"),
-                   ("Left: the eight constructors FTFP_BERT registers in Geant4 11.4. Right: what the default 0.7 mm range cut means in energy, from our Week 6 Geant4 run.",
-                    "左：Geant4 11.4 中 FTFP_BERT 注册的八个构造器。右：默认 0.7 mm 射程阈对应的能量，取自我们第 6 周的 Geant4 运行。"))
+                   ("The eight FTFP_BERT constructors in Geant4 11.4 and the energy thresholds for the default 0.7 mm cut in our Week 6 run.",
+                    "Geant4 11.4 中 FTFP_BERT 注册的八个构造器，以及第 6 周的模拟中默认 0.7 mm 射程阈对应的能量。"))
 
 # ------------------------------------------------------------------ W7: spectrometer top view
 b = []

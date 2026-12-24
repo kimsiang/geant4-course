@@ -23,20 +23,22 @@
 }
 .stage-tabs { display: grid; gap: 3px; }
 .stage-tabs button {
-  display: flex; align-items: center; gap: 12px; min-height: 48px;
+  display: flex; min-height: 58px;
   padding: 7px 12px; border: 1px solid transparent; border-radius: 8px;
   background: transparent; color: var(--fg); cursor: pointer;
   text-align: start; font: 600 1rem/1.25 var(--sans);
 }
 .stage-tabs button:hover { background: var(--stage-tint); }
 .stage-tabs button[aria-selected="true"] { background: var(--stage-active); color: var(--stage-on); }
-.stage-id {
-  flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px;
-  border: 1px solid var(--line-strong); border-radius: 6px;
-  font: 500 .78rem/1 var(--mono); color: var(--muted);
+.stage-tabs button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  overflow-wrap: anywhere;
 }
-.stage-tabs button[aria-selected="true"] .stage-id { color: inherit; border-color: currentColor; }
-.stage-id .ic { width: 17px; height: 17px; }
+.stage-tabs button small { font: 500 .8rem/1.3 var(--sans); }
+html[data-lang="both"] .stage-tabs button small [lang="zh-Hans"] { display: block; }
 .stage-content { min-width: 0; }
 .stage-panel[hidden] { display: none; }
 .stage-heading { padding: 4px 0 20px; border-bottom: 2px solid var(--stage-active); }
@@ -88,7 +90,6 @@ html[data-lang="both"] #weeks :is(.stage-heading p, .unit-info small, .unit-item
   #weeks { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .stage-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
   .stage-tabs button { gap: 5px; padding: 6px; border-color: var(--line-strong); min-height: 44px; font-size: .85rem; }
-  .stage-id { border: 0; width: 20px; font-size: .72rem; }
   .unit-items summary { min-height: 44px; }
 }
 @media (max-width: 500px) {
@@ -104,3 +105,14 @@ html[data-lang="both"] #weeks :is(.stage-heading p, .unit-info small, .unit-item
 }
 .stage-fallback { grid-column: 1 / -1; margin: 0; padding-inline-start: 1.25rem; }
 .stage-fallback li { padding-block: 5px; }
+
+.stage-tabs, .unit-info, .stage-tab-title, .unit-items summary { min-width: 0; }
+#weeks .unit-items summary { flex-wrap: wrap; }
+@media (max-width: 500px) {
+  .stage-tabs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr)); }
+  .stage-tabs button { padding: 9px 10px; }
+  .unit-items li a { grid-template-columns: 18px minmax(0, 1fr); }
+  .unit-items li a small { grid-column: 2; text-align: start; }
+  .unit-items summary { margin-inline-start: 0; }
+  .unit-meta { flex-wrap: wrap; }
+}

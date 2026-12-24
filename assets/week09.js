@@ -8,6 +8,7 @@
   'use strict';
   var G = window.G4C;
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({ 'w9-display': '宏文件定义的几何结构侧视图' });
   var PRESETS = {
     first: '# first_sim.mac (the same file as in the lab)\n# ---- GEOMETRY (half-lengths in mm) ----\n/musr/command construct box World 500 500 500 G4_AIR 0 0 0 no_logical_volume norot dead -1\n/musr/command construct box Slab 50 50 5 G4_PLASTIC_SC_VINYLTOLUENE 0 0 0 log_World norot musr/ScintSD 1\n# ---- OUTPUT ----\n/musr/command SetOutputFileName DEFAULT\n/musr/command storeOnlyEventsWithHits true\n# ---- BEAM ----\n/gun/primaryparticle mu+\n/gun/vertex 0 0 -100 mm\n/gun/vertexsigma 5 5 0 mm\n/gun/momentum 29.8 MeV\n/gun/muonPolarizVector 0 0 -1\n/gun/muonPolarizFraction 1\n/gun/decaytimelimits -1 -1 2197.03 ns\n# ---- GO (no /run/initialize: musrSim initialises in C++) ----\n/run/beamOn 2000',
     tf: '# tf_musr.mac geometry (Week 10)\n/musr/command construct box World 400 400 400 G4_AIR 0 0 0 no_logical_volume norot dead -1\n/musr/command construct box Target 15 15 3 G4_Cu 0 0 0 log_World norot dead 5\n/musr/command construct box CounterU 40 3 40 G4_PLASTIC_SC_VINYLTOLUENE 0 45 0 log_World norot musr/ScintSD 11\n/musr/command construct box CounterD 40 3 40 G4_PLASTIC_SC_VINYLTOLUENE 0 -45 0 log_World norot musr/ScintSD 1\n/musr/command globalfield TF 400 400 400 uniform 0 0 0 log_World 0.01 0 0 0 0 0\n/run/beamOn 200000',
@@ -82,6 +83,10 @@
     }).join('');
     el('w9-table').innerHTML = '<thead><tr><th>' + G.t('volume', '体积') + '</th><th>' + G.t('as typed (half)', '输入值（半长）') + '</th><th>' + G.t('full size', '全尺寸') + '</th><th>mother</th><th>' + G.t('sensitivity', '灵敏性') + '</th><th>ID</th></tr></thead><tbody>' + rows + '</tbody>';
     el('w9-msgs').innerHTML = st.msgs.map(function (m) { return '<span class="' + (m[0] === 'bad' ? 'bad' : m[0] === 'ok' ? 'ok' : m[0] === 'warn' ? 'p' : 'c') + '">' + m[1] + '</span>'; }).join('\n');
+    var errors = st.msgs.filter(function (m) { return m[0] === 'bad'; }).length;
+    var warnings = st.msgs.filter(function (m) { return m[0] === 'warn'; }).length;
+    report(st.vols.length + G.t(' volumes. Errors ', ' 个体积。错误数 ') + errors +
+      G.t(', warnings ', '，警告数 ') + warnings + '. ' + st.vols.map(function (v) { return v.name; }).join(', '));
   }
   function run() { st = parse(el('w9-macro').value); draw(); table(); }
   G.onRedraw(function () { if (st) { draw(); table(); } });

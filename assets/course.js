@@ -6,8 +6,21 @@
   var G = window.G4C = window.G4C || {};
 
   /* ---------------- storage (may throw or be empty: always optional) ---------------- */
-  G.load = function (k, d) { try { var v = localStorage.getItem('g4c.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
-  G.save = function (k, v) { try { localStorage.setItem('g4c.' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
+  // Preserve in-page feedback when a browser blocks persistent storage.
+  var memory = Object.create(null);
+  G.load = function (k, fallback) {
+    if (k in memory) return memory[k];
+    try {
+      var raw = localStorage.getItem('g4c.' + k);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (err) { return fallback; }
+  };
+  G.save = function (k, value) {
+    try {
+      localStorage.setItem('g4c.' + k, JSON.stringify(value));
+      delete memory[k];
+    } catch (err) { memory[k] = value; }
+  };
 
   /* ---------------- course manifest ---------------- */
   G.stages = [
@@ -49,6 +62,7 @@
   }
   G.setLang = function (l) {
     if (LANGS.indexOf(l) < 0) l = 'en';
+    if (G.lang !== l) window.dispatchEvent(new CustomEvent('g4c:beforelang'));
     document.documentElement.setAttribute('data-lang', l);
     document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-Hans' : 'en');
     document.querySelectorAll('[data-setlang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-setlang') === l)); });
@@ -59,6 +73,14 @@
   /* text for canvas labels, which cannot show both languages: English unless zh-only */
   G.t = function (en, zh) { return G.lang === 'zh' ? zh : en; };
   G.setLang(initialLang());
+
+  // At larger text sizes the sticky navigation may wrap onto a second line.
+  var topbar = document.querySelector('.tb-in');
+  if (topbar && 'ResizeObserver' in window) {
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty('--tb-h', topbar.offsetHeight + 'px');
+    }).observe(topbar);
+  }
 
   /* ---------------- canvas helpers ---------------- */
   G.css = function (name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
@@ -75,6 +97,36 @@
   window.addEventListener('g4c:lang', redraw);
   if (window.matchMedia) { var mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', redraw); }
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* Share one localized readout between related plots. Announce settled results once,
+     ignoring identical redraws from resizing, animation and theme changes. */
+  G.plotSummary = function (labels) {
+    var status = document.createElement('span');
+    status.className = 'sr';
+    status.id = Object.keys(labels)[0] + '-summary';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-atomic', 'true');
+    document.getElementById('s-toy').appendChild(status);
+    Object.keys(labels).forEach(function (id) {
+      var plot = document.getElementById(id);
+      var english = plot.getAttribute('aria-label');
+      function name() { plot.setAttribute('aria-label', G.t(english, labels[id])); }
+      plot.setAttribute('role', 'img');
+      plot.setAttribute('aria-describedby', status.id);
+      name();
+      window.addEventListener('g4c:lang', name);
+    });
+    var timer;
+    return function (message) {
+      clearTimeout(timer);
+      if (status.textContent === message) return;
+      if (!status.textContent || !document.activeElement || document.activeElement.type !== 'range') {
+        status.textContent = message;
+        return;
+      }
+      timer = setTimeout(function () { status.textContent = message; }, 180);
+    };
+  };
 
   /* seeded RNG (mulberry32) so a page always reproduces the same "run" after Reset */
   G.rng = function (seed) {
@@ -233,12 +285,23 @@
         var d = document.createElement('div'); d.className = 'q';
         d.innerHTML = '<p class="q-head">Q' + (qi + 1) + ' / ' + qs.length + '</p><p class="q-prompt">' + G.bi(q.prompt) + '</p>';
         var ops = document.createElement('div'); ops.className = 'q-opts'; ops.setAttribute('role', 'group');
-        var fb = document.createElement('div'); fb.className = 'q-fb'; fb.setAttribute('aria-live', 'polite');
+        var prompt = d.querySelector('.q-prompt');
+        prompt.id = 'prompt-' + key + '-' + qi;
+        ops.setAttribute('aria-labelledby', prompt.id);
+        var fb = document.createElement('div');
+        fb.className = 'q-fb';
+        fb.tabIndex = -1;
         q.order.forEach(function (oi, pos) {
           var op = q.opts[oi];
           var b = document.createElement('button'); b.type = 'button'; b.id = 'q-' + key + '-' + qi + '-' + oi;
           b.innerHTML = '<span class="o">' + 'abcdef'[pos] + '</span>' + G.bi(op);
-          b.addEventListener('click', function () { saved[qi] = oi; G.save('quiz.' + key, saved); show(qi, ops, fb); tally(); });
+          b.addEventListener('click', function () {
+            saved[qi] = oi;
+            G.save('quiz.' + key, saved);
+            show(qi, ops, fb);
+            tally();
+            fb.focus();
+          });
           ops.appendChild(b);
         });
         d.appendChild(ops); d.appendChild(fb); box.appendChild(d);
@@ -264,21 +327,83 @@
       scoreEl.innerHTML = '<span>' + G.bi({ en: 'Answered <b>' + n + '/' + qs.length + '</b> · correct <b>' + right + '</b>', zh: '已答 <b>' + n + '/' + qs.length + '</b> · 答对 <b>' + right + '</b>' }) + '</span>';
       var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn'; rb.id = 'quiz-reset-' + key;
       rb.innerHTML = G.bi({ en: 'Try again', zh: '重新作答' });
-      rb.addEventListener('click', function () { saved = {}; G.save('quiz.' + key, saved); render(); });
+      rb.addEventListener('click', function () {
+        saved = {};
+        G.save('quiz.' + key, saved);
+        render();
+        root.querySelector('.q-opts button').focus();
+      });
       scoreEl.appendChild(rb);
     }
     render();
   };
 
-  /* ---------------- copy buttons: <button class="copy" data-copy="id-of-pre"> ---------------- */
+  /* Give repeated copy controls a file or step name, including in Chinese. */
+  function nameCopyButtons() {
+    document.querySelectorAll('.copy').forEach(function (button) {
+      var box = button.closest('.file, .code, details');
+      var title = box && box.querySelector('summary b, .code-head b');
+      var name = title ? title.textContent.trim() : G.t('code', '代码');
+      if (name === 'terminal') name = G.t('terminal commands', '终端命令');
+      var step = button.closest('li'), lang = G.t('en', 'zh-Hans');
+      var heading = step && step.querySelector('.step-head h3 [lang="' + lang + '"]');
+      button.textContent = G.t('Copy', '复制');
+      button.setAttribute('aria-label', G.t('Copy ', '复制') + name + (heading ? ' · ' + heading.textContent : ''));
+    });
+  }
+  nameCopyButtons();
+  window.addEventListener('g4c:lang', nameCopyButtons);
+
+  var copyStatus = document.createElement('span');
+  copyStatus.className = 'sr';
+  copyStatus.setAttribute('role', 'status');
+  document.body.appendChild(copyStatus);
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('.copy'); if (!b) return;
-    if (b.closest('summary')) e.preventDefault();
-    var pre = document.getElementById(b.getAttribute('data-copy')); if (!pre) return;
+    var button = e.target.closest('.copy');
+    if (!button) return;
+    e.preventDefault();
+    var pre = document.getElementById(button.dataset.copy);
+    if (!pre) return;
     var text = pre.textContent;
-    function done(msg) { var old = b.getAttribute('data-label') || b.textContent; b.setAttribute('data-label', old); b.textContent = msg; setTimeout(function () { b.textContent = old; }, 1400); }
-    function fallback() { var r = document.createRange(); r.selectNodeContents(pre); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); done(G.t('Selected · press Ctrl+C', '已选中 · 按 Ctrl+C')); }
-    try { navigator.clipboard.writeText(text).then(function () { done(G.t('Copied', '已复制')); }, fallback); } catch (err) { fallback(); }
+    var oldHint = document.querySelector('.copy-hint');
+    if (oldHint) oldHint.remove();
+    copyStatus.textContent = '';
+    clearTimeout(button.copyTimer);
+    button.textContent = G.t('Copy', '复制');
+    function copied() {
+      button.textContent = G.t('Copied', '已复制');
+      copyStatus.textContent = button.textContent;
+      button.copyTimer = setTimeout(function () { button.textContent = G.t('Copy', '复制'); }, 1800);
+    }
+    function selectCode() {
+      var details = pre.closest('details');
+      if (details) details.open = true;
+      var selection = window.getSelection();
+      if (selection) {
+        var range = document.createRange();
+        range.selectNodeContents(pre);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      var hint = document.createElement('p');
+      hint.className = 'copy-hint';
+      var shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘C' : 'Ctrl+C';
+      if (!text.trim()) {
+        hint.textContent = G.t('This code block is empty.', '此代码块为空。');
+      } else if (selection && selection.toString() === text) {
+        hint.textContent = G.t('Code selected. Press ' + shortcut + ' or choose Copy.', '已选中代码。请按 ' + shortcut + ' 或选择“复制”。');
+      } else {
+        hint.textContent = G.t('Select the code below and choose Copy.', '请选中下方代码并选择“复制”。');
+      }
+      pre.before(hint);
+      copyStatus.textContent = hint.textContent;
+    }
+    if (!text.trim() || !navigator.clipboard) return selectCode();
+    try {
+      navigator.clipboard.writeText(text).then(copied, selectCode);
+    } catch (error) {
+      selectCode();
+    }
   });
   /* language buttons */
   document.addEventListener('click', function (e) {
@@ -286,25 +411,98 @@
   });
   document.querySelectorAll('[data-setlang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-setlang') === G.lang)); });
 
-  /* ---------------- progress checkboxes: <input type=checkbox data-progress="w01" id="..."> ---------------- */
-  G.progress = function (key) {
-    var boxes = document.querySelectorAll('input[data-progress="' + key + '"]');
-    var st = G.load('progress.' + key, {});
-    var out = document.querySelector('[data-progress-out="' + key + '"]');
-    function upd() {
-      var n = 0; boxes.forEach(function (b) { if (b.checked) n++; var li = b.closest('li'); if (li) li.classList.toggle('is-done', b.checked); });
-      if (out) out.innerHTML = G.bi({ en: '<b>' + n + ' of ' + boxes.length + '</b> steps done (saved in this browser only)', zh: '已完成 <b>' + n + ' / ' + boxes.length + '</b> 步（仅保存在本浏览器）' });
-      G.save('progress.' + key + '.count', [n, boxes.length]);
-      window.dispatchEvent(new CustomEvent('g4c:steps', { detail: { key: key, n: n, total: boxes.length } }));
+  // The player and syllabus use the same definitions for tracks, checks and completion.
+  var routes = ['s-conda', 's-container', 's-wsl'];
+  G.track = function () { return G.load('track', 'physics') === 'muography' ? 'muography' : 'physics'; };
+  G.optionalWeek = function (week) {
+    return G.track() === 'muography' && (week === 9 || week === 10);
+  };
+  G.route = function () {
+    var saved = G.load('route', '');
+    if (routes.includes(saved)) return saved;
+    var old = G.load('progress.setup', {});
+    var route = old['w00-c1'] || old['w00-c2'] ? 's-wsl' : 's-conda';
+    G.save('route', route);
+    return route;
+  };
+  G.required = function (key, id) {
+    if (key === 'setup') return id === G.route() || id === 's-check';
+    if (key === 'w12' && id === 's-mustart') return G.load('starter', false);
+    return true;
+  };
+  G.plan = function (key, items) {
+    var required = items.filter(function (item) { return G.required(key, item.id); });
+    var minutes = required.reduce(function (sum, item) { return sum + item.min; }, 0);
+    return { items: required, minutes: minutes };
+  };
+
+  // Shared verification commands must be checked in each installed environment.
+  function checkKey(id) {
+    return id === 'w00-k1' || id === 'w00-k2' ? G.route() + '.' + id : id;
+  }
+  function steps(key) {
+    var state = G.load('progress.' + key, {});
+    if (key === 'setup') {
+      ['w00-k1', 'w00-k2'].forEach(function (id) {
+        if (!(id in state)) return;
+        state[checkKey(id)] = state[id];
+        delete state[id];
+        G.save('progress.setup', state);
+      });
     }
-    boxes.forEach(function (b) { b.checked = !!st[b.id]; b.addEventListener('change', function () { st[b.id] = b.checked; G.save('progress.' + key, st); upd(); }); });
-    upd();
+    return state;
+  }
+  G.activityState = function (key, items) {
+    // Older versions also stored automatic completions in done.*. For an
+    // interactive item the saved checks or answers always take precedence.
+    var manual = G.load('done.' + key, {});
+    var answers = G.load('quizsum.' + key, [0, 0, 0]);
+    var saved = steps(key);
+    var result = {};
+    items.forEach(function (item) {
+      if (item.type === 'quiz') {
+        result[item.id] = { n: answers[1], total: answers[2], done: answers[2] > 0 && answers[1] === answers[2] };
+      } else if (item.checks && item.checks.length) {
+        var n = item.checks.filter(function (id) { return saved[checkKey(id)]; }).length;
+        result[item.id] = { n: n, total: item.checks.length, done: n === item.checks.length };
+      } else {
+        result[item.id] = { manual: true, done: !!manual[item.id] };
+      }
+    });
+    return result;
+  };
+  G.progress = function (key) {
+    var boxes = document.querySelectorAll('input[data-progress], #s-review input[type=checkbox]');
+    function restore() {
+      var saved = steps(key);
+      boxes.forEach(function (box) {
+        box.checked = !!saved[checkKey(box.id)];
+        var row = box.closest('li');
+        if (row) row.classList.toggle('is-done', box.checked);
+      });
+    }
+    boxes.forEach(function (box) {
+      box.addEventListener('change', function () {
+        var state = steps(key);
+        state[checkKey(box.id)] = box.checked;
+        G.save('progress.' + key, state);
+        restore();
+        window.dispatchEvent(new CustomEvent('g4c:steps'));
+      });
+    });
+    restore();
+    window.addEventListener('g4c:plan', restore);
+    window.addEventListener('pageshow', restore);
   };
 
   /* ---------------- pager + course index ---------------- */
   function stageOf(w) { return G.stages[w.stage - 1]; }
   G.pager = function (el, n) {
     var i = n - 1, prev = G.weeks[i - 1], next = G.weeks[i + 1];
+    if (G.optionalWeek(9)) {
+      if (n === 11) prev = G.weeks[7];
+      if (n === 8 || n === 9) next = G.weeks[10];
+    }
     function cell(w, cls, fallback) {
       if (!w) return '<a class="' + cls + '" href="' + fallback.href + '"><small>' + G.bi(fallback.small) + '</small><strong>' + G.bi(fallback.title) + '</strong></a>';
       var small = { en: (cls === 'prev' ? '← ' : '') + 'Week ' + pad(w.n) + (cls === 'next' ? ' →' : ''), zh: (cls === 'prev' ? '← ' : '') + '第 ' + pad(w.n) + ' 周' + (cls === 'next' ? ' →' : '') };
@@ -340,6 +538,35 @@
   function qa(s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); }
   function icon(n) { return '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-' + n + '"/></svg>'; }
   G.icon = icon;
+  /* Restrict the active overlay to its own controls, even when a form switches views. */
+  G.containFocus = function (panel, backdrop) {
+    var outside = [];
+    for (var current = panel; current !== d.body; current = current.parentElement) {
+      Array.from(current.parentElement.children).forEach(function (sibling) {
+        if (sibling !== current && sibling !== backdrop && !sibling.inert) {
+          sibling.inert = true;
+          outside.push(sibling);
+        }
+      });
+    }
+    function cycle(e) {
+      if (e.key !== 'Tab') return;
+      var controls = qa('a[href],button,input,textarea,select,[tabindex]', panel).filter(function (control) {
+        return control.tabIndex >= 0 && !control.disabled && control.getClientRects().length;
+      });
+      var first = controls[0], last = controls[controls.length - 1];
+      if (!panel.contains(d.activeElement) || d.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        if (first) (e.shiftKey ? last : first).focus();
+      }
+    }
+    d.addEventListener('keydown', cycle);
+    return function () {
+      d.removeEventListener('keydown', cycle);
+      outside.forEach(function (sibling) { sibling.inert = false; });
+    };
+  };
+
   function fmtMin(m) { if (m >= 60) m = 5 * Math.round(m / 5); if (m < 60) return { en: m + ' min', zh: m + ' 分钟' }; var h = Math.floor(m / 60), r = m % 60; return { en: h + ' h' + (r ? ' ' + r + ' min' : ''), zh: h + ' 小时' + (r ? ' ' + r + ' 分钟' : '') }; }
   G.fmtMin = fmtMin;
   G.ring = function (pct, big, small) {
@@ -349,6 +576,29 @@
       '<b>' + big + (small ? '<small>' + small + '</small>' : '') + '</b></div>';
   };
 
+  function syncChoices() {
+    qa('[name="route"]').forEach(function (input) { input.checked = input.value === G.route(); });
+    qa('[name="track"]').forEach(function (input) { input.checked = input.value === G.track(); });
+    qa('[data-starter]').forEach(function (input) { input.checked = G.load('starter', false); });
+  }
+  function changePlan(name, value) {
+    G.save(name, value);
+    syncChoices();
+    window.dispatchEvent(new CustomEvent('g4c:plan'));
+    if (q('#weeks') && G.home) G.home();
+  }
+  syncChoices();
+  window.addEventListener('pageshow', syncChoices);
+  qa('.plan-choice input').forEach(function (input) {
+    input.addEventListener('change', function () { changePlan(input.name, input.value); });
+  });
+  qa('[data-starter]').forEach(function (input) {
+    input.addEventListener('change', function () { changePlan('starter', input.checked); });
+  });
+  qa('#s-route table a').forEach(function (link) {
+    link.addEventListener('click', function () { changePlan('route', link.hash.slice(1)); });
+  });
+
   function initPlayer() {
     var player = q('.player'); if (!player) return;
     var probe = q('[data-prog]'); var key = probe ? probe.getAttribute('data-prog') : 'page';
@@ -356,45 +606,115 @@
     var items = qa('main section.item');
     if (!items.length) return;
     var links = {}; qa('.nav-items a').forEach(function (a) { links[a.getAttribute('data-item')] = a; });
-    var done = G.load('done.' + key, {});
+    var activities = items.map(function (section) {
+      var boxes = qa(section.id === 's-review' ? 'input[type=checkbox]' : 'input[data-progress]', section);
+      return {
+        id: section.id, type: section.dataset.type, min: Number(section.dataset.min),
+        checks: boxes.filter(function (box) { return !box.hasAttribute('data-optional'); })
+          .map(function (box) { return box.id; })
+      };
+    });
     function titleOf(s) { var a = links[s.id]; if (!a) return { en: '', zh: '' }; var t = a.querySelector('.t'); return { en: (t.querySelector('[lang="en"]') || {}).textContent || '', zh: (t.querySelector('[lang="zh-Hans"]') || {}).textContent || '' }; }
 
-    /* end-of-item controls */
-    items.forEach(function (s, i) {
-      var end = d.createElement('div'); end.className = 'item-end';
-      var b = d.createElement('button'); b.type = 'button'; b.className = 'mark'; b.setAttribute('data-mark', s.id);
-      end.appendChild(b);
-      var nx = items[i + 1], a = d.createElement('a'); a.className = 'next-item';
-      if (nx) { var t = titleOf(nx); a.href = '#' + nx.id; a.innerHTML = '<span><small>' + G.bi({ en: 'Next', zh: '下一项' }) + '</small><b>' + G.bi({ en: esc(t.en), zh: esc(t.zh) }) + '</b></span>' + icon('arrow-r'); }
-      else { a.href = '#s-complete'; a.innerHTML = '<span><small>' + G.bi({ en: 'Finish', zh: '完成' }) + '</small><b>' + G.bi({ en: 'See your progress', zh: '查看进度' }) + '</b></span>' + icon('arrow-r'); }
-      end.appendChild(a);
-      s.appendChild(end);
-      b.addEventListener('click', function () { done[s.id] = !done[s.id]; save(); render(); });
-    });
     function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-    function save() { G.save('done.' + key, done); }
-    function setDone(id) { if (!done[id]) { done[id] = true; save(); render(); } }
-
-    /* auto-complete: all checkboxes of an item ticked, or all quiz questions answered */
-    function checkAuto() {
-      items.forEach(function (s) {
-        var boxes = qa('input[type=checkbox][data-progress]', s);
-        if (boxes.length && boxes.every(function (x) { return x.checked; })) setDone(s.id);
+    items.forEach(function (section) {
+      var end = d.createElement('div');
+      end.className = 'item-end';
+      end.innerHTML = '<button type="button" class="mark" data-mark="' + section.id + '"></button><a class="next-item"></a>';
+      section.appendChild(end);
+      q('.mark', end).addEventListener('click', function () {
+        var manual = G.load('done.' + key, {});
+        manual[section.id] = !manual[section.id];
+        G.save('done.' + key, manual);
+        render();
       });
-      var qs = G.load('quizsum.' + key, null), qi = q('main section.item[data-type="quiz"]');
-      if (qs && qi && qs[1] >= qs[2] && qs[2] > 0) setDone(qi.id);
+    });
+    function updatePlan() {
+      var plan = G.plan(key, activities);
+      var duration = fmtMin(plan.minutes);
+      var summary = q('.hero-sum');
+      if (key === 'setup') {
+        var routeNames = {
+          's-conda': 'A · conda',
+          's-container': 'B · ' + G.bi({ en: 'Container', zh: '容器' }),
+          's-wsl': 'C · WSL2'
+        };
+        var chosen = routeNames[G.route()];
+        q('#route-status').innerHTML = G.bi({ en: 'Verifying', zh: '正在验证' }) + ' ' + chosen +
+          ' · <a href="#s-route">' + G.bi({ en: 'Switch route', zh: '切换路线' }) + '</a>';
+        qa('#s-conda, #s-container, #s-wsl').forEach(function (section) {
+          var choice = q('.choose-route', section);
+          if (!choice) {
+            choice = d.createElement('button');
+            choice.type = 'button';
+            choice.className = 'btn choose-route';
+            choice.addEventListener('click', function () { changePlan('route', section.id); });
+            q('h2', section).after(choice);
+          }
+          var active = section.id === G.route();
+          choice.setAttribute('aria-pressed', String(active));
+          choice.innerHTML = G.bi(active ? { en: 'Selected route', zh: '已选路线' } : { en: 'Use this route', zh: '选用此路线' });
+        });
+      }
+      if (wk && q('#pager')) G.pager(q('#pager'), wk);
+      if (summary) summary.innerHTML = icon('clock') + G.bi({
+        en: plan.items.length + ' activities · ' + duration.en,
+        zh: plan.items.length + ' 项 · ' + duration.zh
+      });
+      var navTime = q('.nav-total');
+      if (navTime) navTime.innerHTML = icon('clock') + G.bi(duration);
+      if (key === 'w12' || key === 'setup') {
+        var time = q(key === 'w12' ? '.hero .meta li:last-child b' : '.hero .meta li b');
+        if (time) time.textContent = '≈ ' + (Math.round(plan.minutes / 30) / 2) + ' h';
+      }
+      items.forEach(function (section, index) {
+        var next = items.slice(index + 1).find(function (item) { return G.required(key, item.id); });
+        var a = q('.next-item', section);
+        var title = next ? titleOf(next) : { en: 'See your progress', zh: '查看进度' };
+        a.href = next ? '#' + next.id : '#s-complete';
+        a.innerHTML = '<span><small>' + G.bi(next ? { en: 'Next', zh: '下一项' } : { en: 'Finish', zh: '完成' }) +
+          '</small><b>' + G.bi({ en: esc(title.en), zh: esc(title.zh) }) + '</b></span>' + icon('arrow-r');
+        var link = links[section.id];
+        if (link) {
+          var optional = q('.plan-note', link);
+          if (optional) optional.remove();
+          if (!G.required(key, section.id)) q('.t', link).insertAdjacentHTML('beforeend',
+            '<small class="plan-note">' + G.bi({ en: 'Optional', zh: '选读' }) + '</small>');
+        }
+      });
+      render();
     }
-    window.addEventListener('g4c:steps', checkAuto);
-    window.addEventListener('g4c:quiz', checkAuto);
-    d.addEventListener('change', function (e) { if (e.target && e.target.matches && e.target.matches('input[type=checkbox]')) setTimeout(checkAuto, 0); });
-
     function render() {
-      var n = 0, total = items.length, left = 0, firstOpen = null;
-      items.forEach(function (s) {
-        var ok = !!done[s.id]; if (ok) n++; else { left += +s.getAttribute('data-min') || 0; if (!firstOpen) firstOpen = s; }
-        var a = links[s.id]; if (a) a.classList.toggle('is-done', ok);
-        var b = q('.mark', s);
-        if (b) { b.setAttribute('aria-pressed', String(ok)); b.innerHTML = '<span class="tick" aria-hidden="true">' + icon('check') + '</span>' + (ok ? G.bi({ en: 'Completed', zh: '已完成' }) : G.bi({ en: 'Mark as complete', zh: '标记为完成' })); }
+      var states = G.activityState(key, activities);
+      var plan = G.plan(key, activities);
+      var n = 0, total = plan.items.length, left = 0, firstOpen = null;
+      var labCount = 0, labTotal = 0;
+      items.forEach(function (section, i) {
+        var id = section.id, status = states[id], ok = status.done;
+        if (G.required(key, id)) {
+          if (ok) n++;
+          else {
+            left += activities[i].min;
+            if (!firstOpen) firstOpen = section;
+          }
+          if (activities[i].checks.length && id !== 's-review') {
+            labCount += status.n;
+            labTotal += status.total;
+          }
+        }
+        if (links[id]) links[id].classList.toggle('is-done', ok);
+        var mark = q('.mark', section);
+        mark.disabled = !status.manual;
+        mark.setAttribute('aria-pressed', String(ok));
+        var label = status.manual ? { en: 'Mark as complete', zh: '标记为完成' } :
+          { en: status.n + ' of ' + status.total + ' done', zh: '已完成 ' + status.n + ' / ' + status.total };
+        if (ok) label = { en: 'Completed', zh: '已完成' };
+        mark.innerHTML = '<span class="tick" aria-hidden="true">' + icon('check') + '</span>' + G.bi(label);
+        var out = q('[data-progress-out]', section);
+        if (out) out.innerHTML = G.bi({
+          en: '<b>' + status.n + ' of ' + status.total + '</b> steps done (saved in this browser only)',
+          zh: '已完成 <b>' + status.n + ' / ' + status.total + '</b> 步（仅保存在本浏览器）'
+        });
       });
       var pct = Math.round(100 * n / total);
       qa('[data-prog]').forEach(function (el) {
@@ -406,7 +726,8 @@
       var cta = q('[data-resume]');
       if (cta) {
         var lbl;
-        if (n === 0) { lbl = { en: wk ? 'Start week ' + wk : 'Start reading', zh: wk ? '开始第 ' + wk + ' 周' : '开始阅读' }; cta.href = '#' + items[0].id; }
+        if (n === 0 && key === 'setup') { lbl = { en: 'Choose a route', zh: '选择路线' }; cta.href = '#s-route'; }
+        else if (n === 0) { lbl = { en: wk ? 'Start week ' + wk : 'Start reading', zh: wk ? '开始第 ' + wk + ' 周' : '开始阅读' }; cta.href = '#' + items[0].id; }
         else if (n === total) { lbl = { en: 'Review from the start', zh: '从头复习' }; cta.href = '#' + items[0].id; }
         else { var t = titleOf(firstOpen); lbl = { en: 'Continue: ' + esc(t.en), zh: '继续：' + esc(t.zh) }; cta.href = '#' + firstOpen.id; }
         cta.innerHTML = G.bi(lbl) + icon('arrow-r');
@@ -420,51 +741,166 @@
         var qs = G.load('quizsum.' + key, null);
         if (qs && qs[1] > 0) stats += '<li>' + icon('quiz') + G.bi({ en: 'Quiz: <b>' + qs[0] + ' of ' + qs[2] + '</b> correct' + (qs[1] < qs[2] ? ' (' + qs[1] + ' answered)' : ''), zh: '测验：答对 <b>' + qs[0] + ' / ' + qs[2] + '</b>' + (qs[1] < qs[2] ? '（已答 ' + qs[1] + '）' : '') }) + '</li>';
         else if (qs) stats += '<li>' + icon('quiz') + G.bi({ en: 'Quiz: <b>' + qs[2] + ' questions</b>, not started', zh: '测验：<b>' + qs[2] + ' 题</b>，尚未开始' }) + '</li>';
-        var st = G.load('progress.' + key + '.count', null);
-        if (st && st[1]) stats += '<li>' + icon('lab') + G.bi({ en: 'Lab: <b>' + st[0] + ' of ' + st[1] + '</b> steps ticked', zh: '实验：已勾选 <b>' + st[0] + ' / ' + st[1] + '</b> 步' }) + '</li>';
+        var st = [labCount, labTotal];
+        G.save('progress.' + key + '.count', st);
+        if (key !== 'w12' && st[1]) stats += '<li>' + icon('lab') + G.bi({ en: 'Lab: <b>' + st[0] + ' of ' + st[1] + '</b> steps ticked', zh: '实验：已勾选 <b>' + st[0] + ' / ' + st[1] + '</b> 步' }) + '</li>';
+        if (key === 'w12') {
+          var proposal = states['s-task'], starter = states['s-mustart'];
+          stats += '<li>' + icon('lab') + G.bi({
+            en: 'Proposal ' + proposal.n + '/' + proposal.total + ' · Muography starter ' + starter.n + '/' + starter.total,
+            zh: '提案 ' + proposal.n + '/' + proposal.total + ' · 缪子成像起点项目 ' + starter.n + '/' + starter.total
+          }) + '</li>';
+        }
         if (left) { var f = fmtMin(left); stats += '<li>' + icon('clock') + G.bi({ en: 'About <b>' + f.en + '</b> left', zh: '还剩约 <b>' + f.zh + '</b>' }) + '</li>'; }
         var nextW = wk ? G.weeks[wk] : key === 'setup' ? G.weeks[1] : G.weeks[0], ctas = '';
+        if ((wk === 8 || wk === 9) && G.optionalWeek(9)) nextW = G.weeks[10];
         if (nextW) ctas += '<a class="btn-p" href="' + nextW.file + '">' + G.bi({ en: (wk || key === 'setup' ? 'Continue to Week ' : 'Start Week ') + nextW.n, zh: (wk || key === 'setup' ? '继续第 ' : '开始第 ') + nextW.n + ' 周' }) + icon('arrow-r') + '</a>';
         ctas += '<a class="btn-s" href="index.html">' + icon('home') + G.bi({ en: 'Course home', zh: '课程主页' }) + '</a>';
         ctas += '<p>' + G.bi({ en: 'Saved in this browser only.', zh: '仅保存在本浏览器中。' }) + '</p>';
         body.innerHTML = G.ring(pct, pct + '%', G.t('done', '完成')) + '<ul class="done-stats">' + stats + '</ul><div class="done-cta">' + ctas + '</div>';
       }
     }
-    render(); checkAuto();
+    updatePlan();
+    window.addEventListener('g4c:quiz', render);
+    window.addEventListener('g4c:steps', render);
+    window.addEventListener('g4c:plan', updatePlan);
+    window.addEventListener('pageshow', updatePlan);
     window.addEventListener('g4c:lang', render);
 
     /* scroll spy + remember the last item for "Resume" on the course home */
     var current = null, file = (location.pathname.split('/').pop() || 'index.html');
-    function setCurrent(id) {
-      if (id === current) return; current = id;
+    var lastStep;
+    function setCurrent(id, step) {
+      if (id === current && step === lastStep) return;
+      current = id;
+      lastStep = step;
       Object.keys(links).forEach(function (k) { if (k === id) links[k].setAttribute('aria-current', 'true'); else links[k].removeAttribute('aria-current'); });
-      G.save('last', { key: key, file: file, item: id, wk: wk });
+      G.save('last', { key: key, file: file, item: id, step: step, wk: wk });
       var a = links[id], nav = q('.nav');
       if (a && nav && !mq.matches) { var ar = a.getBoundingClientRect(), nr = nav.getBoundingClientRect(); if (ar.top < nr.top + 60 || ar.bottom > nr.bottom - 20) nav.scrollTop += ar.top - nr.top - nr.height / 3; }
     }
     var mq = window.matchMedia ? window.matchMedia('(max-width: 1099px)') : { matches: false };
-    if ('IntersectionObserver' in window) {
-      var vis = {};
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { vis[e.target.id] = e.isIntersecting; });
-        for (var i = 0; i < items.length; i++) if (vis[items[i].id]) { setCurrent(items[i].id); break; }
-      }, { rootMargin: '-25% 0px -65% 0px' });
-      items.forEach(function (s) { io.observe(s); });
+    // A lab can span dozens of screens. Anchor each step to its durable checkbox ID.
+    var checkpoints = {};
+    items.forEach(function (item) {
+      checkpoints[item.id] = qa('.step-head', item).filter(function (heading) {
+        var box = q('input[data-progress]', heading);
+        if (!box || box.hasAttribute('data-optional')) return false;
+        heading.id = 'step-' + box.id;
+        heading.dataset.checkpoint = box.id;
+        return true;
+      });
+    });
+    var pending = false;
+    function rememberPosition() {
+      pending = false;
+      var toolbar = q('.topbar');
+      var line = (toolbar ? toolbar.getBoundingClientRect().height : 0) + Math.min(120, innerHeight / 5);
+      var section = items.find(function (item) {
+        var bounds = item.getBoundingClientRect();
+        return bounds.top <= line && bounds.bottom > line;
+      });
+      if (!section) return;
+      var step;
+      checkpoints[section.id].forEach(function (heading) {
+        if (heading.getBoundingClientRect().top <= line) step = heading.dataset.checkpoint;
+      });
+      setCurrent(section.id, step);
+    }
+    function schedulePosition() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(rememberPosition);
+    }
+    // A bilingual page can be thousands of pixels longer. Keep the same
+    // checkpoint in view while translations reflow and the new fonts load.
+    var languageAnchor = null;
+    window.addEventListener('g4c:beforelang', function () {
+      rememberPosition();
+      var anchor = d.getElementById(lastStep ? 'step-' + lastStep : current);
+      if (!anchor) return;
+      var top = anchor.getBoundingClientRect().top;
+      if (top > innerHeight || d.getElementById(current).getBoundingClientRect().bottom <= 0) return;
+      languageAnchor = { element: anchor, top: top };
+    });
+    window.addEventListener('g4c:lang', function () {
+      var anchor = languageAnchor;
+      if (!anchor) return;
+      function align() {
+        if (languageAnchor !== anchor) return;
+        var delta = anchor.element.getBoundingClientRect().top - anchor.top;
+        if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' });
+        rememberPosition();
+      }
+      align();
+      d.fonts.ready.then(function () {
+        if (languageAnchor !== anchor) return;
+        align();
+        languageAnchor = null;
+      });
+    });
+    window.addEventListener('scroll', schedulePosition, { passive: true });
+    window.addEventListener('resize', schedulePosition);
+    window.addEventListener('pagehide', rememberPosition);
+    window.addEventListener('pageshow', schedulePosition);
+    if (location.hash.indexOf('#step-') === 0) {
+      var target = d.getElementById(location.hash.slice(1));
+      if (target) window.addEventListener('load', function () {
+        target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }, { once: true });
     }
 
     /* phone / tablet drawer */
     var tog = q('.nav-toggle'), nav = q('.nav'), scrim = q('.nav-scrim');
-    function openNav(o) {
-      d.documentElement.classList.toggle('nav-open', o);
-      if (tog) tog.setAttribute('aria-expanded', String(o));
-      if (scrim) scrim.hidden = !o;
-      if (o) { var a = q('.nav-items a[aria-current="true"]') || q('.nav-items a'); if (a) setTimeout(function () { a.focus(); }, 30); }
-      else if (tog && mq.matches) tog.focus();
+    if (!nav || !tog) return;
+    var drawer = q('.nav-in', nav), releaseFocus;
+    var close = d.createElement('button');
+    close.type = 'button';
+    close.className = 'nav-close';
+    close.innerHTML = icon('close');
+    close.setAttribute('aria-label', 'Close contents / 关闭目录');
+    drawer.prepend(close);
+
+    function openNav() {
+      if (releaseFocus || !mq.matches) return;
+      d.documentElement.classList.add('nav-open');
+      tog.setAttribute('aria-expanded', 'true');
+      if (scrim) scrim.hidden = false;
+      drawer.setAttribute('role', 'dialog');
+      drawer.setAttribute('aria-modal', 'true');
+      drawer.setAttribute('aria-label', G.t('Contents', '目录'));
+      releaseFocus = G.containFocus(nav, scrim);
+      var currentLink = q('.nav-items a[aria-current="true"]', nav) || q('.nav-items a', nav);
+      (currentLink || close).focus();
     }
-    if (tog) tog.addEventListener('click', function () { openNav(!d.documentElement.classList.contains('nav-open')); });
-    if (scrim) scrim.addEventListener('click', function () { openNav(false); });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && d.documentElement.classList.contains('nav-open')) openNav(false); });
-    if (nav) nav.addEventListener('click', function (e) { if (e.target.closest('a') && mq.matches) openNav(false); });
+    function closeNav() {
+      if (!releaseFocus) return;
+      releaseFocus();
+      releaseFocus = null;
+      d.documentElement.classList.remove('nav-open');
+      tog.setAttribute('aria-expanded', 'false');
+      if (scrim) scrim.hidden = true;
+      drawer.removeAttribute('role');
+      drawer.removeAttribute('aria-modal');
+      drawer.removeAttribute('aria-label');
+      if (mq.matches) tog.focus({ preventScroll: true });
+    }
+    tog.addEventListener('click', openNav);
+    close.addEventListener('click', closeNav);
+    if (scrim) scrim.addEventListener('click', closeNav);
+    if (mq.addEventListener) mq.addEventListener('change', closeNav);
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNav(); });
+    nav.addEventListener('click', function (e) {
+      var link = e.target.closest('a');
+      if (!releaseFocus || !link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      closeNav();
+      if (link.getAttribute('href').charAt(0) !== '#') return;
+      var target = d.getElementById(link.hash.slice(1));
+      if (!target) return;
+      var heading = q('h2, h3', target) || target;
+      heading.tabIndex = -1;
+      requestAnimationFrame(function () { heading.focus({ preventScroll: true }); });
+    });
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', initPlayer); else initPlayer();
 
@@ -474,33 +910,133 @@
     det.parentNode.insertBefore(wrap, det); wrap.appendChild(btn); wrap.appendChild(det);
   });
 
-  /* wide SVG figures: scroll inside their own frame on narrow screens, with a visible hint */
+  // Use the full diagram as a zoomable alternative to its portrait layout.
   qa('.fig-svg').forEach(function (fig) {
-    var svg = fig.querySelector(':scope > svg'); if (!svg) return;
-    var wrap = d.createElement('div'); wrap.className = 'fig-scroll';
-    fig.insertBefore(wrap, svg); wrap.appendChild(svg);
-    var hint = d.createElement('p'); hint.className = 'scroll-hint'; hint.setAttribute('aria-hidden', 'true');
-    hint.innerHTML = G.bi({ en: 'Wide figure: scroll sideways →', zh: '宽图：左右滑动查看 →' });
+    var wrap = q('.fig-scroll', fig);
+    if (!wrap) return;
+    var zoom = d.createElement('button');
+    zoom.type = 'button';
+    zoom.className = 'fig-zoom';
+    zoom.setAttribute('aria-controls', wrap.id);
+    zoom.setAttribute('aria-expanded', 'false');
+    zoom.innerHTML = G.bi({ en: 'Enlarge diagram', zh: '放大图示' });
+    zoom.addEventListener('click', function () {
+      var expanded = fig.classList.toggle('is-enlarged');
+      zoom.setAttribute('aria-expanded', String(expanded));
+      zoom.innerHTML = G.bi(expanded ? { en: 'Fit diagram', zh: '适应屏幕' } : { en: 'Enlarge diagram', zh: '放大图示' });
+      wrap.scrollLeft = 0;
+      focusScrollers();
+      updateHint();
+    });
+    fig.insertBefore(zoom, wrap);
+    var hint = d.createElement('p');
+    hint.className = 'scroll-hint';
+    hint.innerHTML = G.bi({ en: 'Scroll sideways to see the full diagram.', zh: '左右滑动查看完整图示。' });
     fig.insertBefore(hint, wrap);
-    function upd() {
-      var sc = wrap.scrollWidth > wrap.clientWidth + 1;
-      fig.classList.toggle('is-scrollable', sc);
-      fig.classList.toggle('at-end', !sc || wrap.scrollLeft + wrap.clientWidth >= wrap.scrollWidth - 2);
+    function updateHint() {
+      fig.classList.toggle('is-scrollable', wrap.scrollWidth > wrap.clientWidth + 1);
     }
-    wrap.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd();
+    window.addEventListener('resize', updateHint);
+    updateHint();
+
+    // The diagram uses one language at a time. Keep translations beside it in dual mode.
+    var terms = d.createElement('dl');
+    var seen = new Set();
+    qa('text[lang="en"]', wrap).forEach(function (label) {
+      var translation = label.nextElementSibling;
+      if (!translation || translation.getAttribute('lang') !== 'zh-Hans') return;
+      if (seen.has(label.textContent) || translation.textContent === label.textContent) return;
+      seen.add(label.textContent);
+      var term = d.createElement('dt');
+      term.lang = 'en';
+      term.textContent = label.textContent;
+      var meaning = d.createElement('dd');
+      meaning.lang = 'zh-Hans';
+      meaning.textContent = translation.textContent;
+      terms.append(term, meaning);
+    });
+    if (terms.children.length) {
+      var key = d.createElement('details');
+      key.className = 'fig-key';
+      var summary = d.createElement('summary');
+      summary.innerHTML = G.bi({ en: 'Diagram terms', zh: '图中术语' });
+      key.append(summary, terms);
+      fig.insertBefore(key, q('figcaption', fig));
+    }
   });
 
-  /* share GIFs: with reduced motion, show a still frame and let the reader start the animation */
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    qa('img[src$=".gif"]').forEach(function (img) {
-      var m = img.getAttribute('src').match(/^media\/(week\d\d-[\w-]+)\.gif$/); if (!m) return;
-      var gif = img.getAttribute('src'); img.setAttribute('src', 'media/stills/' + m[1] + '.png');
-      var b = d.createElement('button'); b.type = 'button'; b.className = 'btn gif-play';
-      b.innerHTML = G.bi({ en: 'Play the animation', zh: '播放动画' });
-      b.addEventListener('click', function () { var on = img.getAttribute('src') === gif; img.setAttribute('src', on ? 'media/stills/' + m[1] + '.png' : gif); b.innerHTML = on ? G.bi({ en: 'Play the animation', zh: '播放动画' }) : G.bi({ en: 'Stop the animation', zh: '停止动画' }); });
-      img.insertAdjacentElement('afterend', b);
+  /* Keep the original GIF available to download. Only request the pausable clip on Play. */
+  G.recording = function (poster, download, buttonClass) {
+    var controls = download.parentElement;
+    var button = d.createElement('button');
+    button.type = 'button';
+    button.className = buttonClass;
+    controls.insertBefore(button, download);
+
+    var video = d.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'none';
+    var description = poster.alt;
+    var caption = poster.closest('figure').querySelector('figcaption [lang="zh-Hans"]');
+    function localize() {
+      var label = G.t(description, caption ? caption.textContent : description);
+      poster.alt = label;
+      video.setAttribute('aria-label', label);
+    }
+    localize();
+    window.addEventListener('g4c:lang', localize);
+
+    function update() {
+      var action = video.ended ? { en: 'Replay', zh: '重播' } :
+        video.paused ? { en: 'Play', zh: '播放' } : { en: 'Pause', zh: '暂停' };
+      button.innerHTML = G.bi(action);
+    }
+    ['play', 'pause', 'ended'].forEach(function (event) {
+      video.addEventListener(event, update);
     });
-  }
+    update();
+
+    var status = d.createElement('span');
+    status.setAttribute('role', 'status');
+    controls.appendChild(status);
+    function showError() {
+      if (!video.hasAttribute('src')) return;
+      video.replaceWith(poster);
+      video.removeAttribute('src');
+      video.load();
+      status.innerHTML = G.bi({ en: 'Playback failed. Retry or download the GIF.', zh: '播放失败，请重试或下载 GIF。' });
+      update();
+    }
+    video.addEventListener('error', showError);
+    button.addEventListener('click', function () {
+      if (!video.paused) { video.pause(); return; }
+      status.textContent = '';
+      if (!video.hasAttribute('src')) {
+        video.poster = poster.src;
+        video.src = download.getAttribute('href').replace('media/', 'media/clips/').replace(/\.gif$/, '.mp4');
+        poster.replaceWith(video);
+      }
+      video.play().catch(function (error) {
+        if (error.name !== 'AbortError') showError();
+      });
+    });
+    function pause() { video.pause(); }
+    d.addEventListener('visibilitychange', function () { if (d.hidden) pause(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) pause();
+      }).observe(controls.parentElement);
+    }
+    if (window.matchMedia) {
+      var motion = matchMedia('(prefers-reduced-motion: reduce)');
+      if (motion.addEventListener) motion.addEventListener('change', function () { if (motion.matches) pause(); });
+    }
+  };
+
+  qa('.share .recording-controls a[download]').forEach(function (download) {
+    G.recording(download.closest('figure').querySelector('img'), download, 'btn gif-play');
+  });
 
   /* scrollable code and figures must be reachable by keyboard */
   function focusScrollers() {
@@ -539,44 +1075,62 @@
       }
       return;
     }
-    var keys = ['primer', 'setup'].concat(G.weeks.map(function (w) { return 'w' + G.pad(w.n); }));
+    var weekCount = G.weeks.filter(function (week) { return !G.optionalWeek(week.n); }).length;
     var allItems = 0, allDone = 0, allMin = 0, weekMin = 0, pagesDone = 0;
     function state(k) {
-      var p = SY[k], done = G.load('done.' + k, {}), n = 0;
-      p.items.forEach(function (it) { if (done[it.id]) n++; });
-      return { p: p, done: done, n: n, total: p.items.length };
+      var p = SY[k], plan = G.plan(k, p.items), states = G.activityState(k, p.items);
+      var completed = plan.items.filter(function (item) { return states[item.id].done; });
+      return { p: p, states: states, n: completed.length, total: plan.items.length, minutes: plan.minutes };
     }
     var activeTab = el && el.querySelector('[role="tab"][aria-selected="true"]');
+    var url = new URL(location.href);
+    var requestedStage = url.searchParams.get('stage');
     var lastV = G.load('last', null);
     var lastPage = lastV && SY[lastV.key];
     var selected = activeTab ? Number(activeTab.dataset.stage) :
       lastPage ? (lastPage.week ? G.weeks[lastPage.week - 1].stage : 0) : 1;
     var opened = el ? Array.from(el.querySelectorAll('.unit-items[open]'), function (v) { return v.id; }) : [];
+    if (!activeTab && /^[0-5]$/.test(requestedStage)) {
+      selected = Number(requestedStage);
+      opened = url.searchParams.getAll('open').map(function (k) { return 'items-' + k; });
+    }
 
     function weekRow(k, title, label) {
       var st = state(k), p = st.p;
-      allItems += st.total;
-      allDone += st.n;
-      allMin += p.total;
-      if (p.week) weekMin += p.total;
-      if (st.n === st.total) pagesDone++;
+      var optionalWeek = G.optionalWeek(p.week);
+      if (!optionalWeek) {
+        allItems += st.total;
+        allDone += st.n;
+        allMin += st.minutes;
+        if (p.week) weekMin += st.minutes;
+        if (st.n === st.total) pagesDone++;
+      }
+      if (optionalWeek) {
+        label.en += p.week === 9 ? ' · Skim' : ' · Optional';
+        label.zh += p.week === 9 ? ' · 略读' : ' · 选读';
+      }
+      if (p.week === 12) {
+        label.en += ' · Project over 3–4 weeks';
+        label.zh += ' · 结课项目，分 3–4 周完成';
+      }
       var lis = p.items.map(function (it) {
         var t = TYPE[it.type] || TYPE.reading;
-        var doneText = st.done[it.id] ? '<span class="unit-check">' + icon('check') + '<span class="sr">' +
+        var doneText = st.states[it.id].done ? '<span class="unit-check">' + icon('check') + '<span class="sr">' +
           G.bi({ en: 'Completed', zh: '已完成' }) + '</span></span>' : '';
         return '<li><a href="' + p.file + '#' + it.id + '">' + icon(t[0]) +
           '<span class="unit-item-name">' + G.bi({ en: esc(it.en), zh: esc(it.zh) }) + doneText + '</span>' +
-          '<small>' + G.bi(G.fmtMin(it.min)) + '</small></a></li>';
+          '<small>' + G.bi(G.required(k, it.id) ? G.fmtMin(it.min) : { en: 'Optional · ' + G.fmtMin(it.min).en, zh: '选读 · ' + G.fmtMin(it.min).zh }) + '</small></a></li>';
       }).join('');
       var status = st.n ? '<span class="unit-status">' + icon('check') + G.bi(st.n === st.total ?
         { en: 'Completed', zh: '已完成' } : { en: st.n + ' of ' + st.total + ' complete', zh: '已完成 ' + st.n + ' / ' + st.total + ' 项' }) + '</span>' : '';
       return '<article class="stage-unit"><a class="unit-link" href="' + p.file + '">' +
         '<img class="unit-img" src="media/brand/' + k + '-th.webp" width="112" height="74" loading="lazy" alt="">' +
         '<div class="unit-info"><small>' + G.bi(label) + '</small><h4>' + G.bi(title) + '</h4>' +
-        '<div class="unit-meta"><span>' + icon('clock') + G.bi(G.fmtMin(p.total)) + '</span>' + status + '</div></div>' +
+        '<div class="unit-meta"><span>' + icon('clock') + G.bi(G.fmtMin(st.minutes)) + '</span>' + status + '</div></div>' +
         '<span class="unit-arrow">' + icon('arrow-r') + '</span></a>' +
         '<details class="unit-items" id="items-' + k + '"' + (opened.includes('items-' + k) ? ' open' : '') + '><summary>' +
-        icon('layers') + G.bi({ en: st.total + ' activities', zh: st.total + ' 项学习内容' }) +
+        icon('layers') + G.bi({ en: st.total + ' activities' + (st.total < p.items.length ? ' + optional material' : ''),
+          zh: st.total + ' 项学习内容' + (st.total < p.items.length ? '及选读内容' : '') }) +
         '<span class="sr">' + G.bi(title) + '</span>' + icon('chev') + '</summary><ol>' + lis + '</ol></details></article>';
     }
 
@@ -597,8 +1151,7 @@
       var active = g.id === selected;
       tabs += '<button type="button" role="tab" id="tab-stage-' + g.id + '" data-stage="' + g.id +
         '" aria-controls="panel-stage-' + g.id + '" aria-selected="' + active + '" tabindex="' + (active ? '0' : '-1') + '">' +
-        '<span class="stage-id" aria-hidden="true">' + (g.id ? G.pad(g.id) : icon('cap')) + '</span>' +
-        '<span class="stage-tab-title">' + G.bi(g) + '</span></button>';
+        '<span class="stage-tab-title">' + G.bi(g) + '</span><small>' + G.bi(range) + '</small></button>';
       var rows = g.id ? weeks.map(function (w) {
         return weekRow('w' + G.pad(w.n), w, { en: 'Week ' + G.pad(w.n), zh: '第 ' + w.n + ' 周' });
       }).join('') : weekRow('primer', SY.primer, { en: 'Background', zh: '背景知识' }) +
@@ -612,13 +1165,33 @@
         '">' + tabs + '</div><div class="stage-content">' + panels + '</div>';
       var tablist = el.querySelector('.stage-tabs');
       var buttons = Array.from(tablist.querySelectorAll('[role="tab"]'));
+      function saveSyllabus() {
+        var link = new URL(location.href);
+        link.searchParams.set('stage', String(selected));
+        link.searchParams.delete('open');
+        el.querySelectorAll('.stage-panel:not([hidden]) .unit-items[open]').forEach(function (unit) {
+          link.searchParams.append('open', unit.id.slice('items-'.length));
+        });
+        link.hash = 'syllabus';
+        history.replaceState(history.state, '', link);
+      }
+      el.querySelectorAll('.unit-items').forEach(function (unit) {
+        var initial = unit.open;
+        unit.addEventListener('toggle', function () {
+          if (unit.open === initial) return;
+          initial = unit.open;
+          saveSyllabus();
+        });
+      });
       function select(tab) {
+        selected = Number(tab.dataset.stage);
         buttons.forEach(function (button) {
           var active = button === tab;
           button.setAttribute('aria-selected', String(active));
           button.tabIndex = active ? 0 : -1;
           d.getElementById(button.getAttribute('aria-controls')).hidden = !active;
         });
+        saveSyllabus();
       }
       tablist.addEventListener('click', function (event) {
         var tab = event.target.closest('[role="tab"]');
@@ -641,9 +1214,15 @@
     }
 
     var hrs = Math.round(allMin / 60), wh = Math.round(weekMin / 60);
+    var trackStatus = d.getElementById('track-status');
+    if (trackStatus) trackStatus.innerHTML = G.bi(G.track() === 'muography' ?
+      { en: 'Weeks 1–8 and 11–12 count towards your progress. Skim Week 9 if useful. Week 10 is optional.',
+        zh: '第 1–8、11–12 周计入进度。第 9 周可略读，第 10 周选读。' } :
+      { en: 'All twelve weeks count towards your progress, including musrSim and muon spin.',
+        zh: '全部 12 周计入进度，包括 musrSim 和缪子自旋。' });
     var sum = d.getElementById('syl-sum');
-    if (sum) sum.innerHTML = G.bi({ en: '12 weeks · ' + allItems + ' activities · about ' + hrs + ' hours including preparation',
-      zh: '12 周 · ' + allItems + ' 项学习内容 · 含课前准备共约 ' + hrs + ' 小时' });
+    if (sum) sum.innerHTML = G.bi({ en: weekCount + ' weeks · ' + allItems + ' activities · about ' + hrs + ' hours including preparation',
+      zh: weekCount + ' 周 · ' + allItems + ' 项学习内容 · 含课前准备共约 ' + hrs + ' 小时' });
     d.querySelectorAll('[data-total-en]').forEach(function (e) { e.textContent = 'about ' + hrs + ' hours'; });
     d.querySelectorAll('[data-total-zh]').forEach(function (e) { e.textContent = '共约 ' + hrs + ' 小时'; });
     var sup = d.querySelector('[data-support]'), S = G.support || {};
@@ -654,7 +1233,7 @@
       if (S.email) li.push(G.bi({ en: 'Email: ', zh: '邮箱：' }) + '<a href="mailto:' + esc(S.email) + '">' + esc(S.email) + '</a>');
       sup.innerHTML = '<p>' + li.join('<br>') + '</p>';
     }
-    var eff = d.querySelector('[data-effort]'); if (eff) eff.innerHTML = G.bi({ en: '12 weeks · ~' + wh + ' h', zh: '12 周 · 约 ' + wh + ' 小时' });
+    var eff = d.querySelector('[data-effort]'); if (eff) eff.innerHTML = G.bi({ en: weekCount + ' weeks · ~' + wh + ' h', zh: weekCount + ' 周 · 约 ' + wh + ' 小时' });
 
     /* course progress + resume */
     var pct = allItems ? Math.round(100 * allDone / allItems) : 0;
@@ -663,11 +1242,24 @@
     var resumeTxt = '';
     if (lastV && SY[lastV.key]) {
       var p = SY[lastV.key], it = p.items.filter(function (x) { return x.id === lastV.item; })[0];
-      if (res) { res.href = p.file + (it ? '#' + it.id : ''); res.innerHTML = G.bi(lastV.key === 'primer' ? { en: 'Resume the primer', zh: '继续阅读入门背景' } : lastV.key === 'setup' ? { en: 'Resume the setup', zh: '继续配置' } : { en: 'Resume week ' + p.week, zh: '继续第 ' + p.week + ' 周' }) + icon('arrow-r'); }
+      var stepIndex = it && it.checks ? it.checks.indexOf(lastV.step) : -1;
+      var target = stepIndex >= 0 ? 'step-' + lastV.step : it && it.id;
+      var resumeLabel = p.week ? { en: 'Resume week ' + p.week, zh: '继续第 ' + p.week + ' 周' } :
+        lastV.key === 'primer' ? { en: 'Resume the primer', zh: '继续阅读入门背景' } :
+          { en: 'Resume setup', zh: '继续配置' };
+      if (stepIndex >= 0 && lastV.key !== 'setup') {
+        resumeLabel.en += ' · Step ' + (stepIndex + 1);
+        resumeLabel.zh += ' · 第 ' + (stepIndex + 1) + ' 步';
+      }
+      if (res) {
+        res.href = p.file + (target ? '#' + target : '');
+        res.innerHTML = G.bi(resumeLabel) + icon('arrow-r');
+      }
       if (it) resumeTxt = G.bi({ en: 'Last visited: ' + esc(it.en), zh: '上次学到：' + esc(it.zh) });
     }
     if (cp) cp.innerHTML = G.ring(pct, pct + '%', G.t('complete', '完成')) + '<div><b>' + G.bi({ en: 'Your progress', zh: '你的进度' }) + '</b><span>' +
-      G.bi({ en: allDone + ' of ' + allItems + ' items · ' + pagesDone + ' of ' + keys.length + ' pages', zh: '已完成 ' + allDone + ' / ' + allItems + ' 项 · ' + pagesDone + ' / ' + keys.length + ' 页' }) + '</span>' + (resumeTxt ? '<span>' + resumeTxt + '</span>' : '') + '</div>';
+      G.bi({ en: allDone + ' of ' + allItems + ' items · ' + pagesDone + ' of ' + (weekCount + 2) + ' pages', zh: '已完成 ' + allDone + ' / ' + allItems + ' 项 · ' + pagesDone + ' / ' + (weekCount + 2) + ' 页' }) + '</span>' + (resumeTxt ? '<span>' + resumeTxt + '</span>' : '') + '</div>';
   };
+  window.addEventListener('pageshow', function (e) { if (e.persisted && d.getElementById('weeks')) G.home(); });
   window.addEventListener('g4c:lang', function () { if (d.getElementById('weeks') && window.G4C_SYLLABUS && d.documentElement.classList.contains('is-home')) G.home(); });
 })();

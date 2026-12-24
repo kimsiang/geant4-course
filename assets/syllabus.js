@@ -65,7 +65,7 @@ window.G4C_SYLLABUS = {
   "file": "setup.html",
   "en": "Week 0 · Set up your computer",
   "zh": "第 0 周 · 配置你的电脑",
-  "total": 117,
+  "total": 90,
   "items": [
    {
     "id": "s-route",
@@ -79,28 +79,44 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Route A: conda-forge",
     "zh": "路线 A：conda-forge",
-    "min": 45
+    "min": 45,
+    "checks": [
+     "w00-a1",
+     "w00-a3"
+    ]
    },
    {
     "id": "s-container",
     "type": "reading",
     "en": "Alternative · route B: container",
     "zh": "备选 · 路线 B：容器",
-    "min": 3
+    "min": 45,
+    "checks": [
+     "w00-b1"
+    ]
    },
    {
     "id": "s-wsl",
     "type": "reading",
     "en": "Windows · route C: WSL2",
     "zh": "Windows · 路线 C：WSL2",
-    "min": 3
+    "min": 45,
+    "checks": [
+     "w00-c1",
+     "w00-c2",
+     "w00-c3"
+    ]
    },
    {
     "id": "s-check",
     "type": "lab",
     "en": "Check your install",
     "zh": "检查安装",
-    "min": 45
+    "min": 45,
+    "checks": [
+     "w00-k1",
+     "w00-k2"
+    ]
    },
    {
     "id": "s-err",
@@ -187,7 +203,16 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Lab 1",
     "zh": "动手：实验 1",
-    "min": 45
+    "min": 45,
+    "checks": [
+     "w01-s1",
+     "w01-s2",
+     "w01-s3",
+     "w01-s4",
+     "w01-s5",
+     "w01-s6",
+     "w01-s7"
+    ]
    },
    {
     "id": "s-quiz",
@@ -208,7 +233,12 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w01-r1",
+     "w01-r2",
+     "w01-r3"
+    ]
    },
    {
     "id": "s-share",
@@ -281,7 +311,17 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Lab 2",
     "zh": "动手：实验 2",
-    "min": 40
+    "min": 40,
+    "checks": [
+     "w02-s1",
+     "w02-s2",
+     "w02-s3",
+     "w02-s4",
+     "w02-s5",
+     "w02-s6",
+     "w02-s7",
+     "w02-s8"
+    ]
    },
    {
     "id": "s-quiz",
@@ -302,7 +342,12 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w02-r1",
+     "w02-r2",
+     "w02-r3"
+    ]
    },
    {
     "id": "s-share",
@@ -368,7 +413,15 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Labs 3.1 and 3.2",
     "zh": "动手：实验 3.1 与 3.2",
-    "min": 70
+    "min": 70,
+    "checks": [
+     "w03-s1",
+     "w03-s2",
+     "w03-s3",
+     "w03-s4",
+     "w03-s5",
+     "w03-s6"
+    ]
    },
    {
     "id": "s-quiz",
@@ -389,7 +442,13 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w03-r1",
+     "w03-r2",
+     "w03-r3",
+     "w03-r4"
+    ]
    },
    {
     "id": "s-share",
@@ -448,7 +507,14 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Lab 4",
     "zh": "动手：实验 4",
-    "min": 75
+    "min": 75,
+    "checks": [
+     "w04-s1",
+     "w04-s2",
+     "w04-s3",
+     "w04-s4",
+     "w04-s5"
+    ]
    },
    {
     "id": "s-quiz",
@@ -469,7 +535,12 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w04-r1",
+     "w04-r2",
+     "w04-r3"
+    ]
    },
    {
     "id": "s-share",
@@ -535,7 +606,14 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Labs 5.1–5.3",
     "zh": "动手：实验 5.1–5.3",
-    "min": 100
+    "min": 100,
+    "checks": [
+     "w05-s1",
+     "w05-s2",
+     "w05-s3",
+     "w05-s4",
+     "w05-s5"
+    ]
    },
    {
     "id": "s-quiz",
@@ -556,7 +634,12 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w05-r1",
+     "w05-r2",
+     "w05-r3"
+    ]
    },
    {
     "id": "s-share",
@@ -608,7 +691,14 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Lab 6",
     "zh": "动手：实验 6",
-    "min": 55
+    "min": 55,
+    "checks": [
+     "w06-s1",
+     "w06-s2",
+     "w06-s3",
+     "w06-s4",
+     "w06-s5"
+    ]
    },
    {
     "id": "s-quiz",
@@ -629,7 +719,12 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w06-r1",
+     "w06-r2",
+     "w06-r3"
+    ]
    },
    {
     "id": "s-share",
@@ -688,14 +783,26 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Labs 7.1 and 7.2",
     "zh": "动手：实验 7.1 与 7.2",
-    "min": 60
+    "min": 60,
+    "checks": [
+     "w07-s1",
+     "w07-s2",
+     "w07-s3",
+     "w07-s4",
+     "w07-s5"
+    ]
    },
    {
     "id": "s-scatter",
     "type": "lab",
     "en": "Hands-on: Lab 7.3 · scattering muography (no magnet)",
     "zh": "动手：实验 7.3 · 散射缪子成像（无磁场）",
-    "min": 45
+    "min": 45,
+    "checks": [
+     "w07-sc1",
+     "w07-sc2",
+     "w07-sc3"
+    ]
    },
    {
     "id": "s-quiz",
@@ -716,7 +823,12 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w07-r1",
+     "w07-r2",
+     "w07-r3"
+    ]
    },
    {
     "id": "s-share",
@@ -775,7 +887,14 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Labs 8.1 and 8.2",
     "zh": "动手：实验 8.1 与 8.2",
-    "min": 55
+    "min": 55,
+    "checks": [
+     "w08-s1",
+     "w08-s2",
+     "w08-s3",
+     "w08-s4",
+     "w08-s5"
+    ]
    },
    {
     "id": "s-quiz",
@@ -796,7 +915,12 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w08-r1",
+     "w08-r2",
+     "w08-r3"
+    ]
    },
    {
     "id": "s-share",
@@ -855,7 +979,14 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Lab 9",
     "zh": "动手：实验 9",
-    "min": 115
+    "min": 115,
+    "checks": [
+     "w09-s1",
+     "w09-s2",
+     "w09-s3",
+     "w09-s4",
+     "w09-s5"
+    ]
    },
    {
     "id": "s-quiz",
@@ -876,7 +1007,14 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w09-r1",
+     "w09-r2",
+     "w09-r3",
+     "w09-r4",
+     "w09-r5"
+    ]
    },
    {
     "id": "s-share",
@@ -942,7 +1080,15 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Lab 10",
     "zh": "动手：实验 10",
-    "min": 110
+    "min": 110,
+    "checks": [
+     "w10-s1",
+     "w10-s2",
+     "w10-s3",
+     "w10-s4",
+     "w10-s5",
+     "w10-s6"
+    ]
    },
    {
     "id": "s-quiz",
@@ -963,7 +1109,14 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w10-r1",
+     "w10-r2",
+     "w10-r3",
+     "w10-r4",
+     "w10-r5"
+    ]
    },
    {
     "id": "s-share",
@@ -1022,7 +1175,14 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Labs 11.1 and 11.2",
     "zh": "动手：实验 11.1 与 11.2",
-    "min": 105
+    "min": 105,
+    "checks": [
+     "w11-s1",
+     "w11-s2",
+     "w11-s3",
+     "w11-s4",
+     "w11-s5"
+    ]
    },
    {
     "id": "s-quiz",
@@ -1043,7 +1203,14 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w11-r1x",
+     "w11-r2x",
+     "w11-r3x",
+     "w11-r4x",
+     "w11-r5x"
+    ]
    },
    {
     "id": "s-share",
@@ -1060,7 +1227,7 @@ window.G4C_SYLLABUS = {
   "file": "week12.html",
   "en": "Proposal and defence",
   "zh": "选题与答辩",
-  "total": 1199,
+  "total": 1019,
   "items": [
    {
     "id": "s-goals",
@@ -1102,14 +1269,29 @@ window.G4C_SYLLABUS = {
     "type": "lab",
     "en": "Hands-on: Lab 12 · proposal to defence",
     "zh": "动手：实验 12 · 从提案到答辩",
-    "min": 950
+    "min": 950,
+    "checks": [
+     "w12-s1",
+     "w12-s2",
+     "w12-s3",
+     "w12-s4",
+     "w12-s5"
+    ]
    },
    {
     "id": "s-mustart",
     "type": "lab",
     "en": "Hands-on: muography capstone starter",
     "zh": "动手：缪子成像结课项目起点",
-    "min": 180
+    "min": 180,
+    "checks": [
+     "w12-mu1",
+     "w12-mu2",
+     "w12-mu3",
+     "w12-mu4",
+     "w12-mu5",
+     "w12-mu6"
+    ]
    },
    {
     "id": "s-quiz",
@@ -1130,7 +1312,14 @@ window.G4C_SYLLABUS = {
     "type": "review",
     "en": "Review notes",
     "zh": "复习要点",
-    "min": 5
+    "min": 5,
+    "checks": [
+     "w12-r1",
+     "w12-r2",
+     "w12-r3",
+     "w12-r4",
+     "w12-r5"
+    ]
    },
    {
     "id": "s-share",

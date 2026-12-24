@@ -24,7 +24,7 @@
   max-width: 1380px; margin-inline: auto; padding-inline: clamp(18px, 4.2vw, 68px);
 }
 .is-home .topbar { background: var(--card); border-color: var(--edge); }
-.is-home .tb-in { min-height: 64px; }
+.is-home .tb-in { min-height: 64px; height: auto; flex-wrap: wrap; padding-block: 8px; row-gap: 6px; }
 .is-home .topbar :is(.brand, .tb-link, .tb-week) { color: var(--ink); }
 .is-home .topbar .tb-week { border-left: 1px solid var(--edge); padding-left: 14px; color: var(--secondary); }
 .is-home .topbar .tb-link { padding: 13px 5px; }
@@ -58,7 +58,7 @@
 .intro-start:hover { background: #12388f; color: #fff; }
 .intro-outline { color: var(--action); text-decoration: underline; text-underline-offset: .25em; }
 .intro-instructor { font-size: .89rem; margin: 0; color: var(--secondary); }
-.intro-instructor > span[aria-hidden] { margin-inline: 4px; color: var(--secondary); }
+html[data-lang="both"] .intro-instructor [lang="zh-Hans"] { display: block; margin-top: 4px; }
 .intro-figure {
   position: relative; display: flex; flex-direction: column; justify-content: flex-end;
   isolation: isolate; min-height: 360px; margin: 0; border-radius: 14px; overflow: hidden;
@@ -124,7 +124,7 @@ html[data-lang="both"] .entry-text small [lang="zh-Hans"]::before { content: ' /
   .intro-deck { margin-top: 14px; }
   .intro-actions { margin: 16px 0 12px; }
   .intro-figure { min-height: 0; aspect-ratio: 2.25 / 1; }
-  .intro-figure figcaption { padding: 30px 13px 12px; }
+  .intro-figure figcaption { padding: 30px 13px 12px; flex-wrap: wrap; }
   .intro-figure img { object-position: 50% 56%; }
   .course-facts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; padding: 14px 0; }
   .course-facts > span { border: 0; padding: 0; }
@@ -149,4 +149,14 @@ html[data-lang="both"] .entry-text small [lang="zh-Hans"]::before { content: ' /
   .is-home .topbar .brand .logo { width: 24px; height: 24px; }
   .is-home .topbar .lang button { padding-inline: 7px; }
   .is-home .course-facts > span { flex-wrap: wrap; gap: 5px; }
+}
+
+/* Allow enlarged text to wrap without narrowing the page or clipping the figure caption. */
+.is-home .home { overflow-wrap: anywhere; }
+.is-home .tb-in .brand { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.intro-actions a, .course-facts > span { flex-wrap: wrap; max-width: 100%; }
+@media (max-width: 760px) {
+  .intro-figure { aspect-ratio: auto; min-height: max(180px, 42vw); }
+  .intro-figure figcaption { padding-top: 75px; }
+  .course-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 }

@@ -283,7 +283,10 @@ def process(name, out_dir):
         sid = old_id.group(1) if old_id else "s-" + (lab_id.group(1)[2:] if lab_id else str(len(items)))
         t_en, t_zh = titles(kind, html.unescape(strip_tags(c.group(2))), html.unescape(strip_tags(c.group(3))))
         fixed = re.search(r'data-min-set="(\d+)"', attrs)
-        items.append(dict(id=sid, kind=kind, en=t_en, zh=t_zh, min=int(fixed.group(1)) if fixed else minutes(kind, body, nquiz),
+        checks = [tag for tag in re.findall(r'<input type="checkbox"[^>]*>', body)
+                  if (kind == "review" or "data-progress=" in tag) and "data-optional" not in tag]
+        step_ids = [re.search(r'id="([^"]+)"', tag).group(1) for tag in checks]
+        items.append(dict(checks=step_ids, id=sid, kind=kind, en=t_en, zh=t_zh, min=int(fixed.group(1)) if fixed else minutes(kind, body, nquiz),
                           fixed=bool(fixed), span=m.span()))
     if not items:
         raise SystemExit(f"{name}: no items found")
@@ -295,7 +298,11 @@ def process(name, out_dir):
             it["min"] = int(round5(each))
     for it in items:
         it["min"] = round5(it["min"])
-    sum_min = sum(it["min"] for it in items)
+    # Static summaries describe the initial plan. The player updates them on route changes.
+    core = [it for it in items if it["id"] != "s-mustart"]
+    if key == "setup":
+        core = [it for it in items if it["id"] in ("s-conda", "s-check")]
+    sum_min = sum(it["min"] for it in core)
 
     # ---- rewrite sections (from the end so spans stay valid)
     for i in range(len(items) - 1, -1, -1):
@@ -431,20 +438,18 @@ def process(name, out_dir):
     if count != 1:
         raise SystemExit(f"{name}: could not locate the lesson title")
 
-    # ---- hero call to action (after the meta list, or after the lede)
+    # ---- put the actions immediately after the question, before the long bilingual introduction
+    lab_label = bi("Open Python lab", "进入 Python 实验") if wk == 1 else bi("Go to the lab", "直接去实验")
+    lab_link = f'<a class="btn-s" href="#{labs[0]["id"]}">' + icon("lab") + lab_label + '</a>' if labs else ""
+    if key == "setup":
+        lab_link = '<a class="btn-s" href="#s-check">' + icon("check") + bi("Verify installation", "验证安装") + '</a>'
     cta = ('<!--shell:cta--><div class="hero-cta">'
            f'<a class="btn-p" href="#{items[0]["id"]}" data-resume="{key}">' + bi("Start", "开始") + icon("arrow-r") + '</a>'
-           + (f'<a class="btn-s" href="#{labs[0]["id"]}">' + icon("lab") + bi("Go to the lab", "直接去实验") + '</a>' if labs else '') +
-           '<span class="hero-sum">' + icon("clock") + bi(f"{len(items)} items · about {fmt_min(sum_min)}", f"{len(items)} 项 · 约 {fmt_min_zh(sum_min)}") + '</span>'
+           + lab_link +
+           '<span class="hero-sum">' + icon("clock") + bi(f"{len(core)} items · about {fmt_min(sum_min)}", f"{len(core)} 项 · 约 {fmt_min_zh(sum_min)}") + '</span>'
            '</div><!--/shell:cta-->')
-    text = re.sub(r"<!--shell:cta-->.*?<!--/shell:cta-->\s*", "", text, flags=re.S)
-    hero = re.search(r'<section class="hero".*?</section>', text, flags=re.S)
-    h = hero.group(0)
-    if '<ul class="meta">' in h:
-        h2 = re.sub(r'(<ul class="meta">.*?</ul>)', lambda m: m.group(1) + "\n      " + cta, h, count=1, flags=re.S)
-    else:
-        h2 = re.sub(r'(<p class="lede" lang="zh-Hans">.*?</p>)', lambda m: m.group(1) + "\n      " + cta, h, count=1, flags=re.S)
-    text = text.replace(h, h2, 1)
+    text = re.sub(r" *<!--shell:cta-->.*?<!--/shell:cta-->\n?", "", text, flags=re.S)
+    text = text.replace('</header>\n    <div>\n', '</header>\n    <div>\n      ' + cta + '\n', 1)
 
     # ---- completion card before the pager (weeks) / before the footer (primer)
     done = (f'<!--shell:done--><section class="wk-done" id="s-complete" data-key="{key}" data-week="{wk}" aria-labelledby="h-complete">'
@@ -466,7 +471,8 @@ def process(name, out_dir):
     text = add_assistant(add_csp(text))
     (out_dir / name).write_text(text, encoding="utf-8")
     return dict(key=key, week=wk, file=name, en=w_en, zh=w_zh, total=sum_min,
-                items=[dict(id=it["id"], type=it["kind"], en=it["en"], zh=it["zh"], min=it["min"]) for it in items])
+                items=[dict(id=it["id"], type=it["kind"], en=it["en"], zh=it["zh"], min=it["min"],
+                            **({"checks": it["checks"]} if it["checks"] else {})) for it in items])
 
 
 def main():
