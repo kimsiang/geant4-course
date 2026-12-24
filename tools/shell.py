@@ -283,7 +283,10 @@ def process(name, out_dir):
         sid = old_id.group(1) if old_id else "s-" + (lab_id.group(1)[2:] if lab_id else str(len(items)))
         t_en, t_zh = titles(kind, html.unescape(strip_tags(c.group(2))), html.unescape(strip_tags(c.group(3))))
         fixed = re.search(r'data-min-set="(\d+)"', attrs)
-        items.append(dict(id=sid, kind=kind, en=t_en, zh=t_zh, min=int(fixed.group(1)) if fixed else minutes(kind, body, nquiz),
+        checks = [tag for tag in re.findall(r'<input type="checkbox"[^>]*>', body)
+                  if (kind == "review" or "data-progress=" in tag) and "data-optional" not in tag]
+        step_ids = [re.search(r'id="([^"]+)"', tag).group(1) for tag in checks]
+        items.append(dict(checks=step_ids, id=sid, kind=kind, en=t_en, zh=t_zh, min=int(fixed.group(1)) if fixed else minutes(kind, body, nquiz),
                           fixed=bool(fixed), span=m.span()))
     if not items:
         raise SystemExit(f"{name}: no items found")
@@ -466,7 +469,8 @@ def process(name, out_dir):
     text = add_assistant(add_csp(text))
     (out_dir / name).write_text(text, encoding="utf-8")
     return dict(key=key, week=wk, file=name, en=w_en, zh=w_zh, total=sum_min,
-                items=[dict(id=it["id"], type=it["kind"], en=it["en"], zh=it["zh"], min=it["min"]) for it in items])
+                items=[dict(id=it["id"], type=it["kind"], en=it["en"], zh=it["zh"], min=it["min"],
+                            **({"checks": it["checks"]} if it["checks"] else {})) for it in items])
 
 
 def main():

@@ -1005,3 +1005,50 @@ a.path:hover { transform: translateY(-2px); box-shadow: var(--glow); border-colo
 .player .hero .statbox div:first-child * { color: #8FE9FF; }
 html[data-lang="both"] .h-facts b > [lang="zh-Hans"]::before, html[data-lang="both"] .incl-h > [lang="zh-Hans"]::before { content: " · "; }
 html[data-lang="both"] .is-home .h-hero .lede[lang="zh-Hans"] { margin-top: 8px; }
+
+/* The route controls share native radio and checkbox behavior on both pages. */
+.plan-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 24px 0 10px;
+  border: 0;
+  padding: 0;
+}
+.plan-choice legend { padding: 0 0 8px; font-weight: 650; color: var(--fg); }
+.plan-choice label, .plan-starter {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: .96rem;
+  line-height: 1.35;
+}
+.plan-choice label {
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  padding: 7px 13px;
+  color: var(--fg);
+  font-weight: 580;
+}
+.plan-choice label:has(:checked), .choose-route[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.plan-choice input, .plan-starter input {
+  accent-color: var(--accent);
+  margin: 0 4px 0 0;
+  width: 19px;
+  height: 19px;
+}
+.plan-description { margin: 0; font-size: .98rem; line-height: 1.5; }
+.plan-starter { margin-top: 6px; }
+html[data-lang="both"] :is(.plan-description, .plan-choice legend) [lang="zh-Hans"] { display: block; }
+.mark:disabled { opacity: 1; cursor: default; }
+.mark:disabled:not([aria-pressed="true"]) { border: none; padding-left: 0; }
+.mark:disabled:not([aria-pressed="true"]) .tick { display: none; }
+#route-status a { color: var(--accent); }

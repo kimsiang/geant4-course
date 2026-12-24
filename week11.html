@@ -26,7 +26,12 @@
 .w11-ev{margin:10px 0 0;font-size:.74rem;overflow-x:auto}
 #w11-report{white-space:pre-wrap}
 #w11-rungs input[type=checkbox]{width:18px;height:18px;flex:none}
-.w11-num{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.w11-num{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.w11-num input[aria-invalid="true"]{border-color:var(--neg-ink);box-shadow:0 0 0 1px var(--neg-ink)}
+#w11-error{margin:0;grid-column:1/-1;color:var(--neg-ink);font-size:.92rem}
+#w11-error:empty{display:none}
+#w11-error span{display:block}
+#w11-out{white-space:pre-wrap;overflow-wrap:anywhere}
 .w11-num input{width:100%;font:400 .85rem var(--mono);padding:6px 8px;border:1px solid var(--rule);background:var(--panel);color:var(--fg);border-radius:3px}
 </style>
 </head>
@@ -230,7 +235,7 @@ Geant4 output such as 1.94 +/- 0.03 MeV/cm is per unit length. A PDG
       <div class="btns" id="w11-cases" style="border:1px solid var(--rule);border-radius:4px 4px 0 0;margin-top:20px"></div>
       <div class="verbose" style="border:1px solid var(--rule);border-top:0"><p class="panel-title" style="margin:0 0 6px"><span lang="en">what the student reported</span><span lang="zh-Hans">学生的报告</span></p><pre id="w11-report"></pre></div>
       <ol class="w11-tree" id="w11-tree"></ol>
-      <p class="cap" id="w11-verdict" aria-live="polite"></p>
+      <p class="cap" id="w11-verdict" tabindex="-1" aria-live="polite"></p>
 
       <h3 class="bi" style="margin-top:36px"><span lang="en">Validation ladder calculator</span><span lang="zh-Hans">验证阶梯计算器</span></h3>
       <div class="btns" style="border:1px solid var(--rule);border-radius:4px 4px 0 0">
@@ -242,15 +247,16 @@ Geant4 output such as 1.94 +/- 0.03 MeV/cm is per unit length. A PDG
       </div>
       <div class="controls" style="border-top:0">
         <div class="w11-num">
-          <label for="w11-sim"><span class="ctl-row">sim</span><input id="w11-sim" type="number" step="any" value="2.3938"></label>
-          <label for="w11-sime"><span class="ctl-row">σ sim</span><input id="w11-sime" type="number" step="any" value="0.0014"></label>
-          <label for="w11-ref"><span class="ctl-row">ref</span><input id="w11-ref" type="number" step="any" value="2.3086"></label>
-          <label for="w11-refs"><span class="ctl-row">σ ref, stat</span><input id="w11-refs" type="number" step="any" value="0"></label>
-          <label for="w11-refy"><span class="ctl-row">σ ref, sys</span><input id="w11-refy" type="number" step="any" value="0.023"></label>
+          <label for="w11-sim"><span class="ctl-row">sim</span><input id="w11-sim" type="number" required step="any" value="2.3938"></label>
+          <label for="w11-sime"><span class="ctl-row">σ sim</span><input id="w11-sime" type="number" required min="0" step="any" value="0.0014"></label>
+          <label for="w11-ref"><span class="ctl-row">ref</span><input id="w11-ref" type="number" required step="any" value="2.3086"></label>
+          <label for="w11-refs"><span class="ctl-row">σ ref, stat</span><input id="w11-refs" type="number" required min="0" step="any" value="0"></label>
+          <label for="w11-refy"><span class="ctl-row">σ ref, sys</span><input id="w11-refy" type="number" required min="0" step="any" value="0.023"></label>
         </div>
+        <p id="w11-error" role="alert"></p>
       </div>
       <div class="controls" id="w11-rungs" style="border-top:0"></div>
-      <div class="panels one"><div><div class="verbose"><pre id="w11-out"></pre></div></div></div>
+      <div class="panels one"><div><div class="verbose"><pre id="w11-out" role="status" aria-atomic="true"></pre></div></div></div>
       <div class="toybox">
         <p><b><span lang="en">What this is and is not</span><span lang="zh-Hans">它是什么、不是什么</span></b></p>
         <p lang="en">The walker is not a simulation: it replays our recorded runs (course test physics list, Geant4 11.4.p01). The calculator is discrepancy_sigma() from validate_dedx.py in Lab 11.2 below. The 1% reference uncertainty is our assumption for the PDG table (mostly the mean excitation energy); PDG does not quote one. The ladder logic only counts rungs climbed in order. It cannot tell whether you deserved the tick.</p>
