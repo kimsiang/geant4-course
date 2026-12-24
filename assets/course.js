@@ -20,6 +20,8 @@
       localStorage.setItem('g4c.' + k, JSON.stringify(value));
       delete memory[k];
     } catch (err) { memory[k] = value; }
+    // One successful write doesn't mean a failed quiz or checklist was saved.
+    document.documentElement.classList.toggle('temporary-progress', Object.keys(memory).length > 0);
   };
 
   /* ---------------- course manifest ---------------- */
@@ -83,6 +85,20 @@
 
   // At larger text sizes the sticky navigation may wrap onto a second line.
   var topbar = document.querySelector('.tb-in');
+  if (topbar) {
+    var warning = document.createElement('div');
+    warning.className = 'storage-notice';
+    warning.setAttribute('role', 'status');
+    warning.innerHTML = G.bi({
+      en: 'New progress is lost on exit.',
+      zh: '离开本页后，新进度将丢失。'
+    });
+    if (document.querySelector('.player')) {
+      warning.innerHTML += '<a href="#main" class="checkpoint-link">' +
+        G.bi({ en: 'Link to this spot', zh: '当前位置链接' }) + '</a>';
+    }
+    topbar.appendChild(warning);
+  }
   if (topbar && 'ResizeObserver' in window) {
     new ResizeObserver(function () {
       document.documentElement.style.setProperty('--tb-h', topbar.offsetHeight + 'px');
@@ -285,6 +301,10 @@
       q.order = rest;
     });
     var scoreEl = document.createElement('div'); scoreEl.className = 'score';
+    function resumeQuestion(ops) {
+      ops.firstElementChild.focus();
+      ops.closest('.q').scrollIntoView({ block: 'nearest' });
+    }
     function render() {
       root.innerHTML = '';
       var box = document.createElement('div'); box.className = 'quiz';
@@ -325,6 +345,24 @@
       });
       fb.innerHTML = '<b class="' + (ok ? 'right' : 'wrong') + '">' + (ok ? G.bi({ en: 'Correct.', zh: '正确。' }) : G.bi({ en: 'Not quite. The answer is (' + 'abcdef'[q.order.indexOf(q.a)] + ').', zh: '不对。正确答案是 (' + 'abcdef'[q.order.indexOf(q.a)] + ')。' })) + '</b>' +
         '<p lang="en">' + q.why.en + '</p><p lang="zh-Hans">' + q.why.zh + '</p>';
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn q-retry';
+      retry.innerHTML = G.bi({ en: 'Retry question ' + (qi + 1), zh: '重新作答第 ' + (qi + 1) + ' 题' });
+      retry.addEventListener('click', function () {
+        delete saved[qi];
+        G.save('quiz.' + key, saved);
+        Array.prototype.forEach.call(ops.children, function (option) {
+          option.disabled = false;
+          option.classList.remove('right', 'wrong');
+          option.removeAttribute('aria-pressed');
+        });
+        fb.replaceChildren();
+        retry.remove();
+        tally();
+        resumeQuestion(ops);
+      });
+      fb.after(retry);
     }
     function tally() {
       var n = 0, right = 0;
@@ -333,12 +371,13 @@
       window.dispatchEvent(new CustomEvent('g4c:quiz', { detail: { key: key, right: right, n: n, total: qs.length } }));
       scoreEl.innerHTML = '<span>' + G.bi({ en: 'Answered <b>' + n + '/' + qs.length + '</b> · correct <b>' + right + '</b>', zh: '已答 <b>' + n + '/' + qs.length + '</b> · 答对 <b>' + right + '</b>' }) + '</span>';
       var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn'; rb.id = 'quiz-reset-' + key;
-      rb.innerHTML = G.bi({ en: 'Try again', zh: '重新作答' });
+      rb.innerHTML = G.bi({ en: 'Try again (all questions)', zh: '重新作答全部题目' });
+      rb.disabled = !n;
       rb.addEventListener('click', function () {
         saved = {};
         G.save('quiz.' + key, saved);
         render();
-        root.querySelector('.q-opts button').focus();
+        resumeQuestion(root.querySelector('.q-opts'));
       });
       scoreEl.appendChild(rb);
     }
@@ -732,8 +771,8 @@
         mark.innerHTML = '<span class="tick" aria-hidden="true">' + icon('check') + '</span>' + G.bi(label);
         var out = q('[data-progress-out]', section);
         if (out) out.innerHTML = G.bi({
-          en: '<b>' + status.n + ' of ' + status.total + '</b> steps done (saved in this browser only)',
-          zh: '已完成 <b>' + status.n + ' / ' + status.total + '</b> 步（仅保存在本浏览器）'
+          en: '<b>' + status.n + ' of ' + status.total + '</b> steps done',
+          zh: '已完成 <b>' + status.n + ' / ' + status.total + '</b> 步'
         });
       });
       var pct = Math.round(100 * n / total);
@@ -776,7 +815,7 @@
         if ((wk === 8 || wk === 9) && G.optionalWeek(9)) nextW = G.weeks[10];
         if (nextW) ctas += '<a class="btn-p" href="' + nextW.file + '">' + G.bi({ en: (wk || key === 'setup' ? 'Continue to Week ' : 'Start Week ') + nextW.n, zh: (wk || key === 'setup' ? '继续第 ' : '开始第 ') + nextW.n + ' 周' }) + icon('arrow-r') + '</a>';
         ctas += '<a class="btn-s" href="index.html">' + icon('home') + G.bi({ en: 'Course home', zh: '课程主页' }) + '</a>';
-        ctas += '<p>' + G.bi({ en: 'Saved in this browser only.', zh: '仅保存在本浏览器中。' }) + '</p>';
+        ctas += '<p class="save-confirm">' + G.bi({ en: 'Saved in this browser only.', zh: '仅保存在本浏览器中。' }) + '</p>';
         body.innerHTML = G.ring(pct, pct + '%', G.t('done', '完成')) + '<ul class="done-stats">' + stats + '</ul><div class="done-cta">' + ctas + '</div>';
       }
     }
@@ -796,6 +835,8 @@
       lastStep = step;
       Object.keys(links).forEach(function (k) { if (k === id) links[k].setAttribute('aria-current', 'true'); else links[k].removeAttribute('aria-current'); });
       G.save('last', { key: key, file: file, item: id, step: step, wk: wk });
+      var checkpoint = q('.checkpoint-link');
+      if (checkpoint) checkpoint.href = '#' + (step ? 'step-' + step : id);
       var a = links[id], nav = q('.nav');
       if (a && nav && !mq.matches) { var ar = a.getBoundingClientRect(), nr = nav.getBoundingClientRect(); if (ar.top < nr.top + 60 || ar.bottom > nr.bottom - 20) nav.scrollTop += ar.top - nr.top - nr.height / 3; }
     }
@@ -873,6 +914,11 @@
     /* phone / tablet drawer */
     var tog = q('.nav-toggle'), nav = q('.nav'), scrim = q('.nav-scrim');
     if (!nav || !tog) return;
+    var progressText = q('.nav-prog .pn', nav);
+    if (progressText) {
+      progressText.id = 'contents-progress';
+      tog.setAttribute('aria-describedby', progressText.id);
+    }
     var drawer = q('.nav-in', nav), releaseFocus;
     var close = d.createElement('button');
     close.type = 'button';

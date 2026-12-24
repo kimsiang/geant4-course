@@ -201,6 +201,11 @@ html[data-lang="both"] .player .stage b [lang="zh-Hans"]::before { content: " / 
   html[data-lang="both"] .player .dl .btn-s > [lang="zh-Hans"]::before { content: none; }
 }
 .player .q-opts button { min-width: 0; overflow-wrap: anywhere; }
+.player .q-fb:empty { display: none; }
+.player .q-retry { margin-top: 12px; color: var(--reader-blue); }
+.player .q-retry, .player .score button { min-height: 44px; line-height: 1.4; font-weight: 600; }
+.player .score button:disabled { color: var(--reader-muted); cursor: default; }
+html[data-lang="both"] .player :is(.q-retry, .score) [lang="zh-Hans"] { display: block; }
 
 /* Keep the whole title and controls usable with larger browser text. */
 .has-player .tb-in { min-height: 64px; height: auto; padding-block: 8px; flex-wrap: wrap; row-gap: 6px; }

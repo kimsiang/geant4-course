@@ -404,16 +404,31 @@
       if (!vis) return;
       var width = L.el.offsetWidth, height = L.el.offsetHeight;
       var left = Math.max(4, Math.min(w - width - 4, (v.x + 1) * w / 2 - width / 2));
+      // On a phone a two-line label can cover the detector it describes.
+      // Position it on the outer side of its anchor, away from the beam.
       var y = (1 - v.y) * h / 2 - height / 2;
+      if (w < 520) y += (v.y > 0 ? -1 : 1) * (height / 2 + 6);
       var top = Math.max(4, Math.min(h - height - 4, y));
-      var row = top;
-      for (var i = 1; i <= placed.length * 2; i++) {
-        if (!placed.some(function (r) {
-          return left < r.right + 2 && left + width + 2 > r.left && row < r.bottom + 2 && row + height + 2 > r.top;
-        })) break;
-        row = top + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (height + 3);
-        if (row < 4 || row + height > h - 4) row = top;
+      // The closest free row is either the anchor or an existing label's edge.
+      var neighbours = placed.filter(function (r) {
+        return left < r.right + 2 && left + width + 2 > r.left;
+      });
+      var row = top, distance = Infinity;
+      function consider(candidate) {
+        var shift = Math.abs(candidate - top);
+        if (w < 520 && (candidate - top) * v.y > 0) shift += height;
+        if (shift >= distance || candidate < 4 || candidate + height > h - 4) return;
+        if (neighbours.some(function (r) {
+          return candidate < r.bottom + 2 && candidate + height + 2 > r.top;
+        })) return;
+        row = candidate;
+        distance = shift;
       }
+      consider(top);
+      neighbours.forEach(function (r) {
+        consider(r.bottom + 3);
+        consider(r.top - height - 3);
+      });
       placed.push({ left: left, right: left + width, top: row, bottom: row + height });
       L.el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + row.toFixed(1) + 'px)';
     });

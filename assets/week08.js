@@ -73,7 +73,8 @@
       if (P.truthInDaq) { out.push(['warn', 'daq tree also has Edep0_MeV: no hardware analogue. The lab decoder cannot fill it,']); out.push(['warn', 'so any cut on it makes simulation and data disagree by construction.']); ok = false; }
       if (target.threads !== null) ok = false;
     }
-    var summary = nt + G.t(' threads, ', ' 个线程，') + files.length + G.t(' output files. ', ' 个输出文件。');
+    var summary = nt + G.t(nt === 1 ? ' thread, ' : ' threads, ', ' 个线程，') +
+      files.length + G.t(files.length === 1 ? ' output file. ' : ' output files. ', ' 个输出文件。');
     if (!target) summary += G.t('Reader cannot find muons.root.', '找不到 muons.root。');
     else if (!target.readable) summary += G.t('No readable trees. Close the file.', '没有可读的数据树，请先关闭文件。');
     else {
