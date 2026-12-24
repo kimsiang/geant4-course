@@ -124,7 +124,8 @@ html[data-lang="both"] #syl-sum > span { display: block; }
 .study-plan summary:hover { text-decoration: underline; }
 .study-plan summary [lang="zh-Hans"] { margin-inline-start: .4em; }
 .study-plan[open] { padding-bottom: 14px; }
-.is-home #h-evd { scroll-margin-top: 90px; }
+/* The root scroll padding already accounts for the sticky course header. */
+.is-home.has-player :is(#syllabus, #h-evd) { scroll-margin-top: 0; }
 .is-home .paths { grid-template-columns: repeat(2,minmax(0,1fr)); }
 html[data-lang="both"] .course-intro h1 [lang="zh-Hans"] { display: block; margin-top: .35em; font-size: .55em; }
 html[data-lang="both"] .course-intro h1 [lang="zh-Hans"] br { display: none; }
@@ -154,6 +155,10 @@ html[data-lang="both"] .entry-text small [lang="zh-Hans"]::before { content: ' /
   .entry .ic { display: block; }
   .entry-links { padding: 26px 0; }
   .is-home .h-sec { padding: 30px 0; }
+  .is-home #syllabus { padding-top: 14px; }
+  .outline-header { gap: 8px; }
+  .outline-header #syl-sum { font-size: .94rem; margin-top: 8px; }
+  .study-plan { margin-block: 12px; }
   .outline-header .incl-prog { margin-top: 4px; }
   html[data-lang="both"] .intro-figure { min-height: 220px; }
   html[data-lang="both"] .intro-figure a { max-width: 7.5rem; }
