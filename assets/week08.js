@@ -85,50 +85,66 @@
   }
 
   var st;
-  var COLS = ['#7393FF', '#4FC98A', '#E2B04A', '#FF6369', '#B58CFF', '#5ED0E0', '#F2D06B', '#DCE3E8'];
+  var COLS = [G.css('--display-pos'), G.css('--display-neu'), G.css('--thread-amber'), G.css('--display-neg'),
+    G.css('--thread-violet'), G.css('--thread-cyan'), G.css('--thread-peach'), G.css('--display-fg')];
   function drawStream() {
     var c = el('w8-display'), r = G.size(c), x = r[0], w = r[1], h = r[2];
     if (!w) return;
     x.fillStyle = G.css('--display-bg'); x.fillRect(0, 0, w, h);
-    var P = st.P, nt = P.threads;
-    x.font = G.plotFonts.readout; x.textAlign = 'left'; x.fillStyle = 'rgba(220,227,232,0.6)';
-    var stages = [G.t('events', '事件'), G.t('worker threads', '工作线程'), G.t('output files', '输出文件'), 'read_muons.py'];
-    var colx = [0.04, 0.30, 0.58, 0.84].map(function (f) { return f * w; });
-    stages.forEach(function (s, i) { x.fillText(s, colx[i], 16); });
-    /* events column: 120 dots */
+    // On narrow canvases the event sample and reader frame the worker → file
+    // mapping vertically, leaving the full row width for filenames and counts.
+    var compact = w < 660;
+    var workerX = compact ? 10 : w * 0.24;
+    var fileX = compact ? Math.max(106, Math.min(w * 0.46, w - 174)) : w * 0.5;
+    var readerX = compact ? 10 : w - 120;
+    var headerY = compact ? 78 : 18;
+    var top = headerY + 12, bottom = h - (compact ? 40 : 14);
+    var nt = st.P.threads;
+    var lane = (bottom - top) / nt;
+    var fileLane = (bottom - top) / st.files.length;
+    x.font = G.plotFonts.label;
+    x.textAlign = 'left';
+    x.fillStyle = G.css('--display-det-hi');
+    x.fillText(G.t('events', '事件'), 10, 18);
+    x.fillText(G.t('worker threads', '工作线程'), workerX, headerY, fileX - workerX - 6);
+    x.fillText(G.t('output files', '输出文件'), fileX, headerY);
+    x.fillText('read_muons.py', readerX, compact ? h - 12 : 18);
+
+    var columns = compact ? 30 : 10;
+    var pitch = compact ? (w - 20) / columns : 9;
+    var hit = G.css('--hit');
     for (var i = 0; i < 120; i++) {
-      var e = EV[i], ex = colx[0] + (i % 10) * 9, ey = 32 + Math.floor(i / 10) * 9;
-      x.fillStyle = e.trig ? '#F2D06B' : COLS[e.thread % COLS.length]; x.globalAlpha = e.trig ? 1 : 0.55;
+      var e = EV[i], ex = 10 + (i % columns) * pitch, ey = 28 + Math.floor(i / columns) * 9;
+      x.fillStyle = e.trig ? hit : COLS[e.thread];
+      x.globalAlpha = e.trig ? 1 : 0.55;
       x.fillRect(ex, ey, 6, 6);
     }
     x.globalAlpha = 1;
-    /* threads */
-    var lane = (h - 50) / nt;
+
+    var counts = new Array(nt).fill(0);
+    EV.forEach(function (event) { counts[event.thread]++; });
+    var from = workerX + 78, to = fileX - 8, mid = (from + to) / 2;
     for (var t = 0; t < nt; t++) {
-      var y = 30 + t * lane + lane / 2;
-      x.strokeStyle = COLS[t % COLS.length]; x.lineWidth = 2;
-      x.beginPath(); x.moveTo(colx[0] + 95, y); x.lineTo(colx[1] + 100, y); x.stroke();
-      x.fillStyle = COLS[t % COLS.length]; x.fillText('G4WT' + t + '  ' + EV.filter(function (e) { return e.thread === t; }).length, colx[1], y - 5);
+      var y = top + (t + 0.5) * lane;
+      var fileY = top + (st.files.length === 1 ? 0.5 : t + 0.5) * fileLane;
+      x.strokeStyle = COLS[t]; x.lineWidth = 1.5;
+      x.beginPath(); x.moveTo(compact ? workerX : 105, y); x.lineTo(from, y);
+      x.bezierCurveTo(mid, y, mid, fileY, to, fileY); x.stroke();
+      x.fillStyle = COLS[t];
+      x.fillText('G4WT' + t + '  ' + counts[t], workerX, y - 5, from - workerX);
     }
-    /* files */
-    var fl = (h - 50) / st.files.length;
+    var fileWidth = (compact ? w : readerX) - fileX - 8;
     st.files.forEach(function (f, k) {
-      var y = 30 + k * fl + fl / 2;
-      for (var t = 0; t < nt; t++) {
-        if (f.threads !== null && f.threads !== t) continue;
-        var y0 = 30 + t * lane + lane / 2;
-        x.strokeStyle = COLS[t % COLS.length]; x.globalAlpha = 0.6; x.lineWidth = 1;
-        x.beginPath(); x.moveTo(colx[1] + 100, y0); x.bezierCurveTo(colx[1] + 150, y0, colx[2] - 50, y, colx[2] - 6, y); x.stroke();
-      }
-      x.globalAlpha = 1;
-      x.fillStyle = f.readable ? '#DCE3E8' : '#FF6369';
-      x.fillText(f.name + (f.readable ? '' : '  ✗'), colx[2], y - 5);
-      x.fillStyle = 'rgba(220,227,232,0.55)';
-      x.fillText(f.readable ? 'daq ' + f.daq + ' · truth ' + f.truth : G.t('no keys', '无可读树'), colx[2], y + 9);
+      var y = top + (k + 0.5) * fileLane;
+      x.fillStyle = G.css(f.readable ? '--display-fg' : '--display-neg');
+      x.fillText(f.name, fileX, y - 5, fileWidth);
+      x.fillStyle = G.css('--display-det-hi');
+      x.fillText(f.readable ? 'daq ' + f.daq + ' · truth ' + f.truth : G.t('no keys', '无可读树'), fileX, y + 10, fileWidth);
     });
-    /* reader */
-    x.fillStyle = st.ok ? '#4FC98A' : '#FF6369';
-    x.fillText(st.ok ? G.t('chain OK', '链路正常') : G.t('chain broken', '链路断开'), colx[3], h / 2);
+    x.fillStyle = G.css(st.ok ? '--display-neu' : '--display-neg');
+    if (compact) x.textAlign = 'right';
+    x.fillText(st.ok ? G.t('chain OK', '链路正常') : G.t('chain broken', '链路断开'),
+      compact ? w - 10 : readerX, compact ? h - 12 : h / 2);
   }
   function drawOut() {
     report(st.summary);
