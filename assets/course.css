@@ -88,7 +88,6 @@ dfn { font-style: normal; font-weight: 500; }
 @media (max-width: 860px) { .hero { grid-template-columns: 1fr; gap: 24px; padding-block: 28px 36px; } }
 .hero > * { min-width: 0; }
 .prompt { font: 400 0.85rem/1.5 var(--mono); color: var(--muted); margin: 0 0 18px; }
-.prompt span { color: var(--neg); }
 h1, h2, h3 { font-family: var(--head); font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
 h1 { font-size: clamp(2.2rem, 5.2vw, 3.8rem); line-height: 1.02; }
 h2 { font-size: clamp(1.5rem, 3.2vw, 2.15rem); line-height: 1.12; }
@@ -1050,7 +1049,7 @@ html[data-lang="both"] .is-home .h-hero .lede[lang="zh-Hans"] { margin-top: 8px;
   padding: 0;
 }
 .plan-choice legend { padding: 0 0 8px; font-weight: 650; color: var(--fg); }
-.plan-choice label, .plan-starter {
+.plan-choice label, .plan-toggle {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1072,14 +1071,14 @@ html[data-lang="both"] .is-home .h-hero .lede[lang="zh-Hans"] { margin-top: 8px;
   border-color: var(--accent);
   color: var(--accent);
 }
-.plan-choice input, .plan-starter input {
+.plan-choice input, .plan-toggle input {
   accent-color: var(--accent);
   margin: 0 4px 0 0;
   width: 19px;
   height: 19px;
 }
 .plan-description { margin: 0; font-size: .98rem; line-height: 1.5; }
-.plan-starter { margin-top: 6px; }
+.plan-toggle { margin-top: 6px; }
 html[data-lang="both"] :is(.plan-description, .plan-choice legend) [lang="zh-Hans"] { display: block; }
 .mark:disabled { opacity: 1; cursor: default; }
 .mark:disabled:not([aria-pressed="true"]) { border: none; padding-left: 0; }

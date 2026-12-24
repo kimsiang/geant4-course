@@ -30,7 +30,7 @@
       <p class="lede" lang="en">Week 1 needs only Python. From Week 2 on you need Geant4 11.4 with its physics datasets, a C++17 compiler, CMake and a few Python packages. This page gives three routes: conda-forge (no administrator rights), a container, and Windows through WSL2. Pick one, follow it, then run the check at the end.</p>
       <p class="lede" lang="zh-Hans">第 1 周只需要 Python。从第 2 周起，你需要带物理数据集的 Geant4 11.4、C++17 编译器、CMake 和几个 Python 包。本页给出三条路线：conda-forge（不需要管理员权限）、容器，以及通过 WSL2 的 Windows。选一条照着做，最后运行页面末尾的检查。</p>
       <ul class="meta">
-        <li><b>≈ 2 h</b><span lang="en">first-time setup</span><span lang="zh-Hans">首次配置</span></li>
+        <li><b>≈ 1.5 h</b><span lang="en">first-time setup</span><span lang="zh-Hans">首次配置</span></li>
         <li><b>≈ 3 GB</b><span lang="en">Geant4 + datasets</span><span lang="zh-Hans">Geant4 与数据集</span></li>
         <li><b>3</b><span lang="en">routes: conda · container · WSL2</span><span lang="zh-Hans">条路线：conda · 容器 · WSL2</span></li>
       </ul>
@@ -65,8 +65,8 @@
           <tr><td><span lang="en">Windows PC without admin rights</span><span lang="zh-Hans">没有管理员权限的 Windows 电脑</span></td><td><span lang="en">ask IT to enable WSL2, or use route A on a university Linux server over SSH</span><span lang="zh-Hans">请 IT 启用 WSL2，或通过 SSH 在学校的 Linux 服务器上走路线 A</span></td><td>—</td></tr>
         </tbody>
       </table></div>
-      <p lang="en">Geant4 itself does not run natively on Windows for this course: every lab uses a Linux-style terminal. Plan about two hours for the first install, mostly downloading. The recipes below follow the standard conda-forge packaging and the official Geant4 install guide. The course team has not tested every route on every operating system, so if a step fails, note the exact message and bring it to the course help channel.</p>
-      <p lang="zh-Hans">本课程不在原生 Windows 上运行 Geant4：所有实验都使用 Linux 风格的终端。首次安装预留约两小时，主要花在下载上。下面的步骤遵循 conda-forge 的标准打包和 Geant4 官方安装指南。课程团队并没有在每种操作系统上测试每条路线，所以如果某一步失败，请记下完整的报错信息，带到课程答疑渠道。</p>
+      <p lang="en">Geant4 itself does not run natively on Windows for this course: every lab uses a Linux-style terminal. Allow 90 minutes for installation and verification. Large downloads may extend the first session to two hours. The recipes below follow the standard conda-forge packaging and the official Geant4 install guide. The course team has not tested every route on every operating system, so if a step fails, note the exact message and bring it to the course help channel.</p>
+      <p lang="zh-Hans">本课程不在原生 Windows 上运行 Geant4：所有实验都使用 Linux 风格的终端。安装和验证预计需要 90 分钟。首次下载的数据较大，请预留两小时。下面的步骤遵循 conda-forge 的标准打包和 Geant4 官方安装指南。课程团队并没有在每种操作系统上测试每条路线，所以如果某一步失败，请记下完整的报错信息，带到课程答疑渠道。</p>
     </div>
   </section>
 
@@ -128,7 +128,7 @@ docker build -t g4c:11.4 .
 docker run --rm -it -v "$PWD":/work g4c:11.4</pre></div>
       <p lang="en">Inside the container Geant4 and the Python environment are already active; your files in <code>/work</code> are the repository on your own disk, so edits survive when the container stops. With VS Code, open the repository and choose <b>Reopen in Container</b>: the <code>.devcontainer</code> folder uses the same Dockerfile. The container has no graphical viewer; use the VRML or PNG outputs that the labs write.</p>
       <p lang="zh-Hans">容器内 Geant4 和 Python 环境已经激活；<code>/work</code> 中的文件就是你硬盘上的仓库，容器停止后修改依然保留。使用 VS Code 时，打开仓库并选择 <b>Reopen in Container</b>：<code>.devcontainer</code> 目录使用同一个 Dockerfile。容器内没有图形界面可视化，请使用实验输出的 VRML 或 PNG 文件。</p>
-      <label class="done" for="w00-b1"><input type="checkbox" id="w00-b1" data-progress="setup"><span lang="en">I opened the course container</span><span lang="zh-Hans">我已进入课程容器</span></label>
+      <label class="plan-toggle" for="w00-b1"><input type="checkbox" id="w00-b1" data-progress="setup"><span lang="en">I opened the course container</span><span lang="zh-Hans">我已进入课程容器</span></label>
     </div>
   </section>
 

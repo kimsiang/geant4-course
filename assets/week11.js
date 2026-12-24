@@ -172,9 +172,13 @@
     el('w11-error').textContent = '';
     var top = -1; for (var i = 0; i < RUNGS.length; i++) { if (el('w11-r' + i).checked) top = i; else break; }
     var gap = []; for (var j = top + 1; j < RUNGS.length; j++) if (el('w11-r' + j).checked) gap.push(j + 1);
+    // Keep a rounded display from obscuring which side of the 3σ rule applies.
+    var shown = ns.toFixed(Math.abs(ns - 3) < 0.05 ? 2 : 1);
+    var relation = ' = ';
+    if (Number(shown) === 3 && ns !== 3) relation = ns < 3 ? ' &lt; ' : ' &gt; ';
     el('w11-out').innerHTML =
-      'discrepancy_sigma = |' + v[0] + ' − ' + v[2] + '| / √(' + v[1] + '² + ' + v[3] + '² + ' + v[4] + '²) = <b>' + ns.toFixed(1) + 'σ</b>\n' +
-      (ns > 3 ? '<span class="bad">' + G.t('Disagreement. Before blaming the physics: are the two observables the same quantity?', '不一致。在怪物理之前先问：两个可观测量是同一个量吗？') + '</span>\n' : '<span class="ok">' + G.t('Consistent within the stated uncertainties, which is evidence, not proof.', '在给定不确定度内相容，这是证据，不是证明。') + '</span>\n') +
+      'discrepancy_sigma = |' + v[0] + ' − ' + v[2] + '| / √(' + v[1] + '² + ' + v[3] + '² + ' + v[4] + '²)' + relation + '<b>' + shown + 'σ</b>\n' +
+      (ns >= 3 ? '<span class="bad">' + G.t('At least 3σ. Check that the observables measure the same quantity.', '偏差达到或超过 3σ。请检查两者是否测量同一个物理量。') + '</span>\n' : '<span class="ok">' + G.t('Below the 3σ threshold. Check the uncertainties before drawing a conclusion.', '偏差小于 3σ。请先检查不确定度，再下结论。') + '</span>\n') +
       G.t('Highest rung reached: ', '达到的最高阶：') + (top < 0 ? G.t('none', '无') : (top + 1) + ' · ' + G.t(RUNGS[top].en, RUNGS[top].zh)) +
       (gap.length ? '\n<span class="p">' + G.t('Ticked rungs ', '勾选了第 ') + gap.join(', ') + G.t(' do not count: a ladder is climbed in order.', ' 阶但不算数：阶梯必须按顺序爬。') + '</span>' : '');
   }

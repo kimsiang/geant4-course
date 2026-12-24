@@ -62,6 +62,7 @@
   }
   G.setLang = function (l) {
     if (LANGS.indexOf(l) < 0) l = 'en';
+    if (G.lang !== l) window.dispatchEvent(new CustomEvent('g4c:beforelang'));
     document.documentElement.setAttribute('data-lang', l);
     document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-Hans' : 'en');
     document.querySelectorAll('[data-setlang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-setlang') === l)); });
@@ -811,6 +812,33 @@
       pending = true;
       requestAnimationFrame(rememberPosition);
     }
+    // A bilingual page can be thousands of pixels longer. Keep the same
+    // checkpoint in view while translations reflow and the new fonts load.
+    var languageAnchor = null;
+    window.addEventListener('g4c:beforelang', function () {
+      rememberPosition();
+      var anchor = d.getElementById(lastStep ? 'step-' + lastStep : current);
+      if (!anchor) return;
+      var top = anchor.getBoundingClientRect().top;
+      if (top > innerHeight || d.getElementById(current).getBoundingClientRect().bottom <= 0) return;
+      languageAnchor = { element: anchor, top: top };
+    });
+    window.addEventListener('g4c:lang', function () {
+      var anchor = languageAnchor;
+      if (!anchor) return;
+      function align() {
+        if (languageAnchor !== anchor) return;
+        var delta = anchor.element.getBoundingClientRect().top - anchor.top;
+        if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' });
+        rememberPosition();
+      }
+      align();
+      d.fonts.ready.then(function () {
+        if (languageAnchor !== anchor) return;
+        align();
+        languageAnchor = null;
+      });
+    });
     window.addEventListener('scroll', schedulePosition, { passive: true });
     window.addEventListener('resize', schedulePosition);
     window.addEventListener('pagehide', rememberPosition);
