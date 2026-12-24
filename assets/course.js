@@ -60,12 +60,19 @@
     var n = (navigator.language || 'en').toLowerCase();
     return n.indexOf('zh') === 0 ? 'zh' : 'en';
   }
+  // Capture authored English names once so switching back also works after a reload in Chinese.
+  var localNames = Array.from(document.querySelectorAll('[data-label-zh]'), function (element) {
+    return { element: element, en: element.getAttribute('aria-label'), zh: element.dataset.labelZh };
+  });
   G.setLang = function (l) {
     if (LANGS.indexOf(l) < 0) l = 'en';
     if (G.lang !== l) window.dispatchEvent(new CustomEvent('g4c:beforelang'));
     document.documentElement.setAttribute('data-lang', l);
     document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-Hans' : 'en');
     document.querySelectorAll('[data-setlang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-setlang') === l)); });
+    localNames.forEach(function (name) {
+      name.element.setAttribute('aria-label', l === 'zh' ? name.zh : name.en);
+    });
     G.save('lang', l);
     G.lang = l;
     window.dispatchEvent(new CustomEvent('g4c:lang', { detail: l }));
@@ -343,9 +350,10 @@
     document.querySelectorAll('.copy').forEach(function (button) {
       var box = button.closest('.file, .code, details');
       var title = box && box.querySelector('summary b, .code-head b');
-      var name = title ? title.textContent.trim() : G.t('code', '代码');
-      if (name === 'terminal') name = G.t('terminal commands', '终端命令');
       var step = button.closest('li'), lang = G.t('en', 'zh-Hans');
+      var label = title && (title.querySelector('[lang="' + lang + '"]') || title);
+      var name = label ? label.textContent.trim() : G.t('code', '代码');
+      if (name === 'terminal' || name === 'Terminal' || name === '终端') name = G.t('terminal commands', '终端命令');
       var heading = step && step.querySelector('.step-head h3 [lang="' + lang + '"]');
       button.textContent = G.t('Copy', '复制');
       button.setAttribute('aria-label', G.t('Copy ', '复制') + name + (heading ? ' · ' + heading.textContent : ''));
@@ -354,6 +362,7 @@
   nameCopyButtons();
   window.addEventListener('g4c:lang', nameCopyButtons);
 
+  var copyAttempt = 0;
   var copyStatus = document.createElement('span');
   copyStatus.className = 'sr';
   copyStatus.setAttribute('role', 'status');
@@ -364,6 +373,7 @@
     e.preventDefault();
     var pre = document.getElementById(button.dataset.copy);
     if (!pre) return;
+    var attempt = ++copyAttempt;
     var text = pre.textContent;
     var oldHint = document.querySelector('.copy-hint');
     if (oldHint) oldHint.remove();
@@ -371,11 +381,13 @@
     clearTimeout(button.copyTimer);
     button.textContent = G.t('Copy', '复制');
     function copied() {
+      if (attempt !== copyAttempt) return;
       button.textContent = G.t('Copied', '已复制');
       copyStatus.textContent = button.textContent;
       button.copyTimer = setTimeout(function () { button.textContent = G.t('Copy', '复制'); }, 1800);
     }
     function selectCode() {
+      if (attempt !== copyAttempt) return;
       var details = pre.closest('details');
       if (details) details.open = true;
       var selection = window.getSelection();
@@ -387,19 +399,27 @@
       }
       var hint = document.createElement('p');
       hint.className = 'copy-hint';
-      var shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘C' : 'Ctrl+C';
-      if (!text.trim()) {
-        hint.textContent = G.t('This code block is empty.', '此代码块为空。');
-      } else if (selection && selection.toString() === text) {
-        hint.textContent = G.t('Code selected. Press ' + shortcut + ' or choose Copy.', '已选中代码。请按 ' + shortcut + ' 或选择“复制”。');
+      if (text.trim()) {
+        var shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘C' : 'Ctrl+C';
+        var onTouch = window.matchMedia('(pointer: coarse)').matches;
+        var selected = selection && selection.toString() === text;
+        var instruction = selected && !onTouch
+          ? { en: 'Press ' + shortcut + ' to copy the selection.', zh: '按 ' + shortcut + ' 复制选中的代码。' }
+          : { en: 'Select the code and choose Copy.', zh: '选中代码后选择“复制”。' };
+        hint.innerHTML = G.bi(instruction);
+        var save = document.createElement('a');
+        save.download = pre.dataset.src ? pre.dataset.src.split('/').pop() : pre.id + '.txt';
+        save.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+        save.innerHTML = G.bi({ en: 'Save file', zh: '保存文件' });
+        hint.appendChild(save);
       } else {
-        hint.textContent = G.t('Select the code below and choose Copy.', '请选中下方代码并选择“复制”。');
+        hint.innerHTML = G.bi({ en: 'This code block is empty.', zh: '此代码块为空。' });
       }
       pre.before(hint);
-      copyStatus.textContent = hint.textContent;
+      copyStatus.textContent = hint.innerText;
     }
-    if (!text.trim() || !navigator.clipboard) return selectCode();
     try {
+      if (!text.trim() || !navigator.clipboard) return selectCode();
       navigator.clipboard.writeText(text).then(copied, selectCode);
     } catch (error) {
       selectCode();
@@ -1038,9 +1058,69 @@
     G.recording(download.closest('figure').querySelector('img'), download, 'btn gif-play');
   });
 
-  /* scrollable code and figures must be reachable by keyboard */
+  // Keep source text intact for copying, browser search and printing.
+  function codeControls(pre, index) {
+    var header = q('.code-head', pre.parentElement);
+    var title = q('.code-head b, summary b', pre.parentElement);
+    if (!title) return;
+    if (title.textContent === 'terminal') title.innerHTML = G.bi({ en: 'Terminal', zh: '终端' });
+    if (!title.id) title.id = 'listing-title-' + index;
+    if (!pre.id) pre.id = 'listing-' + index;
+    pre.setAttribute('role', 'group');
+    pre.setAttribute('aria-labelledby', title.id);
+    var tools = d.createElement('div');
+    tools.className = 'code-tools';
+    tools.hidden = true;
+    tools.setAttribute('role', 'group');
+    tools.setAttribute('aria-labelledby', title.id);
+    function control(className) {
+      var button = d.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-controls', pre.id);
+      button.addEventListener('click', function () {
+        pre.classList.toggle(className);
+        refresh();
+      });
+      tools.appendChild(button);
+      return button;
+    }
+    var expand = control('full-code');
+    var wrap = control('wrap-code');
+    var copy = header && q('.copy', header);
+    if (copy) tools.appendChild(copy);
+    if (header) header.appendChild(tools);
+    else pre.before(tools);
+    function refresh() {
+      if (!pre.clientWidth) return;
+      var wide = pre.scrollWidth > pre.clientWidth + 1;
+      var tall = pre.scrollHeight > pre.clientHeight + 1;
+      var full = pre.classList.contains('full-code');
+      var wrapped = pre.classList.contains('wrap-code');
+      expand.hidden = !tall && !full;
+      expand.setAttribute('aria-expanded', String(full));
+      expand.textContent = full ? G.t('Shrink', '收起') : G.t('Expand', '展开');
+      wrap.hidden = !wide && !wrapped;
+      wrap.textContent = wrapped ? G.t('Unwrap', '取消换行') : G.t('Wrap', '换行');
+      tools.hidden = !copy && expand.hidden && wrap.hidden;
+      if (wide || tall) pre.tabIndex = 0;
+      else pre.removeAttribute('tabindex');
+    }
+    window.addEventListener('g4c:lang', refresh);
+    if (window.ResizeObserver) {
+      new ResizeObserver(refresh).observe(pre);
+    } else {
+      window.addEventListener('resize', refresh);
+      window.addEventListener('load', refresh);
+      var details = pre.closest('details');
+      if (details) details.addEventListener('toggle', refresh);
+      refresh();
+    }
+  }
+  qa('.code > pre, .files details > pre').forEach(codeControls);
+
+  /* Scrollable code and figures must be reachable by keyboard. */
   function focusScrollers() {
-    qa('pre, .flow, .scroll, .g4ex, .fig-scroll, .verbose').forEach(function (e) {
+    qa('pre:not([role="group"]), .flow, .scroll, .g4ex, .fig-scroll, .verbose').forEach(function (e) {
       if (e.scrollWidth > e.clientWidth + 1) { if (!e.hasAttribute('tabindex')) e.setAttribute('tabindex', '0'); }
       else if (e.getAttribute('tabindex') === '0' && !e.matches('a, button')) e.removeAttribute('tabindex');
     });

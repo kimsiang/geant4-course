@@ -21,7 +21,10 @@ html.has-player body { background: var(--reader-page); }
 .has-player .tb-week, .has-player .tb-prog { color: #ccd8e8; }
 .has-player .tb-week { border-color: #47617b; }
 .has-player .topbar .lang { background: #152a43; border: 1px solid #526a82; }
-.has-player .topbar .lang button { color: #e7f1ff; padding: 9px 11px; }
+.has-player .topbar .lang button { color: #e7f1ff; padding: 9px 11px; min-height: 40px; }
+@media (pointer: coarse) {
+  .has-player .topbar .lang button, .has-player .nav-toggle { min-height: 44px; min-width: 44px; }
+}
 .has-player .topbar .lang button[aria-pressed=true] { background: #d3eaff; color: #0b2443; }
 .has-player .topbar :focus-visible { outline: 3px solid #70dcff; outline-offset: 2px; }
 .has-player .topbar .lang:focus-within { overflow: visible; }
@@ -235,3 +238,62 @@ html[data-lang="both"] .player .stage b [lang="zh-Hans"]::before { content: " / 
   text-underline-offset: 3px;
 }
 html[data-lang="both"] :is(.project-plan a, .setup-help a) [lang="zh-Hans"] { display: block; }
+
+/* Code stays selectable in both the compact reader and the full listing. */
+.player :is(.code, .files) pre {
+  font-size: .875rem;
+  line-height: 1.55;
+  padding: 12px;
+  overflow: auto;
+  scroll-padding: 12px;
+}
+.player :is(.code, .files) pre.wrap-code { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media screen {
+  .player :is(.code, .files) pre:not(.full-code) { max-height: min(30rem, 56vh); }
+}
+.player .code-head, .player .files summary {
+  padding: 6px 10px;
+  gap: 6px 10px;
+  font-size: .85rem;
+  min-height: 50px;
+}
+.player .file > details > summary { padding-right: 5.25rem; }
+.player .files summary b::before { color: var(--reader-blue); }
+.player .files summary:hover b { color: var(--reader-blue); }
+.player .code-tools:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.player details > .code-tools { padding: 0 10px 6px; }
+.player .code-tools button, .player .file .copy {
+  padding: 6px;
+  min-height: 36px;
+  max-width: 100%;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--reader-blue);
+  font: 600 .84rem/1.3 var(--sans);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.player :is(.file, .code-tools) .copy { background: var(--reader-paper); border-color: var(--line-strong); min-width: 4.25rem; }
+.player .code-tools button:hover, .player .file .copy:hover {
+  color: var(--reader-blue);
+  border-color: var(--reader-blue);
+  background: var(--accent-soft);
+}
+.player .file > .copy { right: 8px; top: 7px; }
+.player .copy-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.player .copy-hint a { color: var(--reader-blue); padding: 8px 0; text-underline-offset: 3px; }
+html[data-lang="both"] .player :is(.code-head b, .copy-hint a) [lang="zh-Hans"]::before { content: " / "; }
+@media (pointer: coarse) {
+  .player .code-tools button, .player .file .copy, .player .copy-hint a { min-height: 44px; }
+  .player .files summary { min-height: 58px; }
+}
+@media print {
+  .player .code-tools, .player .file > .copy, .player .copy-hint { display: none !important; }
+  .player :is(.code, .files) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+}

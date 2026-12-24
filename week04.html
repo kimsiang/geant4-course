@@ -35,7 +35,7 @@
         <li><b>≈ 2.5 h</b><span lang="en">study session</span><span lang="zh-Hans">学习时长</span></li>
       </ul>
       </div>
-    <div class="statbox" role="table" aria-label="Week summary">
+    <div class="statbox" role="table" aria-label="Week summary" data-label-zh="本周概要">
       <div role="row"><span role="cell">week04</span></div>
       <div role="row"><span role="cell"><span lang="en">Slab</span><span lang="zh-Hans">薄板</span></span><span role="cell">50×50×10 cm³ PVT</span></div>
       <div role="row"><span role="cell"><span lang="en">Scan</span><span lang="zh-Hans">扫描</span></span><span role="cell">0.1, 0.2, 0.5, 1, 10 GeV</span></div>
@@ -102,7 +102,7 @@
         <p class="box-label">Definition 4.1 · <span lang="en">The Bethe–Bloch stopping-power model (leading form)</span><span lang="zh-Hans">Bethe–Bloch 阻止本领模型（主项形式）</span></p>
         <p lang="en">For a heavy charged particle of charge number <i>z</i> and speed β = <i>v</i>/<i>c</i> in a medium with atomic number <i>Z</i> and mass <i>A</i>, the mean energy loss per unit path length is approximately</p>
         <p lang="zh-Hans">电荷数为 <i>z</i>、速度 β = <i>v</i>/<i>c</i> 的重带电粒子，在原子序数 <i>Z</i>、原子量 <i>A</i> 的介质中，单位路径的平均能量损失近似为</p>
-        <div class="eq" role="math" aria-label="mean minus dE dx equals K z squared Z over A one over beta squared times one half log of 2 m e c squared beta squared gamma squared T max over I squared minus beta squared minus delta over two">
+        <div class="eq" role="math" aria-label="mean minus dE dx equals K z squared Z over A one over beta squared times one half log of 2 m e c squared beta squared gamma squared T max over I squared minus beta squared minus delta over two" data-label-zh="平均阻止本领等于 K 乘以电荷数 z 的平方，乘以原子序数 Z 除以 A，再除以 β 的平方，乘以方括号。括号内第一项为自然对数的一半，真数为二乘以电子质量、光速平方、β 平方、γ 平方及最大能量转移的乘积除以 I 平方。再减去 β 平方和密度效应修正项 δ 的一半。">
           <span>−⟨<i>dE</i>/<i>dx</i>⟩ = <i>K z</i>² <span class="frac"><span><i>Z</i></span><span><i>A</i></span></span> <span class="frac"><span>1</span><span><i>β</i>²</span></span> [ ½ ln <span class="frac"><span>2<i>m</i><sub>e</sub><i>c</i>²<i>β</i>²<i>γ</i>²<i>T</i><sub>max</sub></span><span><i>I</i>²</span></span> − <i>β</i>² − <span class="frac"><span><i>δ</i>(<i>βγ</i>)</span><span>2</span></span> ]</span>
           <span class="eqno">(4.1)</span>
         </div>
@@ -160,7 +160,10 @@ Three details in this week's code, all flagged in the files:
 <span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
       <p lang="en">Three classes turn "steps happened" into "one dE/dx per event, saved to a histogram". <code>SteppingAction</code> adds each step's deposit to a running total kept by <code>EventAction</code>; <code>EventAction</code> hands the total to the histogram at the end of the event; <code>RunAction</code> owns the histograms through <code>G4AnalysisManager</code> for the lifetime of the run.</p>
       <p lang="zh-Hans">三个类把“发生了若干步”变成“每个事例一个 dE/dx，存入直方图”：<code>SteppingAction</code> 把每一步的沉积加到 <code>EventAction</code> 维护的累计值上；<code>EventAction</code> 在事例结束时把累计值交给直方图；<code>RunAction</code> 通过 <code>G4AnalysisManager</code> 在整个运行期间持有这些直方图。</p>
-      <div class="flow" role="img" aria-label="SteppingAction to EventAction to RunAction"><b>SteppingAction</b> <span class="a">→</span> AddEdep(), AddPrimaryLoss() <span class="a">→</span> <b>EventAction</b> <span class="a">→</span> FillH1() <span class="a">→</span> <b>RunAction</b> <span class="a">→</span> Write(), CloseFile()<br><span class="a">every step&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;every event&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;once per run</span></div>
+      <div class="flow" role="group" aria-label="SteppingAction to EventAction to RunAction" data-label-zh="从步到事例，再到运行的数据处理">
+        <span lang="en"><b>SteppingAction</b> (every step) → AddEdep(), AddPrimaryLoss() → <b>EventAction</b> (every event) → FillH1() → <b>RunAction</b> (once per run) → Write(), CloseFile()</span>
+        <span lang="zh-Hans"><b>SteppingAction</b>（每步）→ AddEdep()、AddPrimaryLoss() → <b>EventAction</b>（每个事例）→ FillH1() → <b>RunAction</b>（每次运行）→ Write()、CloseFile()</span>
+      </div>
       <div class="code">
         <div class="code-head"><span class="l"><b>Code microscope · SteppingAction.cc</b><span class="tag geant4">GEANT4</span></span></div>
 <pre><span class="k">if</span> (!preVolume || preVolume-&gt;GetName() != "Scintillator") <span class="k">return</span>;   <span class="c">// score one volume</span>
@@ -193,8 +196,8 @@ fEventAction-&gt;AddEdep(step-&gt;<mark>GetTotalEnergyDeposit()</mark>);        
         <div>
           <p class="panel-title"><span lang="en">Bethe curve</span><span lang="zh-Hans">Bethe 曲线</span></p>
           <canvas id="w4-curve" style="aspect-ratio:16/11" aria-label="Bethe stopping power versus beta gamma, log-log"></canvas>
-          <div class="statbox" role="table" aria-label="Bethe numbers" style="margin-top:12px">
-            <div role="row"><span role="cell">Bethe</span></div>
+          <div class="statbox" role="table" aria-label="Bethe numbers" data-label-zh="贝特公式计算结果" style="margin-top:12px">
+            <div role="row"><span role="cell"><span lang="en">Bethe</span> <span lang="zh-Hans">贝特公式</span></span></div>
             <div role="row"><span role="cell">βγ</span><span role="cell" id="w4-bg">—</span></div>
             <div role="row"><span role="cell"><span lang="en">at this energy</span><span lang="zh-Hans">此能量</span></span><span role="cell" id="w4-now">—</span></div>
             <div role="row"><span role="cell"><span lang="en">minimum (this code)</span><span lang="zh-Hans">最小值（本代码）</span></span><span role="cell" id="w4-min">—</span></div>
@@ -204,8 +207,8 @@ fEventAction-&gt;AddEdep(step-&gt;<mark>GetTotalEnergyDeposit()</mark>);        
         <div>
           <p class="panel-title"><span lang="en">energy deposit in the slab, 3,000 toy events</span><span lang="zh-Hans">板中沉积能量，3,000 个玩具事例</span></p>
           <canvas id="w4-hist" style="aspect-ratio:16/11" aria-label="Histogram of energy deposited in the slab"></canvas>
-          <div class="statbox" role="table" aria-label="Deposit statistics" style="margin-top:12px">
-            <div role="row"><span role="cell">straggling</span></div>
+          <div class="statbox" role="table" aria-label="Deposit statistics" data-label-zh="能量沉积统计" style="margin-top:12px">
+            <div role="row"><span role="cell"><span lang="en">straggling</span> <span lang="zh-Hans">能损涨落</span></span></div>
             <div role="row"><span role="cell"><span lang="en">Bethe × thickness</span><span lang="zh-Hans">Bethe × 厚度</span></span><span role="cell" id="w4-mbethe">—</span></div>
             <div role="row"><span role="cell"><span lang="en">mean loss (toy)</span><span lang="zh-Hans">平均损失（玩具）</span></span><span role="cell" id="w4-mloss">—</span></div>
             <div role="row"><span role="cell"><span lang="en">mean deposit (toy)</span><span lang="zh-Hans">平均沉积（玩具）</span></span><span role="cell" id="w4-mdep">—</span></div>
@@ -823,7 +826,7 @@ A single pleasing event used as evidence for a distribution.
 
   <!--shell:done--><section class="wk-done" id="s-complete" data-key="w04" data-week="4" aria-labelledby="h-complete"><h2 id="h-complete" class="bi"><span lang="en">Your progress on this page</span><span lang="zh-Hans">本页学习进度</span></h2><div class="wk-done-body"></div></section><!--/shell:done-->
 
-  <nav class="pager" id="pager" aria-label="Week navigation"></nav>
+  <nav class="pager" id="pager" aria-label="Week navigation" data-label-zh="课程周次导航"></nav>
 
   <footer>
     <span>From Track to Truth · Muon Physics Group, TDLI · Shanghai</span>

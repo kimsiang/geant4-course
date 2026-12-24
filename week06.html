@@ -35,11 +35,11 @@
         <li><b>≈ 2 h</b><span lang="en">study session</span><span lang="zh-Hans">学习时长</span></li>
       </ul>
       </div>
-    <div class="statbox" role="table" aria-label="Week summary">
+    <div class="statbox" role="table" aria-label="Week summary" data-label-zh="本周概要">
       <div role="row"><span role="cell">week06</span></div>
-      <div role="row"><span role="cell"><span lang="en">Target</span><span lang="zh-Hans">靶</span></span><span role="cell">10 cm G4_Pb in vacuum</span></div>
+      <div role="row"><span role="cell"><span lang="en">Target</span><span lang="zh-Hans">靶</span></span><span role="cell"><span lang="en">10 cm G4_Pb in vacuum</span> <span lang="zh-Hans">真空中的 10 cm 厚 G4_Pb</span></span></div>
       <div role="row"><span role="cell"><span lang="en">Primaries</span><span lang="zh-Hans">初级粒子</span></span><span role="cell">1 GeV μ⁻, 1 GeV π⁻</span></div>
-      <div role="row"><span role="cell"><span lang="en">Lists</span><span lang="zh-Hans">物理列表</span></span><span role="cell">FTFP_BERT vs EM-only</span></div>
+      <div role="row"><span role="cell"><span lang="en">Lists</span><span lang="zh-Hans">物理列表</span></span><span role="cell"><span lang="en">FTFP_BERT vs EM-only</span> <span lang="zh-Hans">FTFP_BERT 与纯电磁模型</span></span></div>
       <div role="row"><span role="cell"><span lang="en">Observable</span><span lang="zh-Hans">可观测量</span></span><span role="cell"><span lang="en">secondary census, Edep, CPU</span><span lang="zh-Hans">次级粒子统计、Edep、CPU</span></span></div>
     </div>
   </section>
@@ -98,7 +98,10 @@
         <p lang="en">A physics list (<code>G4VModularPhysicsList</code>) is a bundle of processes and models declaring, for one simulation, which particles undergo which interactions, described by which model. Geant4 ships validated reference lists such as <code>FTFP_BERT</code> and <code>QGSP_BERT</code>, each tuned for a regime or application; you can also assemble your own.</p>
         <p lang="zh-Hans">物理列表（<code>G4VModularPhysicsList</code>）是一组过程与模型的集合，为一次模拟声明哪些粒子经历哪些相互作用、由哪个模型描述。Geant4 提供经过验证的参考列表，如 <code>FTFP_BERT</code> 和 <code>QGSP_BERT</code>，各自针对不同能区或应用调校；你也可以自行组装。</p>
       </div>
-      <div class="flow" role="img" aria-label="A physics list contains electromagnetic, decay and hadronic physics; production cuts and user limits are separate controls"><b>physics list</b> <span class="a">=</span> electromagnetic <span class="a">+</span> decay <span class="a">+</span> hadronic <span class="a">+</span> extra (γ/μ-nuclear)<br><span class="a">separate controls:</span> production cuts <span class="a">(which secondaries become tracks)</span> · user limits <span class="a">(step, track length, time)</span></div>
+      <div class="flow" role="group" aria-label="A physics list contains electromagnetic, decay and hadronic physics; production cuts and user limits are separate controls" data-label-zh="物理列表、产生阈与用户限制">
+        <span lang="en"><b>physics list</b> = electromagnetic + decay + hadronic + extra (γ/μ-nuclear)<br><b>separate controls</b> · production cuts (which secondaries become tracks) · user limits (step, track length, time)</span>
+        <span lang="zh-Hans"><b>物理列表</b> = 电磁过程 + 衰变 + 强子过程 + 附加过程（光子或缪子与原子核的相互作用）<br><b>独立控制项</b> · 产生阈（哪些次级粒子有独立径迹）· 用户限制（步长、径迹长度、时间）</span>
+      </div>
       <div class="box">
         <p class="box-label">Example 6.1 · <span lang="en">Lab 6: swap the physics list, see what changes</span><span lang="zh-Hans">实验 6：更换物理列表，看看什么改变了</span></p>
         <p lang="en">Keep geometry and gun fixed (a 1 GeV muon through 10 cm of lead). Run <code>FTFP_BERT</code>, then a list stripped to electromagnetic and decay physics. Compare the species and count of secondaries. Without hadronic physics, any secondary that should come from a hadronic interaction simply disappears, with no error at all.</p>
@@ -153,10 +156,10 @@ The EM-only list sets SetDefaultCutValue(0.7*mm) explicitly so its
         <div>
           <p class="panel-title"><span lang="en">mean loss of a 1 GeV μ⁻ in 10 cm, split by the cut</span><span lang="zh-Hans">1 GeV μ⁻ 在 10 cm 中的平均损失，按阈值划分</span></p>
           <canvas id="w6-split" style="aspect-ratio:16/11" aria-label="Continuous and delta-ray parts of the mean energy loss versus range cut"></canvas>
-          <div class="statbox" role="table" aria-label="Threshold numbers" style="margin-top:12px">
-            <div role="row"><span role="cell">couple</span></div>
-            <div role="row"><span role="cell">e⁻ threshold</span><span role="cell" id="w6-te">—</span></div>
-            <div role="row"><span role="cell">γ threshold</span><span role="cell" id="w6-tg">—</span></div>
+          <div class="statbox" role="table" aria-label="Threshold numbers" data-label-zh="产生阈与能量损失" style="margin-top:12px">
+            <div role="row"><span role="cell"><span lang="en">couple</span> <span lang="zh-Hans">材料与产生阈组合</span></span></div>
+            <div role="row"><span role="cell"><span lang="en">e⁻ threshold</span> <span lang="zh-Hans">电子产生阈</span></span><span role="cell" id="w6-te">—</span></div>
+            <div role="row"><span role="cell"><span lang="en">γ threshold</span> <span lang="zh-Hans">光子产生阈</span></span><span role="cell" id="w6-tg">—</span></div>
             <div role="row"><span role="cell"><span lang="en">continuous</span><span lang="zh-Hans">连续部分</span></span><span role="cell" id="w6-cont">—</span></div>
             <div role="row"><span role="cell"><span lang="en">in δ-ray tracks</span><span lang="zh-Hans">δ 电子径迹</span></span><span role="cell" id="w6-expl">—</span></div>
             <div role="row"><span role="cell"><span lang="en">total (Bethe)</span><span lang="zh-Hans">总量（Bethe）</span></span><span role="cell" id="w6-tot">—</span></div>
@@ -769,7 +772,7 @@ Physics list named without version, cut or options.
 
   <!--shell:done--><section class="wk-done" id="s-complete" data-key="w06" data-week="6" aria-labelledby="h-complete"><h2 id="h-complete" class="bi"><span lang="en">Your progress on this page</span><span lang="zh-Hans">本页学习进度</span></h2><div class="wk-done-body"></div></section><!--/shell:done-->
 
-  <nav class="pager" id="pager" aria-label="Week navigation"></nav>
+  <nav class="pager" id="pager" aria-label="Week navigation" data-label-zh="课程周次导航"></nav>
 
   <footer>
     <span>From Track to Truth · Muon Physics Group, TDLI · Shanghai</span>

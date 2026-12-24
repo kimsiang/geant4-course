@@ -141,10 +141,18 @@ h3 { font-size: 1.2rem; line-height: 1.25; font-weight: 600; margin-top: 30px; }
 .sqrt > span { border-top: 1px solid currentColor; padding: 2px 3px 0; }
 .eqno { font: 400 0.78rem var(--mono); color: var(--muted); }
 
-/* flow line (figure in mono) */
-.flow { margin-top: 18px; font: 400 0.84rem/1.9 var(--mono); color: var(--fg); background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 10px 14px; overflow-x: auto; white-space: nowrap; }
+/* The two translations share one reading order at any text size. */
+.flow {
+  margin-top: 18px; padding: 12px 16px;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--rule);
+  font: 450 .98rem/1.7 var(--sans); overflow-wrap: anywhere;
+}
+.flow > [lang] { display: block; }
+html[data-lang="both"] .flow > [lang="zh-Hans"] {
+  margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line);
+}
 .flow .a { color: var(--muted); }
-.flow b { font-weight: 500; color: var(--neg); }
+.flow b { font-weight: 650; color: var(--reader-blue, var(--pos)); }
 
 /* code */
 .code { margin-top: 18px; }

@@ -35,7 +35,7 @@
         <li><b>≈ 2.5 h</b><span lang="en">study session</span><span lang="zh-Hans">学习时长</span></li>
       </ul>
       </div>
-    <div class="statbox" role="table" aria-label="Week summary">
+    <div class="statbox" role="table" aria-label="Week summary" data-label-zh="本周概要">
       <div role="row"><span role="cell">week03</span></div>
       <div role="row"><span role="cell"><span lang="en">World</span><span lang="zh-Hans">世界体</span></span><span role="cell">1 m · G4_AIR</span></div>
       <div role="row"><span role="cell"><span lang="en">Block</span><span lang="zh-Hans">材料块</span></span><span role="cell">10 cm · <span lang="en">6 materials</span><span lang="zh-Hans">6 种材料</span></span></div>
@@ -112,7 +112,10 @@
         <p lang="en"><code>G4VSolid</code> describes pure geometric shape and carries no material or position. <code>G4LogicalVolume</code> binds a solid to a material (and later to a sensitive detector, a field and other properties). <code>G4PVPlacement</code> places a logical volume at a position and orientation inside a mother volume. The same logical volume can be placed many times without redefining its shape or material.</p>
         <p lang="zh-Hans"><code>G4VSolid</code> 只描述几何形状，不带材料和位置信息；<code>G4LogicalVolume</code> 把实体与材料绑定（之后还会绑定灵敏探测器、磁场等）；<code>G4PVPlacement</code> 把逻辑体以一定位置和取向放进母体。同一个逻辑体可以多次放置，无需重新定义形状或材料。</p>
       </div>
-      <div class="flow" role="img" aria-label="Solid to logical volume to physical placement"><b>G4VSolid</b> <span class="a">→</span> G4LogicalVolume <span class="a">→</span> <b>G4PVPlacement</b><br><span class="a">pattern (shape)&nbsp;&nbsp;&nbsp;&nbsp;fabric (material)&nbsp;&nbsp;&nbsp;&nbsp;where it hangs (placement)</span></div>
+      <div class="flow" role="group" aria-label="Solid to logical volume to physical placement" data-label-zh="从实体到逻辑体，再到物理放置">
+        <span lang="en"><b>G4VSolid</b> · pattern (shape) → G4LogicalVolume · fabric (material) → <b>G4PVPlacement</b> · where it hangs (placement)</span>
+        <span lang="zh-Hans"><b>G4VSolid</b> · 纸样（形状）→ G4LogicalVolume · 布料（材料）→ <b>G4PVPlacement</b> · 挂放位置（放置）</span>
+      </div>
       <div class="aside">
         <p class="aside-label"><span lang="en">Intuition</span><span lang="zh-Hans">直觉</span></p>
         <p lang="en">Think of pattern, fabric and placement. The pattern (solid) decides shirt or coat; the fabric (material on the logical volume) decides cotton or silk; the same garment can hang in different places in a closet (placement). Moving it does not re-cut the pattern, and changing the fabric does not redesign it.</p>
@@ -229,8 +232,8 @@ G4double edep = step-&gt;<mark>GetTotalEnergyDeposit()</mark>;                  
       </div>
       <div class="panels">
         <div>
-          <div class="statbox" role="table" aria-label="Step statistics">
-            <div role="row"><span role="cell">steps</span></div>
+          <div class="statbox" role="table" aria-label="Step statistics" data-label-zh="模拟步统计">
+            <div role="row"><span role="cell"><span lang="en">steps</span> <span lang="zh-Hans">模拟步</span></span></div>
             <div role="row"><span role="cell">T<sub>cut</sub> (e⁻, 0.7 mm)</span><span role="cell" id="w3-tcut">—</span></div>
             <div role="row"><span role="cell">T<sub>max</sub></span><span role="cell" id="w3-tmax">—</span></div>
             <div role="row"><span role="cell"><span lang="en">δ-rays per crossing ν</span><span lang="zh-Hans">每次穿越 δ 电子数 ν</span></span><span role="cell" id="w3-nu">—</span></div>
@@ -723,7 +726,7 @@ Unknown NIST name: the call returns nullptr, and building the
 
   <!--shell:done--><section class="wk-done" id="s-complete" data-key="w03" data-week="3" aria-labelledby="h-complete"><h2 id="h-complete" class="bi"><span lang="en">Your progress on this page</span><span lang="zh-Hans">本页学习进度</span></h2><div class="wk-done-body"></div></section><!--/shell:done-->
 
-  <nav class="pager" id="pager" aria-label="Week navigation"></nav>
+  <nav class="pager" id="pager" aria-label="Week navigation" data-label-zh="课程周次导航"></nav>
 
   <footer>
     <span>From Track to Truth · Muon Physics Group, TDLI · Shanghai</span>
