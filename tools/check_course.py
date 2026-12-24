@@ -22,6 +22,13 @@ class Lesson(HTMLParser):
         if "id" in attrs:
             self.ids.add(attrs["id"])
         self.links.extend(attrs[key] for key in ("href", "src", "data-poster") if attrs.get(key))
+        # The recording controls derive their preview paths from the original GIF.
+        gif = attrs.get("data-poster") or (attrs.get("href") if "download" in attrs else None)
+        if gif and gif.startswith("media/") and gif.endswith(".gif"):
+            stem = Path(gif).stem
+            self.links.append(f"media/clips/{stem}.mp4")
+            if "data-poster" in attrs:
+                self.links.append(f"media/stills/{stem}.webp")
         if tag == "pre" and "data-src" in attrs:
             self.source = attrs["data-src"]
             self.snippets.setdefault(self.source, []).append([])

@@ -170,7 +170,7 @@
   }
 
   /* ---------------- UI ---------------- */
-  var panel, state = { sec: null, mode: 'lab', convos: {} };
+  var panel, releaseFocus, state = { sec: null, mode: 'lab', convos: {} };
   function build() {
     if (panel) return;
     panel = d.createElement('div'); panel.className = 'ai-panel'; panel.hidden = true;
@@ -270,9 +270,16 @@
   function open(sec, mode) {
     build(); state.sec = sec; state.mode = mode || modeFor(sec);
     panel.hidden = false; d.documentElement.classList.add('ai-open');
+    if (!releaseFocus) releaseFocus = G.containFocus(panel);
     render(); showSettings(!ready());
   }
-  function close() { panel.hidden = true; d.documentElement.classList.remove('ai-open'); if (state.btn) state.btn.focus(); }
+  function close() {
+    panel.hidden = true;
+    d.documentElement.classList.remove('ai-open');
+    releaseFocus();
+    releaseFocus = null;
+    if (state.btn) state.btn.focus();
+  }
   function busy(on) { panel.querySelector('.ai-send').disabled = on; panel.querySelector('.ai-stop').hidden = !on; panel.querySelector('.ai-box').classList.toggle('busy', on); }
   function send() {
     var inp = panel.querySelector('#ai-in'), msg = inp.value.trim(); if (!msg) return;

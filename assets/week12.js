@@ -11,6 +11,7 @@
   'use strict';
   var G = window.G4C;
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({ 'w12-plot': '每个配置的相对不确定度随事例数的变化，含目标精度和系统误差下限' });
 
   function P() {
     return { kind: el('w12-kind').value, prec: +el('w12-prec').value / 100, sys: +el('w12-sys').value / 100,
@@ -82,6 +83,7 @@
           : G.t('Not feasible as stated: narrow the question, accept a looser target, or cut configurations.', '按现在的设定不可行：收窄问题、放宽目标，或减少配置。')]
     ];
     el('w12-out').innerHTML = lines.map(function (l) { return '<span class="' + l[0] + '">' + l[1] + '</span>'; }).join('\n');
+    report(lines[0][1] + '. ' + lines[2][1] + '. ' + lines[3][1]);
   }
 
   function draw() {

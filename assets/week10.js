@@ -12,6 +12,11 @@
   'use strict';
   var G = window.G4C, TAU = 2.1969811, GAM = 0.1355388;   // us; MHz per mT
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({
+    'w10-display': '靶、上下计数器、缪子自旋和正电子发射方向的侧视图',
+    'w10-counts': '上下计数器中正电子计数随衰变时间的变化',
+    'w10-asym': '不对称度随时间的变化和振荡拟合曲线'
+  });
   var NB = 200, TMAX = 10;                                  // as asymmetry.py: 200 bins of 50 ns
 
   function params() {
@@ -211,6 +216,8 @@
     el('w10-verdict').innerHTML = !R.F ? '' : bad
       ? '<span class="bad">' + G.t('No significant oscillation: the fitted "frequency" is noise. Recovered B is meaningless.', '没有显著的振荡：拟合出的“频率”只是噪声，反推出的 B 没有意义。') + '</span>'
       : '<span class="ok">' + G.t('Configured ', '设定 ') + P.B + ' mT → ' + G.t('recovered ', '反推 ') + (R.F.p[1] / GAM).toFixed(3) + ' ± ' + (R.F.e[1] / GAM).toFixed(3) + ' mT</span>';
+    report(G.t('Simulated events ', '模拟事例数 ') + P.N + '. ' +
+      (el('w10-verdict').textContent || G.t('Fit unavailable.', '无法拟合。')));
   }
   function drawAll() { drawDisplay(); drawCounts(); drawAsym(); }
 

@@ -81,7 +81,7 @@ Eight animated 3D event displays, in the style of a live detector monitor: glowi
 | Week 7 | Tracker–magnet–tracker spectrometer at 1–20 GeV/c, with the two-line momentum fit | **Geant4 11.4 data** (plane crossings) |
 | Week 10 | Muon spin precessing in a transverse field, positrons emitted preferentially along the spin | TOY (uses γμ/2π = 135.5388 MHz/T and the a = 1/3 averaged asymmetry) |
 
-The displays start only when scrolled into view and pause when off-screen or when the tab is hidden. With *reduced motion* set in the operating system, a still frame is shown and nothing plays until the student presses Play. Without WebGL, or if three.js fails to load, the matching GIF in `media/evd-*.gif` is shown instead. On touch screens rotation is off by default so the page scrolls normally.
+The displays start only when scrolled into view and pause when off-screen or when the tab is hidden. With *reduced motion* set in the operating system, a still frame is shown and nothing plays until the student presses Play. If WebGL or three.js is unavailable, students can play, pause or replay a recording and download its original GIF. The weekly sharing panels use the same controls. On touch screens rotation is off by default so the page scrolls normally.
 
 The fifteen static figures are inline SVG, drawn from `tools/svgfigs.py`, and follow the page colours, the light/dark theme and the language toggle. On phones a figure scrolls sideways inside its frame, not the page.
 
@@ -126,7 +126,7 @@ The fifteen static figures are inline SVG, drawn from `tools/svgfigs.py`, and fo
 │   ├── evd-data.js       real Geant4 tracks for Weeks 2, 3 and 7 (≈ 38 KB)
 │   ├── fonts/            local Inter, Noto Sans SC and IBM Plex Mono webfonts and OFL licenses
 │   └── vendor/three/     self-hosted three.js r128 and its seven example add-ons (MIT licence)
-├── media/                share GIFs (stills/ = first frames for reduced motion); evd-*.gif are the event-display fallbacks
+├── media/                share GIFs and event recordings, still previews and on-demand clips
 ├── feedback/             student questionnaire (reusable with real cohorts)
 ├── code/weekNN/          everything students compile and run that week
 │   ├── CMakeLists.txt, weekNN.cc, include/, src/    Geant4 application (Weeks 2–8, 10)
@@ -260,6 +260,7 @@ Each script's docstring says which run output it reads. Weeks 1, 11 and 12 need 
 - **SVG figures:** edit `tools/svgfigs.py`, then run `python3 tools/figures.py`. It replaces everything between the `<!-- fig:NAME -->` markers on each page and can be run any number of times. Where each figure goes is set by `PLAN` in `figures.py`.
 - **Event displays:** each scene is one `EVD.scene('name', {...})` block in `assets/evd-scenes.js`. A scene has a `build()` that draws the detector and an `event(i)` that returns tracks (point lists with start and end times) and hits (position and time). The engine in `assets/evdisplay.js` handles the timeline, bloom, HUD, controls and fallbacks. Captions, with each scene's stated approximations, live in the `EVD` dictionary in `tools/figures.py`.
 - **Fallback GIFs** (`media/evd-*.gif`) were recorded from the live displays in headless Chromium, 60 frames per scene. Record them again after changing a scene.
+- **Recording previews**. After replacing any course GIF, run `python3 tools/prepare_recordings.py` with FFmpeg (libx264 and libwebp) to rebuild the silent MP4 clips and static event posters.
 
 ### Before a cohort starts
 

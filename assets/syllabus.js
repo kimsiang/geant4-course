@@ -65,7 +65,7 @@ window.G4C_SYLLABUS = {
   "file": "setup.html",
   "en": "Week 0 · Set up your computer",
   "zh": "第 0 周 · 配置你的电脑",
-  "total": 201,
+  "total": 90,
   "items": [
    {
     "id": "s-route",
@@ -1227,7 +1227,7 @@ window.G4C_SYLLABUS = {
   "file": "week12.html",
   "en": "Proposal and defence",
   "zh": "选题与答辩",
-  "total": 1199,
+  "total": 1019,
   "items": [
    {
     "id": "s-goals",

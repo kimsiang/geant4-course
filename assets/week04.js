@@ -47,6 +47,10 @@
   }
 
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({
+    'w4-curve': 'Bethe 阻止本领随 βγ 的变化，双对数坐标',
+    'w4-hist': '材料板的沉积能量分布'
+  });
   function params() { return { mat: el('w4-mat').value, T: Math.pow(10, +el('w4-T').value), t: Math.pow(10, +el('w4-t').value) }; }
   function fmtE(mev) { return mev >= 1000 ? +(mev / 1000).toPrecision(3) + ' GeV' : +mev.toPrecision(3) + ' MeV'; }
   function fmtL(cm) { return cm >= 1 ? +cm.toPrecision(3) + ' cm' : +(cm * 10).toPrecision(3) + ' mm'; }
@@ -109,6 +113,9 @@
     el('w4-mdep').textContent = s.mean.toFixed(3) + ' MeV';
     el('w4-mpv').textContent = mpv.toFixed(3) + ' MeV';
     el('w4-esc').textContent = (100 * st.escFrac).toFixed(1) + ' %';
+    report(G.t('Stopping power ', '阻止本领 ') + el('w4-now').textContent +
+      G.t('. Mean loss ', '。平均损失 ') + el('w4-mloss').textContent +
+      G.t(', mean deposit ', '，平均沉积 ') + el('w4-mdep').textContent);
   }
   function sync() { var p = params(); el('w4-T-out').textContent = fmtE(p.T) + ' · βγ = ' + bgOf(p.T).toFixed(2); el('w4-t-out').textContent = fmtL(p.t); }
   function run() { sync(); simulate(3000); drawCurve(); drawHist(); }

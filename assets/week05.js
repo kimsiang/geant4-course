@@ -10,6 +10,11 @@
   'use strict';
   var G = window.G4C, SEED = 20261022;
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({
+    'w5-scatter': '沉积能量与 ADC 计数的散点图',
+    'w5-hist': 'ADC 计数分布'
+  });
+  var reportCoincidence = G.plotSummary({ 'w5-coinc': '偶然符合率随时间窗的变化，双对数坐标' });
   var PED = 50, GAIN = 4, MPV = 1.78, XI = 0.0857;
 
   function moyal(r) { /* Moyal sample: lambda = -ln(z^2), z ~ N(0,1); x = MPV + xi * lambda */
@@ -73,6 +78,9 @@
     el('w5-eff').textContent = e.toFixed(4) + ' ± ' + ee.toFixed(4);
     el('w5-fake').textContent = (fake / st.ped.length).toFixed(4);
     el('w5-quench').textContent = (1 / (1 + q.kb * MPV / 10)).toFixed(3);
+    report(G.t('Mean photoelectrons ', '平均光电子数 ') + el('w5-pe').textContent +
+      G.t('. Efficiency ', '。效率 ') + el('w5-eff').textContent +
+      G.t(', false positive rate ', '，误触发率 ') + el('w5-fake').textContent);
   }
   function syncOut() {
     var q = p();
@@ -104,6 +112,8 @@
     el('w5-acc').textContent = fmtR(acc);
     el('w5-accmc').textContent = mc.n + G.t(' in ', ' 次 / ') + mc.T.toPrecision(3) + ' s = ' + fmtR(mc.n / mc.T) + (mc.n > 0 ? ' ± ' + fmtR(Math.sqrt(mc.n) / mc.T) : '');
     el('w5-purity').textContent = (100 * q.rt / (q.rt + acc)).toFixed(acc / q.rt < 1e-4 ? 4 : 2) + ' %';
+    reportCoincidence(G.t('Accidental rate ', '偶然符合率 ') + el('w5-acc').textContent +
+      G.t(', purity ', '，纯度 ') + el('w5-purity').textContent);
     var pts = [];
     G.loglog(el('w5-coinc'), {
       xlo: 1, xhi: 1e4, ylo: 1e-6, yhi: 1e4, pts: [[q.tau, Math.max(acc, 1.01e-6)], [q.tau, Math.max(q.rt, 1.01e-6)]],

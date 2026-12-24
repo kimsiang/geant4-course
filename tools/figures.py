@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from svgfigs import SVG  # noqa: E402
+from compact_figures import COMPACT  # noqa: E402
 
 
 def bi(en, zh):
@@ -94,7 +95,11 @@ def evd_section(scene):
 
 def svg_figure(name):
     svg, cap = SVG[name]
-    return f'<figure class="fig-svg">{svg}<figcaption>{bi(*cap)}</figcaption></figure>'
+    # Name each layout with the caption in the current reading language.
+    svg = re.sub(r'aria-label="[^"]+"', f'aria-labelledby="caption-{name}"', svg, count=1)
+    return (f'<figure class="fig-svg"><div class="fig-scroll" id="diagram-{name}">'
+            f'{svg}{COMPACT[name]}</div>'
+            f'<figcaption id="caption-{name}">{bi(*cap)}</figcaption></figure>')
 
 
 # page -> list of (block name, html, where); where = ("after", regex) | ("before", regex)

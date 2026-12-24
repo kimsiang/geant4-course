@@ -1,11 +1,11 @@
 /* From Track to Truth — shared 3D event display.
-   three.js r128 + UnrealBloom + OrbitControls, loaded from pinned CDN URLs only when a display
+   three.js r128 + UnrealBloom + OrbitControls, loaded locally only when a capable display
    scrolls near the viewport. A scene (assets/evd-scenes.js) builds a static detector and returns
    one event at a time: tracks revealed along a timeline with a glowing head, detector elements
    that flash when a particle reaches them, and a HUD. Events loop.
    Behaviour: pauses off-screen and in background tabs; reduced motion shows a still, complete
    event; touch devices do not capture scrolling unless "rotate" is switched on; if WebGL or the
-   libraries are unavailable, the GIF poster is shown instead. */
+   libraries are unavailable, a still frame links to an on-demand recording. */
 (function () {
   'use strict';
   var EVD = window.EVD = window.EVD || {};
@@ -33,7 +33,8 @@
     return libPromise;
   }
 
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var motion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+  var reduce = motion && motion.matches;
   var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   function bi(o) { return '<span lang="en">' + o.en + '</span><span lang="zh-Hans">' + o.zh + '</span>'; }
   EVD.bi = bi;
@@ -73,8 +74,6 @@
           '<button type="button" class="evd-next">' + bi({ en: 'next event', zh: '下一事例' }) + '</button>' +
           '<button type="button" class="evd-rot" aria-pressed="false"></button>' +
         '</div>' +
-        (el.getAttribute('data-poster') ? '<img class="evd-poster" alt="" src="' + el.getAttribute('data-poster') + '" loading="lazy">' : '') +
-        '<p class="evd-msg" hidden></p>' +
       '</div>';
     this.stage = el.querySelector('.evd-stage');
     this.canvas = el.querySelector('canvas');
@@ -84,7 +83,14 @@
     this.btnNext = el.querySelector('.evd-next');
     this.btnRot = el.querySelector('.evd-rot');
     el.querySelector('.evd-tag').innerHTML = this.def ? this.def.tag : '';
-    if (el.getAttribute('data-label')) { this.stage.setAttribute('role', 'group'); this.stage.setAttribute('aria-label', el.getAttribute('data-label')); this.canvas.setAttribute('role', 'img'); this.canvas.setAttribute('aria-label', el.getAttribute('data-label')); }
+    var caption = el.closest('figure').querySelector('figcaption [lang="zh-Hans"]');
+    this.stage.setAttribute('role', 'group');
+    function localize() {
+      var title = el.getAttribute('data-label');
+      self.stage.setAttribute('aria-label', G4C.t(title, caption ? caption.textContent : title));
+    }
+    localize();
+    window.addEventListener('g4c:lang', localize);
     this.setPlayLabel();
     this.rotOn = !coarse;
     this.setRotLabel();
@@ -94,26 +100,44 @@
   };
   Display.prototype.setPlayLabel = function () {
     var paused = this.userPaused;
-    this.btnPlay.innerHTML = paused ? '▶ ' + bi({ en: 'play', zh: '播放' }) : '❚❚ ' + bi({ en: 'pause', zh: '暂停' });
+    this.btnPlay.innerHTML = '<span aria-hidden="true">' + (paused ? '▶' : '❚❚') + '</span> ' +
+      bi(paused ? { en: 'play', zh: '播放' } : { en: 'pause', zh: '暂停' });
   };
   Display.prototype.setRotLabel = function () {
     this.btnRot.setAttribute('aria-pressed', this.rotOn ? 'true' : 'false');
-    this.btnRot.innerHTML = (this.rotOn ? '⟲ ' : '✋ ') + bi(this.rotOn ? { en: 'drag to rotate', zh: '拖动旋转' } : { en: 'rotate off', zh: '旋转关闭' });
+    this.btnRot.innerHTML = '<span aria-hidden="true">⟲</span> ' +
+      bi(this.rotOn ? { en: 'drag to rotate', zh: '拖动旋转' } : { en: 'rotate off', zh: '旋转关闭' });
   };
 
-  Display.prototype.fail = function (msg) {
+  Display.prototype.fail = function () {
+    this.running = false;
+    this.ready = false;
     this.el.classList.add('evd-fallback');
-    var m = this.el.querySelector('.evd-msg'); m.hidden = false;
-    m.innerHTML = bi({ en: '3D display unavailable here (' + msg + '). Showing the recorded animation.', zh: '此处无法显示 3D（' + msg + '），改为显示录制的动画。' });
+    var gif = this.el.getAttribute('data-poster');
+    var message = document.createElement('p');
+    message.className = 'evd-msg';
+    message.innerHTML = bi({ en: '3D unavailable. View the recorded event.', zh: '三维显示不可用，可观看事例录像。' });
+
+    var poster = document.createElement('img');
+    poster.className = 'evd-poster';
+    poster.src = gif.replace('media/', 'media/stills/').replace(/\.gif$/, '.webp');
+    poster.alt = this.el.getAttribute('data-label');
+    this.stage.replaceChildren(poster);
+
+    var controls = document.createElement('div');
+    controls.className = 'recording-controls';
+    var download = document.createElement('a');
+    download.href = gif;
+    download.download = '';
+    download.innerHTML = bi({ en: 'Download GIF', zh: '下载 GIF' });
+    controls.appendChild(download);
+    this.el.append(controls, message);
+    G4C.recording(poster, download, 'btn evd-play');
   };
 
-  Display.prototype.init = function () {
+  Display.prototype.init = function (context) {
     var self = this, def = this.def;
-    if (!def) { this.fail('no scene'); return; }
-    var renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
-    } catch (e) { this.fail('WebGL'); return; }
+    var renderer = new THREE.WebGLRenderer({ canvas: this.canvas, context: context });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     var bg = getComputedStyle(document.documentElement).getPropertyValue('--display-bg').trim() || '#10161B';
     renderer.setClearColor(new THREE.Color(bg), 1);
@@ -143,7 +167,7 @@
     this.evIndex = -1;
     this.ready = true;
     this.nextEvent();
-    if (reduce) this.showStill();
+    if (this.userPaused) this.showStill();
     this.sync();
   };
 
@@ -378,11 +402,19 @@
     var displays = els.map(function (el) { return new Display(el); });
     if (reduce) displays.forEach(function (d) { d.userPaused = true; d.setPlayLabel(); });   // still frame until the reader presses play
     function start(d) {
-      if (d.started) return; d.started = true;
+      if (d.started) return;
+      d.started = true;
+      // Reuse the actual display context so the capability check needs no extra canvas.
+      var options = { antialias: true, alpha: false, preserveDrawingBuffer: true };
+      var context;
+      try {
+        context = d.canvas.getContext('webgl2', options) || d.canvas.getContext('webgl', options);
+      } catch (e) { context = null; }
+      if (!context || !d.def) { d.fail(); return; }
       loadLibs().then(function () {
         if (!window.THREE || !THREE.OrbitControls || !THREE.UnrealBloomPass) throw new Error('three.js');
-        d.init();
-      }).catch(function (e) { d.fail(e && e.message && /WebGL/.test(e.message) ? 'WebGL' : (window.G4C && G4C.t ? G4C.t('libraries blocked', '库加载失败') : 'libraries blocked')); });
+        d.init(context);
+      }).catch(function () { d.fail(); });
     }
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (entries) {
@@ -396,6 +428,16 @@
       els.forEach(function (el) { io.observe(el); });
     } else displays.forEach(function (d) { d.visible = true; start(d); });
     document.addEventListener('visibilitychange', function () { displays.forEach(function (d) { d.sync(); }); });
+    if (motion && motion.addEventListener) motion.addEventListener('change', function () {
+      reduce = motion.matches;
+      if (!reduce) return;
+      displays.forEach(function (d) {
+        d.userPaused = true;
+        if (d.controls) d.controls.autoRotate = false;
+        d.setPlayLabel();
+        d.sync();
+      });
+    });
     EVD.displays = displays;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

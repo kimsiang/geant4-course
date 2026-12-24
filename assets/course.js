@@ -73,6 +73,14 @@
   G.t = function (en, zh) { return G.lang === 'zh' ? zh : en; };
   G.setLang(initialLang());
 
+  // At larger text sizes the sticky navigation may wrap onto a second line.
+  var topbar = document.querySelector('.tb-in');
+  if (topbar && 'ResizeObserver' in window) {
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty('--tb-h', topbar.offsetHeight + 'px');
+    }).observe(topbar);
+  }
+
   /* ---------------- canvas helpers ---------------- */
   G.css = function (name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
   G.size = function (c) {
@@ -88,6 +96,36 @@
   window.addEventListener('g4c:lang', redraw);
   if (window.matchMedia) { var mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', redraw); }
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* Share one localized readout between related plots. Announce settled results once,
+     ignoring identical redraws from resizing, animation and theme changes. */
+  G.plotSummary = function (labels) {
+    var status = document.createElement('span');
+    status.className = 'sr';
+    status.id = Object.keys(labels)[0] + '-summary';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-atomic', 'true');
+    document.getElementById('s-toy').appendChild(status);
+    Object.keys(labels).forEach(function (id) {
+      var plot = document.getElementById(id);
+      var english = plot.getAttribute('aria-label');
+      function name() { plot.setAttribute('aria-label', G.t(english, labels[id])); }
+      plot.setAttribute('role', 'img');
+      plot.setAttribute('aria-describedby', status.id);
+      name();
+      window.addEventListener('g4c:lang', name);
+    });
+    var timer;
+    return function (message) {
+      clearTimeout(timer);
+      if (status.textContent === message) return;
+      if (!status.textContent || !document.activeElement || document.activeElement.type !== 'range') {
+        status.textContent = message;
+        return;
+      }
+      timer = setTimeout(function () { status.textContent = message; }, 180);
+    };
+  };
 
   /* seeded RNG (mulberry32) so a page always reproduces the same "run" after Reset */
   G.rng = function (seed) {
@@ -246,12 +284,23 @@
         var d = document.createElement('div'); d.className = 'q';
         d.innerHTML = '<p class="q-head">Q' + (qi + 1) + ' / ' + qs.length + '</p><p class="q-prompt">' + G.bi(q.prompt) + '</p>';
         var ops = document.createElement('div'); ops.className = 'q-opts'; ops.setAttribute('role', 'group');
-        var fb = document.createElement('div'); fb.className = 'q-fb'; fb.setAttribute('aria-live', 'polite');
+        var prompt = d.querySelector('.q-prompt');
+        prompt.id = 'prompt-' + key + '-' + qi;
+        ops.setAttribute('aria-labelledby', prompt.id);
+        var fb = document.createElement('div');
+        fb.className = 'q-fb';
+        fb.tabIndex = -1;
         q.order.forEach(function (oi, pos) {
           var op = q.opts[oi];
           var b = document.createElement('button'); b.type = 'button'; b.id = 'q-' + key + '-' + qi + '-' + oi;
           b.innerHTML = '<span class="o">' + 'abcdef'[pos] + '</span>' + G.bi(op);
-          b.addEventListener('click', function () { saved[qi] = oi; G.save('quiz.' + key, saved); show(qi, ops, fb); tally(); });
+          b.addEventListener('click', function () {
+            saved[qi] = oi;
+            G.save('quiz.' + key, saved);
+            show(qi, ops, fb);
+            tally();
+            fb.focus();
+          });
           ops.appendChild(b);
         });
         d.appendChild(ops); d.appendChild(fb); box.appendChild(d);
@@ -277,21 +326,83 @@
       scoreEl.innerHTML = '<span>' + G.bi({ en: 'Answered <b>' + n + '/' + qs.length + '</b> · correct <b>' + right + '</b>', zh: '已答 <b>' + n + '/' + qs.length + '</b> · 答对 <b>' + right + '</b>' }) + '</span>';
       var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn'; rb.id = 'quiz-reset-' + key;
       rb.innerHTML = G.bi({ en: 'Try again', zh: '重新作答' });
-      rb.addEventListener('click', function () { saved = {}; G.save('quiz.' + key, saved); render(); });
+      rb.addEventListener('click', function () {
+        saved = {};
+        G.save('quiz.' + key, saved);
+        render();
+        root.querySelector('.q-opts button').focus();
+      });
       scoreEl.appendChild(rb);
     }
     render();
   };
 
-  /* ---------------- copy buttons: <button class="copy" data-copy="id-of-pre"> ---------------- */
+  /* Give repeated copy controls a file or step name, including in Chinese. */
+  function nameCopyButtons() {
+    document.querySelectorAll('.copy').forEach(function (button) {
+      var box = button.closest('.file, .code, details');
+      var title = box && box.querySelector('summary b, .code-head b');
+      var name = title ? title.textContent.trim() : G.t('code', '代码');
+      if (name === 'terminal') name = G.t('terminal commands', '终端命令');
+      var step = button.closest('li'), lang = G.t('en', 'zh-Hans');
+      var heading = step && step.querySelector('.step-head h3 [lang="' + lang + '"]');
+      button.textContent = G.t('Copy', '复制');
+      button.setAttribute('aria-label', G.t('Copy ', '复制') + name + (heading ? ' · ' + heading.textContent : ''));
+    });
+  }
+  nameCopyButtons();
+  window.addEventListener('g4c:lang', nameCopyButtons);
+
+  var copyStatus = document.createElement('span');
+  copyStatus.className = 'sr';
+  copyStatus.setAttribute('role', 'status');
+  document.body.appendChild(copyStatus);
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('.copy'); if (!b) return;
-    if (b.closest('summary')) e.preventDefault();
-    var pre = document.getElementById(b.getAttribute('data-copy')); if (!pre) return;
+    var button = e.target.closest('.copy');
+    if (!button) return;
+    e.preventDefault();
+    var pre = document.getElementById(button.dataset.copy);
+    if (!pre) return;
     var text = pre.textContent;
-    function done(msg) { var old = b.getAttribute('data-label') || b.textContent; b.setAttribute('data-label', old); b.textContent = msg; setTimeout(function () { b.textContent = old; }, 1400); }
-    function fallback() { var r = document.createRange(); r.selectNodeContents(pre); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); done(G.t('Selected · press Ctrl+C', '已选中 · 按 Ctrl+C')); }
-    try { navigator.clipboard.writeText(text).then(function () { done(G.t('Copied', '已复制')); }, fallback); } catch (err) { fallback(); }
+    var oldHint = document.querySelector('.copy-hint');
+    if (oldHint) oldHint.remove();
+    copyStatus.textContent = '';
+    clearTimeout(button.copyTimer);
+    button.textContent = G.t('Copy', '复制');
+    function copied() {
+      button.textContent = G.t('Copied', '已复制');
+      copyStatus.textContent = button.textContent;
+      button.copyTimer = setTimeout(function () { button.textContent = G.t('Copy', '复制'); }, 1800);
+    }
+    function selectCode() {
+      var details = pre.closest('details');
+      if (details) details.open = true;
+      var selection = window.getSelection();
+      if (selection) {
+        var range = document.createRange();
+        range.selectNodeContents(pre);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      var hint = document.createElement('p');
+      hint.className = 'copy-hint';
+      var shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘C' : 'Ctrl+C';
+      if (!text.trim()) {
+        hint.textContent = G.t('This code block is empty.', '此代码块为空。');
+      } else if (selection && selection.toString() === text) {
+        hint.textContent = G.t('Code selected. Press ' + shortcut + ' or choose Copy.', '已选中代码。请按 ' + shortcut + ' 或选择“复制”。');
+      } else {
+        hint.textContent = G.t('Select the code below and choose Copy.', '请选中下方代码并选择“复制”。');
+      }
+      pre.before(hint);
+      copyStatus.textContent = hint.textContent;
+    }
+    if (!text.trim() || !navigator.clipboard) return selectCode();
+    try {
+      navigator.clipboard.writeText(text).then(copied, selectCode);
+    } catch (error) {
+      selectCode();
+    }
   });
   /* language buttons */
   document.addEventListener('click', function (e) {
@@ -309,7 +420,9 @@
     var saved = G.load('route', '');
     if (routes.includes(saved)) return saved;
     var old = G.load('progress.setup', {});
-    return old['w00-c1'] || old['w00-c2'] ? 's-wsl' : 's-conda';
+    var route = old['w00-c1'] || old['w00-c2'] ? 's-wsl' : 's-conda';
+    G.save('route', route);
+    return route;
   };
   G.required = function (key, id) {
     if (key === 'setup') return id === G.route() || id === 's-check';
@@ -424,6 +537,35 @@
   function qa(s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); }
   function icon(n) { return '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-' + n + '"/></svg>'; }
   G.icon = icon;
+  /* Restrict the active overlay to its own controls, even when a form switches views. */
+  G.containFocus = function (panel, backdrop) {
+    var outside = [];
+    for (var current = panel; current !== d.body; current = current.parentElement) {
+      Array.from(current.parentElement.children).forEach(function (sibling) {
+        if (sibling !== current && sibling !== backdrop && !sibling.inert) {
+          sibling.inert = true;
+          outside.push(sibling);
+        }
+      });
+    }
+    function cycle(e) {
+      if (e.key !== 'Tab') return;
+      var controls = qa('a[href],button,input,textarea,select,[tabindex]', panel).filter(function (control) {
+        return control.tabIndex >= 0 && !control.disabled && control.getClientRects().length;
+      });
+      var first = controls[0], last = controls[controls.length - 1];
+      if (!panel.contains(d.activeElement) || d.activeElement === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        if (first) (e.shiftKey ? last : first).focus();
+      }
+    }
+    d.addEventListener('keydown', cycle);
+    return function () {
+      d.removeEventListener('keydown', cycle);
+      outside.forEach(function (sibling) { sibling.inert = false; });
+    };
+  };
+
   function fmtMin(m) { if (m >= 60) m = 5 * Math.round(m / 5); if (m < 60) return { en: m + ' min', zh: m + ' 分钟' }; var h = Math.floor(m / 60), r = m % 60; return { en: h + ' h' + (r ? ' ' + r + ' min' : ''), zh: h + ' 小时' + (r ? ' ' + r + ' 分钟' : '') }; }
   G.fmtMin = fmtMin;
   G.ring = function (pct, big, small) {
@@ -521,8 +663,7 @@
       var navTime = q('.nav-total');
       if (navTime) navTime.innerHTML = icon('clock') + G.bi(duration);
       if (key === 'w12' || key === 'setup') {
-        var time = q('.hero .meta li b');
-        if (key === 'w12') time = q('.hero .meta li:last-child b');
+        var time = q(key === 'w12' ? '.hero .meta li:last-child b' : '.hero .meta li b');
         if (time) time.textContent = '≈ ' + (Math.round(plan.minutes / 30) / 2) + ' h';
       }
       items.forEach(function (section, index) {
@@ -627,36 +768,111 @@
 
     /* scroll spy + remember the last item for "Resume" on the course home */
     var current = null, file = (location.pathname.split('/').pop() || 'index.html');
-    function setCurrent(id) {
-      if (id === current) return; current = id;
+    var lastStep;
+    function setCurrent(id, step) {
+      if (id === current && step === lastStep) return;
+      current = id;
+      lastStep = step;
       Object.keys(links).forEach(function (k) { if (k === id) links[k].setAttribute('aria-current', 'true'); else links[k].removeAttribute('aria-current'); });
-      G.save('last', { key: key, file: file, item: id, wk: wk });
+      G.save('last', { key: key, file: file, item: id, step: step, wk: wk });
       var a = links[id], nav = q('.nav');
       if (a && nav && !mq.matches) { var ar = a.getBoundingClientRect(), nr = nav.getBoundingClientRect(); if (ar.top < nr.top + 60 || ar.bottom > nr.bottom - 20) nav.scrollTop += ar.top - nr.top - nr.height / 3; }
     }
     var mq = window.matchMedia ? window.matchMedia('(max-width: 1099px)') : { matches: false };
-    if ('IntersectionObserver' in window) {
-      var vis = {};
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { vis[e.target.id] = e.isIntersecting; });
-        for (var i = 0; i < items.length; i++) if (vis[items[i].id]) { setCurrent(items[i].id); break; }
-      }, { rootMargin: '-25% 0px -65% 0px' });
-      items.forEach(function (s) { io.observe(s); });
+    // A lab can span dozens of screens. Anchor each step to its durable checkbox ID.
+    var checkpoints = {};
+    items.forEach(function (item) {
+      checkpoints[item.id] = qa('.step-head', item).filter(function (heading) {
+        var box = q('input[data-progress]', heading);
+        if (!box || box.hasAttribute('data-optional')) return false;
+        heading.id = 'step-' + box.id;
+        heading.dataset.checkpoint = box.id;
+        return true;
+      });
+    });
+    var pending = false;
+    function rememberPosition() {
+      pending = false;
+      var toolbar = q('.topbar');
+      var line = (toolbar ? toolbar.getBoundingClientRect().height : 0) + Math.min(120, innerHeight / 5);
+      var section = items.find(function (item) {
+        var bounds = item.getBoundingClientRect();
+        return bounds.top <= line && bounds.bottom > line;
+      });
+      if (!section) return;
+      var step;
+      checkpoints[section.id].forEach(function (heading) {
+        if (heading.getBoundingClientRect().top <= line) step = heading.dataset.checkpoint;
+      });
+      setCurrent(section.id, step);
+    }
+    function schedulePosition() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(rememberPosition);
+    }
+    window.addEventListener('scroll', schedulePosition, { passive: true });
+    window.addEventListener('resize', schedulePosition);
+    window.addEventListener('pagehide', rememberPosition);
+    window.addEventListener('pageshow', schedulePosition);
+    if (location.hash.indexOf('#step-') === 0) {
+      var target = d.getElementById(location.hash.slice(1));
+      if (target) window.addEventListener('load', function () {
+        target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }, { once: true });
     }
 
     /* phone / tablet drawer */
     var tog = q('.nav-toggle'), nav = q('.nav'), scrim = q('.nav-scrim');
-    function openNav(o) {
-      d.documentElement.classList.toggle('nav-open', o);
-      if (tog) tog.setAttribute('aria-expanded', String(o));
-      if (scrim) scrim.hidden = !o;
-      if (o) { var a = q('.nav-items a[aria-current="true"]') || q('.nav-items a'); if (a) setTimeout(function () { a.focus(); }, 30); }
-      else if (tog && mq.matches) tog.focus();
+    if (!nav || !tog) return;
+    var drawer = q('.nav-in', nav), releaseFocus;
+    var close = d.createElement('button');
+    close.type = 'button';
+    close.className = 'nav-close';
+    close.innerHTML = icon('close');
+    close.setAttribute('aria-label', 'Close contents / 关闭目录');
+    drawer.prepend(close);
+
+    function openNav() {
+      if (releaseFocus || !mq.matches) return;
+      d.documentElement.classList.add('nav-open');
+      tog.setAttribute('aria-expanded', 'true');
+      if (scrim) scrim.hidden = false;
+      drawer.setAttribute('role', 'dialog');
+      drawer.setAttribute('aria-modal', 'true');
+      drawer.setAttribute('aria-label', G.t('Contents', '目录'));
+      releaseFocus = G.containFocus(nav, scrim);
+      var currentLink = q('.nav-items a[aria-current="true"]', nav) || q('.nav-items a', nav);
+      (currentLink || close).focus();
     }
-    if (tog) tog.addEventListener('click', function () { openNav(!d.documentElement.classList.contains('nav-open')); });
-    if (scrim) scrim.addEventListener('click', function () { openNav(false); });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && d.documentElement.classList.contains('nav-open')) openNav(false); });
-    if (nav) nav.addEventListener('click', function (e) { if (e.target.closest('a') && mq.matches) openNav(false); });
+    function closeNav() {
+      if (!releaseFocus) return;
+      releaseFocus();
+      releaseFocus = null;
+      d.documentElement.classList.remove('nav-open');
+      tog.setAttribute('aria-expanded', 'false');
+      if (scrim) scrim.hidden = true;
+      drawer.removeAttribute('role');
+      drawer.removeAttribute('aria-modal');
+      drawer.removeAttribute('aria-label');
+      if (mq.matches) tog.focus({ preventScroll: true });
+    }
+    tog.addEventListener('click', openNav);
+    close.addEventListener('click', closeNav);
+    if (scrim) scrim.addEventListener('click', closeNav);
+    if (mq.addEventListener) mq.addEventListener('change', closeNav);
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNav(); });
+    nav.addEventListener('click', function (e) {
+      var link = e.target.closest('a');
+      if (!releaseFocus || !link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      closeNav();
+      if (link.getAttribute('href').charAt(0) !== '#') return;
+      var target = d.getElementById(link.hash.slice(1));
+      if (!target) return;
+      var heading = q('h2, h3', target) || target;
+      heading.tabIndex = -1;
+      requestAnimationFrame(function () { heading.focus({ preventScroll: true }); });
+    });
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', initPlayer); else initPlayer();
 
@@ -666,33 +882,133 @@
     det.parentNode.insertBefore(wrap, det); wrap.appendChild(btn); wrap.appendChild(det);
   });
 
-  /* wide SVG figures: scroll inside their own frame on narrow screens, with a visible hint */
+  // Use the full diagram as a zoomable alternative to its portrait layout.
   qa('.fig-svg').forEach(function (fig) {
-    var svg = fig.querySelector(':scope > svg'); if (!svg) return;
-    var wrap = d.createElement('div'); wrap.className = 'fig-scroll';
-    fig.insertBefore(wrap, svg); wrap.appendChild(svg);
-    var hint = d.createElement('p'); hint.className = 'scroll-hint'; hint.setAttribute('aria-hidden', 'true');
-    hint.innerHTML = G.bi({ en: 'Wide figure: scroll sideways →', zh: '宽图：左右滑动查看 →' });
+    var wrap = q('.fig-scroll', fig);
+    if (!wrap) return;
+    var zoom = d.createElement('button');
+    zoom.type = 'button';
+    zoom.className = 'fig-zoom';
+    zoom.setAttribute('aria-controls', wrap.id);
+    zoom.setAttribute('aria-expanded', 'false');
+    zoom.innerHTML = G.bi({ en: 'Enlarge diagram', zh: '放大图示' });
+    zoom.addEventListener('click', function () {
+      var expanded = fig.classList.toggle('is-enlarged');
+      zoom.setAttribute('aria-expanded', String(expanded));
+      zoom.innerHTML = G.bi(expanded ? { en: 'Fit diagram', zh: '适应屏幕' } : { en: 'Enlarge diagram', zh: '放大图示' });
+      wrap.scrollLeft = 0;
+      focusScrollers();
+      updateHint();
+    });
+    fig.insertBefore(zoom, wrap);
+    var hint = d.createElement('p');
+    hint.className = 'scroll-hint';
+    hint.innerHTML = G.bi({ en: 'Scroll sideways to see the full diagram.', zh: '左右滑动查看完整图示。' });
     fig.insertBefore(hint, wrap);
-    function upd() {
-      var sc = wrap.scrollWidth > wrap.clientWidth + 1;
-      fig.classList.toggle('is-scrollable', sc);
-      fig.classList.toggle('at-end', !sc || wrap.scrollLeft + wrap.clientWidth >= wrap.scrollWidth - 2);
+    function updateHint() {
+      fig.classList.toggle('is-scrollable', wrap.scrollWidth > wrap.clientWidth + 1);
     }
-    wrap.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd();
+    window.addEventListener('resize', updateHint);
+    updateHint();
+
+    // The diagram uses one language at a time. Keep translations beside it in dual mode.
+    var terms = d.createElement('dl');
+    var seen = new Set();
+    qa('text[lang="en"]', wrap).forEach(function (label) {
+      var translation = label.nextElementSibling;
+      if (!translation || translation.getAttribute('lang') !== 'zh-Hans') return;
+      if (seen.has(label.textContent) || translation.textContent === label.textContent) return;
+      seen.add(label.textContent);
+      var term = d.createElement('dt');
+      term.lang = 'en';
+      term.textContent = label.textContent;
+      var meaning = d.createElement('dd');
+      meaning.lang = 'zh-Hans';
+      meaning.textContent = translation.textContent;
+      terms.append(term, meaning);
+    });
+    if (terms.children.length) {
+      var key = d.createElement('details');
+      key.className = 'fig-key';
+      var summary = d.createElement('summary');
+      summary.innerHTML = G.bi({ en: 'Diagram terms', zh: '图中术语' });
+      key.append(summary, terms);
+      fig.insertBefore(key, q('figcaption', fig));
+    }
   });
 
-  /* share GIFs: with reduced motion, show a still frame and let the reader start the animation */
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    qa('img[src$=".gif"]').forEach(function (img) {
-      var m = img.getAttribute('src').match(/^media\/(week\d\d-[\w-]+)\.gif$/); if (!m) return;
-      var gif = img.getAttribute('src'); img.setAttribute('src', 'media/stills/' + m[1] + '.png');
-      var b = d.createElement('button'); b.type = 'button'; b.className = 'btn gif-play';
-      b.innerHTML = G.bi({ en: 'Play the animation', zh: '播放动画' });
-      b.addEventListener('click', function () { var on = img.getAttribute('src') === gif; img.setAttribute('src', on ? 'media/stills/' + m[1] + '.png' : gif); b.innerHTML = on ? G.bi({ en: 'Play the animation', zh: '播放动画' }) : G.bi({ en: 'Stop the animation', zh: '停止动画' }); });
-      img.insertAdjacentElement('afterend', b);
+  /* Keep the original GIF available to download. Only request the pausable clip on Play. */
+  G.recording = function (poster, download, buttonClass) {
+    var controls = download.parentElement;
+    var button = d.createElement('button');
+    button.type = 'button';
+    button.className = buttonClass;
+    controls.insertBefore(button, download);
+
+    var video = d.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'none';
+    var description = poster.alt;
+    var caption = poster.closest('figure').querySelector('figcaption [lang="zh-Hans"]');
+    function localize() {
+      var label = G.t(description, caption ? caption.textContent : description);
+      poster.alt = label;
+      video.setAttribute('aria-label', label);
+    }
+    localize();
+    window.addEventListener('g4c:lang', localize);
+
+    function update() {
+      var action = video.ended ? { en: 'Replay', zh: '重播' } :
+        video.paused ? { en: 'Play', zh: '播放' } : { en: 'Pause', zh: '暂停' };
+      button.innerHTML = G.bi(action);
+    }
+    ['play', 'pause', 'ended'].forEach(function (event) {
+      video.addEventListener(event, update);
     });
-  }
+    update();
+
+    var status = d.createElement('span');
+    status.setAttribute('role', 'status');
+    controls.appendChild(status);
+    function showError() {
+      if (!video.hasAttribute('src')) return;
+      video.replaceWith(poster);
+      video.removeAttribute('src');
+      video.load();
+      status.innerHTML = G.bi({ en: 'Playback failed. Retry or download the GIF.', zh: '播放失败，请重试或下载 GIF。' });
+      update();
+    }
+    video.addEventListener('error', showError);
+    button.addEventListener('click', function () {
+      if (!video.paused) { video.pause(); return; }
+      status.textContent = '';
+      if (!video.hasAttribute('src')) {
+        video.poster = poster.src;
+        video.src = download.getAttribute('href').replace('media/', 'media/clips/').replace(/\.gif$/, '.mp4');
+        poster.replaceWith(video);
+      }
+      video.play().catch(function (error) {
+        if (error.name !== 'AbortError') showError();
+      });
+    });
+    function pause() { video.pause(); }
+    d.addEventListener('visibilitychange', function () { if (d.hidden) pause(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) pause();
+      }).observe(controls.parentElement);
+    }
+    if (window.matchMedia) {
+      var motion = matchMedia('(prefers-reduced-motion: reduce)');
+      if (motion.addEventListener) motion.addEventListener('change', function () { if (motion.matches) pause(); });
+    }
+  };
+
+  qa('.share .recording-controls a[download]').forEach(function (download) {
+    G.recording(download.closest('figure').querySelector('img'), download, 'btn gif-play');
+  });
 
   /* scrollable code and figures must be reachable by keyboard */
   function focusScrollers() {
@@ -739,11 +1055,17 @@
       return { p: p, states: states, n: completed.length, total: plan.items.length, minutes: plan.minutes };
     }
     var activeTab = el && el.querySelector('[role="tab"][aria-selected="true"]');
+    var url = new URL(location.href);
+    var requestedStage = url.searchParams.get('stage');
     var lastV = G.load('last', null);
     var lastPage = lastV && SY[lastV.key];
     var selected = activeTab ? Number(activeTab.dataset.stage) :
       lastPage ? (lastPage.week ? G.weeks[lastPage.week - 1].stage : 0) : 1;
     var opened = el ? Array.from(el.querySelectorAll('.unit-items[open]'), function (v) { return v.id; }) : [];
+    if (!activeTab && /^[0-5]$/.test(requestedStage)) {
+      selected = Number(requestedStage);
+      opened = url.searchParams.getAll('open').map(function (k) { return 'items-' + k; });
+    }
 
     function weekRow(k, title, label) {
       var st = state(k), p = st.p;
@@ -801,8 +1123,7 @@
       var active = g.id === selected;
       tabs += '<button type="button" role="tab" id="tab-stage-' + g.id + '" data-stage="' + g.id +
         '" aria-controls="panel-stage-' + g.id + '" aria-selected="' + active + '" tabindex="' + (active ? '0' : '-1') + '">' +
-        '<span class="stage-id" aria-hidden="true">' + (g.id ? G.pad(g.id) : icon('cap')) + '</span>' +
-        '<span class="stage-tab-title">' + G.bi(g) + '</span></button>';
+        '<span class="stage-tab-title">' + G.bi(g) + '</span><small>' + G.bi(range) + '</small></button>';
       var rows = g.id ? weeks.map(function (w) {
         return weekRow('w' + G.pad(w.n), w, { en: 'Week ' + G.pad(w.n), zh: '第 ' + w.n + ' 周' });
       }).join('') : weekRow('primer', SY.primer, { en: 'Background', zh: '背景知识' }) +
@@ -816,13 +1137,33 @@
         '">' + tabs + '</div><div class="stage-content">' + panels + '</div>';
       var tablist = el.querySelector('.stage-tabs');
       var buttons = Array.from(tablist.querySelectorAll('[role="tab"]'));
+      function saveSyllabus() {
+        var link = new URL(location.href);
+        link.searchParams.set('stage', String(selected));
+        link.searchParams.delete('open');
+        el.querySelectorAll('.stage-panel:not([hidden]) .unit-items[open]').forEach(function (unit) {
+          link.searchParams.append('open', unit.id.slice('items-'.length));
+        });
+        link.hash = 'syllabus';
+        history.replaceState(history.state, '', link);
+      }
+      el.querySelectorAll('.unit-items').forEach(function (unit) {
+        var initial = unit.open;
+        unit.addEventListener('toggle', function () {
+          if (unit.open === initial) return;
+          initial = unit.open;
+          saveSyllabus();
+        });
+      });
       function select(tab) {
+        selected = Number(tab.dataset.stage);
         buttons.forEach(function (button) {
           var active = button === tab;
           button.setAttribute('aria-selected', String(active));
           button.tabIndex = active ? 0 : -1;
           d.getElementById(button.getAttribute('aria-controls')).hidden = !active;
         });
+        saveSyllabus();
       }
       tablist.addEventListener('click', function (event) {
         var tab = event.target.closest('[role="tab"]');
@@ -873,7 +1214,19 @@
     var resumeTxt = '';
     if (lastV && SY[lastV.key]) {
       var p = SY[lastV.key], it = p.items.filter(function (x) { return x.id === lastV.item; })[0];
-      if (res) { res.href = p.file + (it ? '#' + it.id : ''); res.innerHTML = G.bi(lastV.key === 'primer' ? { en: 'Resume the primer', zh: '继续阅读入门背景' } : lastV.key === 'setup' ? { en: 'Resume the setup', zh: '继续配置' } : { en: 'Resume week ' + p.week, zh: '继续第 ' + p.week + ' 周' }) + icon('arrow-r'); }
+      var stepIndex = it && it.checks ? it.checks.indexOf(lastV.step) : -1;
+      var target = stepIndex >= 0 ? 'step-' + lastV.step : it && it.id;
+      var resumeLabel = p.week ? { en: 'Resume week ' + p.week, zh: '继续第 ' + p.week + ' 周' } :
+        lastV.key === 'primer' ? { en: 'Resume the primer', zh: '继续阅读入门背景' } :
+          { en: 'Resume setup', zh: '继续配置' };
+      if (stepIndex >= 0 && lastV.key !== 'setup') {
+        resumeLabel.en += ' · Step ' + (stepIndex + 1);
+        resumeLabel.zh += ' · 第 ' + (stepIndex + 1) + ' 步';
+      }
+      if (res) {
+        res.href = p.file + (target ? '#' + target : '');
+        res.innerHTML = G.bi(resumeLabel) + icon('arrow-r');
+      }
       if (it) resumeTxt = G.bi({ en: 'Last visited: ' + esc(it.en), zh: '上次学到：' + esc(it.zh) });
     }
     if (cp) cp.innerHTML = G.ring(pct, pct + '%', G.t('complete', '完成')) + '<div><b>' + G.bi({ en: 'Your progress', zh: '你的进度' }) + '</b><span>' +

@@ -21,6 +21,10 @@
   };
   var L = 10; /* cm */
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({
+    'w3-display': '缪子飞越材料块的分段径迹，颜色表示物理过程',
+    'w3-hist': '每次穿越的初级步数分布'
+  });
   var cv = el('w3-display'), hc = el('w3-hist');
   var st;
 
@@ -125,6 +129,8 @@
     el('w3-meas').textContent = mean.toFixed(2) + ' ± ' + (sd / Math.sqrt(N)).toFixed(2);
     var at1 = Math.abs(st.p.T - 1000) < 1;
     el('w3-g4').textContent = at1 ? m.g4.toFixed(2) : G.t('only at 1 GeV', '仅 1 GeV');
+    report(N + G.t(' crossings. Mean step count ', ' 次穿越。平均步数 ') + el('w3-meas').textContent +
+      G.t(', predicted ', '，预言值 ') + el('w3-pred').textContent);
   }
   function drawAll() { drawDisplay(); drawTable(); drawHist(); }
   G.onRedraw(drawAll);

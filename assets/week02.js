@@ -22,6 +22,10 @@
   function chargeOf(name) { if (/^nu|anti_nu|gamma/.test(name)) return 0; return /\+$/.test(name) ? 1 : -1; }
 
   var el = function (id) { return document.getElementById(id); };
+  var report = G.plotSummary({
+    'w2-display': '世界体和最近的粒子径迹',
+    'w2-hist': '衰变距离分布，逃逸径迹计入上溢'
+  });
   var cv = el('w2-display'), hc = el('w2-hist');
   var st;
 
@@ -202,6 +206,8 @@
     el('w2-calls').textContent = st.calls.toLocaleString('en');
     var pull = s > 0 && N && isFinite(lam) ? (f - pred) / s : NaN;
     el('w2-pull').textContent = isFinite(pull) ? (pull >= 0 ? '+' : '') + pull.toFixed(2) + ' σ' : '—';
+    report(N + G.t(' tracks. Decay fraction ', ' 条径迹。衰变比例 ') + el('w2-meas').textContent +
+      G.t(', predicted ', '，预言值 ') + el('w2-pred').textContent + G.t('. Escaped ', '。逃逸数 ') + esc);
   }
   function drawText() { el('w2-verbose').innerHTML = verbose(); el('w2-tree').innerHTML = tree(); }
   function drawAll() { drawDisplay(); drawHist(); drawText(); }
