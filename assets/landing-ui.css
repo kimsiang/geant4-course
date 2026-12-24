@@ -34,9 +34,9 @@ button { cursor: pointer; }
 header { background: var(--surface); border-bottom: 1px solid var(--divider); }
 .mast, footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: .7rem; padding-block: .8rem; }
 .brand, .switch { display: inline-flex; gap: .55rem; align-items: center; }
-.brand { font: 650 1.15rem/1 var(--head); color: var(--ink); text-decoration: none; }
+.brand { font: 650 1.15rem/1.15 var(--head); color: var(--ink); text-decoration: none; min-width: 44px; min-height: 44px; }
 .switch { gap: 0; padding: 2px; border: 1px solid var(--divider); border-radius: 7px; }
-.switch button { background: transparent; color: var(--body); border: 0; font: 550 .8rem var(--sans); border-radius: 4px; padding: .45rem .55rem; min-height: 44px; }
+.switch button { background: transparent; color: var(--body); border: 0; font: 550 .8rem var(--sans); border-radius: 4px; padding: .45rem .55rem; min-width: 44px; min-height: 44px; }
 .switch button[aria-pressed="true"] { color: white; background: #20476e; }
 .hero { color: #fff; background: linear-gradient(110deg, #112d4d, #091726); }
 .hero-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: clamp(1.8rem, 5vw, 5rem); align-items: center; padding-block: clamp(2.5rem, 6vw, 5.25rem); }
@@ -49,9 +49,9 @@ h1 .term { display: inline-block; max-width: 100%; }
 .lede { color: #cfdeed; font-size: clamp(1.02rem, 1.35vw, 1.18rem); margin-top: 1.2rem; max-width: 46ch; }
 .actions, .links { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.4rem; margin-top: 1.5rem; }
 .start, .secondary { font-weight: 600; padding-block: .65rem; }
-.start { background: #c0e7ff; color: #0c2944; text-decoration: none; border-radius: 5px; padding-inline: 1rem; }
+.start { position: relative; background: #c0e7ff; color: #0c2944; text-decoration: none; border-radius: 5px; padding-inline: 1rem 2.65rem; }
 .start:hover { background: #e3f3ff; }
-.start > span:last-child { margin-left: .5rem; }
+.start > span:last-child { position: absolute; inset-inline-end: 1rem; top: 50%; transform: translateY(-50%); }
 .secondary { color: #f2f7ff; }
 .hero-art { overflow: hidden; background: #050c15; border: 1px solid #39516c; border-radius: 8px; }
 .hero-art img { width: 100%; height: auto; aspect-ratio: 1.75; display: block; object-fit: cover; }
@@ -107,7 +107,7 @@ footer .wrap { padding-block: 1.2rem; font-size: .88rem; }
 @media (max-width: 560px) {
   .console { grid-template-columns: minmax(0,1fr); }
   .mast, footer .wrap, .hero-art figcaption, .plot-title { flex-wrap: wrap; }
-  .brand { max-width: 100%; flex: 1 1 7rem; }
+  .brand { max-width: 100%; flex: 1 1 7rem; font-size: 1rem; }
   .brand svg { flex-shrink: 0; }
   .switch { max-width: 100%; }
   .switch button { padding-inline: min(2vw, .5rem); }

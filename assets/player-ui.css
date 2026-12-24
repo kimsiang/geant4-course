@@ -188,12 +188,15 @@ html[data-lang="both"] .player .stage b [lang="zh-Hans"]::before { content: " / 
 }
 @media (max-width: 620px) {
   .has-player .tb-in { padding-inline: 8px; }
+  .has-player .topbar .brand { justify-content: center; }
   .has-player .topbar .lang button { padding-inline: 8px; }
   /* Keep the icon-only home link named when the visible wordmark is compact. */
   .has-player .topbar .brand .wm { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 360px) {
-  .has-player .tb-prog .pbar { display: none; }
+  .has-player .tb-in { column-gap: 4px; }
+  .has-player .nav-toggle { padding-inline: 7px; }
+  .has-player .topbar .lang button { padding-inline: 6px; }
 }
 
 /* Technical identifiers can be longer than a phone column in either language. */
@@ -201,7 +204,16 @@ html[data-lang="both"] .player .stage b [lang="zh-Hans"]::before { content: " / 
 .player .dl .btn-s { max-width: 100%; }
 .player .hero h1 { text-wrap: balance; }
 @media (max-width: 620px) {
-  html[data-lang="both"] .player :is(.hero-cta, .done-cta) a > span[lang="zh-Hans"]::before { content: none; }
+  html[data-lang="both"] .player :is(.hero-cta, .done-cta) a > span[lang="en"] + span[lang="zh-Hans"]::before { content: none; }
+  .player :is(.hero-cta, .done-cta) .btn-p {
+    position: relative;
+    text-align: center;
+    padding-inline: 26px 34px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px 10px;
+  }
+  .player :is(.hero-cta, .done-cta) .btn-p > .ic { position: absolute; right: 10px; }
   html[data-lang="both"] .player .hero-cta .btn-s {
     position: relative;
     display: grid;

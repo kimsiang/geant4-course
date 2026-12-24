@@ -1196,8 +1196,8 @@
     else pre.before(tools);
     function refresh() {
       if (!pre.clientWidth) return;
-      var wide = pre.scrollWidth > pre.clientWidth + 1;
-      var tall = pre.scrollHeight > pre.clientHeight + 1;
+      var wide = pre.scrollWidth > pre.clientWidth;
+      var tall = pre.scrollHeight > pre.clientHeight;
       var full = pre.classList.contains('full-code');
       var wrapped = pre.classList.contains('wrap-code');
       expand.hidden = !tall && !full;
@@ -1210,11 +1210,13 @@
       else pre.removeAttribute('tabindex');
     }
     window.addEventListener('g4c:lang', refresh);
+    // A font swap can change the scroll extent without resizing the code box.
+    if (d.fonts) d.fonts.addEventListener('loadingdone', refresh);
+    window.addEventListener('load', refresh);
     if (window.ResizeObserver) {
       new ResizeObserver(refresh).observe(pre);
     } else {
       window.addEventListener('resize', refresh);
-      window.addEventListener('load', refresh);
       var details = pre.closest('details');
       if (details) details.addEventListener('toggle', refresh);
       refresh();
