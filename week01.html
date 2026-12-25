@@ -10,6 +10,7 @@
 <script>try{var l=JSON.parse(localStorage.getItem('g4c.lang'))}catch(e){}document.documentElement.setAttribute('data-lang',l||((navigator.language||'').toLowerCase().indexOf('zh')===0?'zh':'en'));</script>
 <!--shell:og--><meta property="og:title" content="A Monte Carlo primer · From Track to Truth"><meta property="og:image" content="media/brand/w01.webp"><meta name="theme-color" content="#060B16"><!--/shell:og-->
 <link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/fonts/noto-sc.css">
 <link rel="stylesheet" href="assets/course.css">
 <link rel="stylesheet" href="assets/player-ui.css">
 </head>
@@ -23,21 +24,16 @@
 <!--/shell:nav-->
   <!-- HERO -->
   <!--shell:crumbs--><nav class="crumbs" aria-label="Breadcrumb / 路径"><a href="index.html"><span lang="en">From Track to Truth</span><span lang="zh-Hans">从径迹到真相</span></a><span aria-hidden="true">›</span><span><span lang="en">Stage 1 · See it</span><span lang="zh-Hans">第 1 阶段 · 观测</span></span><span aria-hidden="true">›</span><span aria-current="page"><span lang="en">Week 1</span><span lang="zh-Hans">第 1 周</span></span></nav><!--/shell:crumbs-->
-  <section class="hero" aria-labelledby="h-hero">
+  <section class="hero" aria-labelledby="h-hero" data-study-min="120">
     <header class="lesson-masthead"><div class="lesson-title"><p class="prompt">Python · NumPy</p>
       <h1 id="h-hero" class="bi"><span lang="en">What fraction of muons entering the upper layer reach the lower one?</span><span lang="zh-Hans">穿过上层探测器的缪子中，有多少能到达下层？</span></h1></div><!--shell:cover--><figure class="wk-cover" aria-hidden="true"><img src="media/brand/w01.webp" srcset="media/brand/w01-800.webp 800w, media/brand/w01.webp 1600w" sizes="(max-width: 620px) 95vw, 460px" alt="" width="1600" height="640" decoding="async" fetchpriority="high"></figure><!--/shell:cover--></header>
     <div>
       <!--shell:cta--><div class="hero-cta"><a class="btn-p" href="#s-goals" data-resume="w01"><span lang="en">Start</span><span lang="zh-Hans">开始</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-r"/></svg></a><a class="btn-s" href="#s-task"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lab"/></svg><span lang="en">Open Python lab</span><span lang="zh-Hans">进入 Python 实验</span></a><span class="hero-sum"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span lang="en">12 items · about 2 h</span><span lang="zh-Hans">12 项 · 约 2 小时</span></span></div><!--/shell:cta-->
       <p class="lede" lang="en">You build a small Monte Carlo in pure Python: sample muon directions, send them through a two-layer telescope, count what arrives, and attach an uncertainty to the count. Every later Geant4 measurement in this course pays the same statistical tax you meet here.</p>
       <p class="lede" lang="zh-Hans">先用纯 Python 写一个小型蒙特卡罗：抽样缪子方向，让它们穿过双层望远镜，统计到达的数目，并给结果配上不确定度。本课程之后每一个 Geant4 测量都要缴纳你在这里第一次遇到的“统计税”。</p>
-      <ul class="meta">
-        <li class="stage"><b>1 · <span lang="en">See it</span><span lang="zh-Hans">观测</span></b><span lang="en">stage</span><span lang="zh-Hans">阶段</span></li>
-        <li><b>Lab 1</b><span lang="en">hands-on lab</span><span lang="zh-Hans">动手实验</span></li>
-        <li><b>≈ 2 h</b><span lang="en">study session</span><span lang="zh-Hans">学习时长</span></li>
-      </ul>
       </div>
-    <div class="statbox" role="table" aria-label="Week summary">
-      <div role="row"><span role="cell">week01</span></div>
+    <div class="statbox" role="table" aria-label="Week summary" data-label-zh="本周概要">
+      <div role="row"><span role="cell"><span lang="en">Lab 1</span><span lang="zh-Hans">实验 1</span></span></div>
       <div role="row"><span role="cell"><span lang="en">Language</span><span lang="zh-Hans">编程语言</span></span><span role="cell">Python 3 + NumPy</span></div>
       <div role="row"><span role="cell">Geant4</span><span role="cell"><span lang="en">not yet (Week 2)</span><span lang="zh-Hans">暂不使用（第 2 周）</span></span></div>
       <div role="row"><span role="cell"><span lang="en">Observable</span><span lang="zh-Hans">可观测量</span></span><span role="cell">ε = k/N ± σ<sub>ε</sub></span></div>
@@ -127,7 +123,10 @@
         <p lang="zh-Hans"><dfn>蒙特卡罗方法</dfn>是一类通过重复<dfn>随机抽样<span class="kt" lang="en">random sampling</span></dfn>来求解确定性或随机性问题的数值方法：为所求的量建立概率模型，反复抽样并计数，用样本统计量估计真值，并用统计涨落给出不确定度。</p>
       </div>
 
-      <div class="flow" role="img" aria-label="The Monte Carlo loop of this week"><b>physics question</b> <span class="a">→</span> sample θ, φ, x, y <span class="a">→</span> propagate track <span class="a">→</span> telescope hit? <span class="a">→</span> <b>count k/N</b><br><span class="a">model</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="a">randomness</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="a">geometry</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="a">observable</span></div>
+      <div class="flow" role="group" aria-label="The Monte Carlo loop of this week" data-label-zh="本周的蒙特卡罗模拟流程">
+        <span lang="en"><b>physics question</b> (model) → sample θ, φ, x, y (randomness) → propagate track (geometry) → telescope hit? → <b>count k/N</b> (observable)</span>
+        <span lang="zh-Hans"><b>物理问题</b>（模型）→ 抽样 θ、φ、x、y（随机性）→ 推进径迹（几何）→ 是否击中望远镜？ → <b>统计 k/N</b>（可观测量）</span>
+      </div>
       <p class="cap"><span lang="en">Figure 1.1. Define a physical question, sample a population, propagate each trial through a minimal geometry, and turn the outcome into a measurable conditional transmission probability.</span><span lang="zh-Hans">图 1.1　提出物理问题，抽样一个总体，让每次试验穿过最简几何，把结果变成可测量的条件透射概率。</span></p>
 
       <div class="aside">
@@ -152,7 +151,7 @@
 
       <p lang="en">The measured quantity is a <strong>conditional transmission probability</strong>: the fraction of trajectories that have already crossed the upper layer and then also cross the lower layer. It is not the full geometric acceptance of a detector exposed to a flux. The estimate and its uncertainty are</p>
       <p lang="zh-Hans">所测的量是<strong>条件透射概率</strong>：在已经穿过上层的径迹中，同时也穿过下层的比例。它不是探测器在通量照射下的完整几何接受度。估计值及其不确定度为</p>
-      <div class="eq" role="math" aria-label="epsilon approximately k over N, sigma epsilon approximately square root of epsilon times one minus epsilon over N">
+      <div class="eq" role="math" aria-label="epsilon approximately k over N, sigma epsilon approximately square root of epsilon times one minus epsilon over N" data-label-zh="透射率 ε 约为 k 除以 N。其标准误差约为 ε 乘以一减 ε，再除以 N，最后开平方。">
         <span><i>ε</i> ≃ <span class="frac"><span><i>k</i></span><span><i>N</i></span></span>,</span>
         <span><i>σ</i><sub><i>ε</i></sub> ≃ <span class="sqrt"><span><span class="frac"><span><i>ε</i>(1 − <i>ε</i>)</span><span><i>N</i></span></span></span></span></span>
         <span class="eqno">(1.1)</span>
@@ -242,9 +241,9 @@ hit = (np.abs(x1) &lt; L / 2) &amp; (np.abs(y1) &lt; L / 2)</pre>
       <div class="panels">
         <div>
           <p class="panel-title"><span lang="en">this sample</span><span lang="zh-Hans">当前样本</span></p>
-          <div class="statbox" role="table" aria-label="Transmission estimate">
-            <div role="row"><span role="cell">transmission</span></div>
-            <div role="row"><span role="cell">Entries N</span><span role="cell" id="r-N">0</span></div>
+          <div class="statbox" role="table" aria-label="Transmission estimate" data-label-zh="透射率估计">
+            <div role="row"><span role="cell"><span lang="en">transmission</span> <span lang="zh-Hans">透射率</span></span></div>
+            <div role="row"><span role="cell"><span lang="en">Entries N</span> <span lang="zh-Hans">总数 N</span></span><span role="cell" id="r-N">0</span></div>
             <div role="row"><span role="cell"><span lang="en">transmitted k</span><span lang="zh-Hans">透射数 k</span></span><span role="cell" id="r-k">0</span></div>
             <div role="row"><span role="cell">ε̂ = k/N</span><span role="cell" id="r-e">—</span></div>
             <div role="row"><span role="cell">σ<sub>ε</sub></span><span role="cell" id="r-s">—</span></div>
@@ -284,7 +283,7 @@ hit = (np.abs(x1) &lt; L / 2) &amp; (np.abs(y1) &lt; L / 2)</pre>
   <!-- HANDS-ON -->
   <section class="run item" id="s-task" data-type="lab" data-min="45" aria-labelledby="h-task">
     <p class="item-tag"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lab"/></svg><span class="t"><span lang="en">Hands-on lab</span><span lang="zh-Hans">动手实验</span></span><span class="d"><span lang="en">45 min</span><span lang="zh-Hans">45 分钟</span></span></p>
-    <p class="cmd">/control/shell python3 telescope_transmission.py<span lang="en">hands-on · Lab 1</span><span lang="zh-Hans">动手任务 · 实验 1</span></p>
+    <p class="cmd">telescope_transmission.py<span lang="en">hands-on · Lab 1</span><span lang="zh-Hans">动手任务 · 实验 1</span></p>
     <div class="prose">
       <h2 id="h-task" class="bi"><span lang="en">Run it, validate it, break it, then give it a real sky.</span><span lang="zh-Hans">运行、验证、破坏，再换上真实的天空。</span></h2>
       <!--shell:dl--><p class="dl"><a class="btn-s" href="downloads/week01-code.zip" download><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-code"/></svg><span lang="en">Download all files for this lab (zip)</span><span lang="zh-Hans">下载本实验的全部文件（zip）</span></a><a class="dl-all" href="downloads/geant4-course-code.zip" download><span lang="en">all weeks</span><span lang="zh-Hans">全部周次</span></a></p><!--/shell:dl-->
@@ -297,8 +296,8 @@ hit = (np.abs(x1) &lt; L / 2) &amp; (np.abs(y1) &lt; L / 2)</pre>
 <pre id="c-s1">python3 -m venv ~/g4c &amp;&amp; source ~/g4c/bin/activate
 pip install numpy
 python3 -c "import numpy; print(numpy.__version__)"</pre></div>
-          <p lang="en">On Windows without WSL, use PowerShell instead (if activation is blocked, run <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once). In mainland China add <code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code> to <code>pip install</code>. From Week 2 on you need Linux, macOS or WSL2: see <a href="setup.html">Week 0 · Set up your computer</a>.</p>
-          <p lang="zh-Hans">在没有 WSL 的 Windows 上，请改用 PowerShell（如果激活被阻止，先运行一次 <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>）。在中国大陆，给 <code>pip install</code> 加上 <code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code>。从第 2 周起需要 Linux、macOS 或 WSL2：见<a href="setup.html">第 0 周 · 配置你的电脑</a>。</p>
+          <p lang="en">On Windows without WSL, use PowerShell instead (if activation is blocked, run <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once). In mainland China add <code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code> to <code>pip install</code>. From Week 2 on you need Linux, macOS or WSL2: see <a href="setup.html?from=w01-s1">Week 0 · Set up your computer</a>.</p>
+          <p lang="zh-Hans">在没有 WSL 的 Windows 上，请改用 PowerShell（如果激活被阻止，先运行一次 <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>）。在中国大陆，给 <code>pip install</code> 加上 <code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code>。从第 2 周起需要 Linux、macOS 或 WSL2：见<a href="setup.html?from=w01-s1">第 0 周 · 配置你的电脑</a>。</p>
           <div class="code"><div class="code-head"><span class="l"><b>Windows PowerShell</b><span class="tag analysis">ANALYSIS</span></span><button class="copy" type="button" data-copy="c-s1w">copy</button></div>
 <pre id="c-s1w">py -3 -m venv $HOME\g4c
 $HOME\g4c\Scripts\Activate.ps1
@@ -429,8 +428,8 @@ N= 100000 eps=0.1341 sigma=0.0011 rel.unc.=0.80%</pre></div>
         </li>
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Prepare for Week 2: install and check Geant4</span><span lang="zh-Hans">为第 2 周做准备：安装并检查 Geant4</span></h3><label class="done" for="w01-s7"><input type="checkbox" id="w01-s7" data-progress="w01"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
-          <p lang="en">Next week the same experiment moves into Geant4. The core weeks target Geant4 11.4 with C++17. If you have not installed it yet, follow <a href="setup.html">Week 0 · Set up your computer</a> now (plan 1–3 hours; Windows users go through WSL2 or the container). Then activate your Geant4 environment and run:</p>
-          <p lang="zh-Hans">下周同一个实验将搬进 Geant4。核心周次以 Geant4 11.4 和 C++17 为目标。如果还没有安装，现在就按<a href="setup.html">第 0 周 · 配置你的电脑</a>操作（预留 1–3 小时；Windows 用户通过 WSL2 或容器）。然后激活 Geant4 环境并运行：</p>
+          <p lang="en">Next week the same experiment moves into Geant4. The core weeks target Geant4 11.4 with C++17. If you have not installed it yet, follow <a href="setup.html?from=w01-s7">Week 0 · Set up your computer</a> now (plan 1–3 hours; Windows users go through WSL2 or the container). Then activate your Geant4 environment and run:</p>
+          <p lang="zh-Hans">下周同一个实验将搬进 Geant4。核心周次以 Geant4 11.4 和 C++17 为目标。如果还没有安装，现在就按<a href="setup.html?from=w01-s7">第 0 周 · 配置你的电脑</a>操作（预留 1–3 小时；Windows 用户通过 WSL2 或容器）。然后激活 Geant4 环境并运行：</p>
           <div class="code"><div class="code-head"><span class="l"><b>terminal</b><span class="tag geant4">GEANT4</span></span><button class="copy" type="button" data-copy="c-s7">copy</button></div>
 <pre id="c-s7">geant4-config --version
 geant4-config --check-datasets
@@ -610,7 +609,7 @@ Mixed units: L in cm, d in m.
 
   <!--shell:done--><section class="wk-done" id="s-complete" data-key="w01" data-week="1" aria-labelledby="h-complete"><h2 id="h-complete" class="bi"><span lang="en">Your progress on this page</span><span lang="zh-Hans">本页学习进度</span></h2><div class="wk-done-body"></div></section><!--/shell:done-->
 
-  <nav class="pager" id="pager" aria-label="Week navigation"></nav>
+  <nav class="pager" id="pager" aria-label="Week navigation" data-label-zh="课程周次导航"></nav>
 
   <footer>
     <span>From Track to Truth · Muon Physics Group, TDLI · Shanghai</span>

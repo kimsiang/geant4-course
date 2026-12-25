@@ -10,6 +10,7 @@
 <script>try{var l=JSON.parse(localStorage.getItem('g4c.lang'))}catch(e){}document.documentElement.setAttribute('data-lang',l||((navigator.language||'').toLowerCase().indexOf('zh')===0?'zh':'en'));</script>
 <!--shell:og--><meta property="og:title" content="Run, Event, Track, Step · From Track to Truth"><meta property="og:image" content="media/brand/w02.webp"><meta name="theme-color" content="#060B16"><!--/shell:og-->
 <link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/fonts/noto-sc.css">
 <link rel="stylesheet" href="assets/course.css">
 <link rel="stylesheet" href="assets/player-ui.css">
 </head>
@@ -23,21 +24,16 @@
 <!--/shell:nav-->
   <!-- HERO -->
   <!--shell:crumbs--><nav class="crumbs" aria-label="Breadcrumb / 路径"><a href="index.html"><span lang="en">From Track to Truth</span><span lang="zh-Hans">从径迹到真相</span></a><span aria-hidden="true">›</span><span><span lang="en">Stage 1 · See it</span><span lang="zh-Hans">第 1 阶段 · 观测</span></span><span aria-hidden="true">›</span><span aria-current="page"><span lang="en">Week 2</span><span lang="zh-Hans">第 2 周</span></span></nav><!--/shell:crumbs-->
-  <section class="hero" aria-labelledby="h-hero">
+  <section class="hero" aria-labelledby="h-hero" data-study-min="120">
     <header class="lesson-masthead"><div class="lesson-title"><p class="prompt"><span lang="en">Run · Event · Track · Step</span><span lang="zh-Hans">运行 · 事例 · 径迹 · 步</span></p>
       <h1 id="h-hero" class="bi"><span lang="en">How does Geant4 follow a particle?</span><span lang="zh-Hans">Geant4 如何追踪一个粒子？</span></h1></div><!--shell:cover--><figure class="wk-cover" aria-hidden="true"><img src="media/brand/w02.webp" srcset="media/brand/w02-800.webp 800w, media/brand/w02.webp 1600w" sizes="(max-width: 620px) 95vw, 460px" alt="" width="1600" height="640" decoding="async" fetchpriority="high"></figure><!--/shell:cover--></header>
     <div>
       <!--shell:cta--><div class="hero-cta"><a class="btn-p" href="#s-goals" data-resume="w02"><span lang="en">Start</span><span lang="zh-Hans">开始</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-r"/></svg></a><a class="btn-s" href="#s-task"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lab"/></svg><span lang="en">Go to the lab</span><span lang="zh-Hans">直接去实验</span></a><span class="hero-sum"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span lang="en">12 items · about 2 h</span><span lang="zh-Hans">12 项 · 约 2 小时</span></span></div><!--/shell:cta-->
       <p class="lede" lang="en">You take a Geant4 application that already works and change only the particle, its energy, its starting point and its direction. Only after you have watched it run do you learn the event model that made it work.</p>
       <p class="lede" lang="zh-Hans">拿到一个已经能运行的 Geant4 程序，只改动粒子种类、能量、起点和方向。先看它跑起来，再学习背后让它运转的事例模型。</p>
-      <ul class="meta">
-        <li class="stage"><b>1 · <span lang="en">See it</span><span lang="zh-Hans">观测</span></b><span lang="en">stage</span><span lang="zh-Hans">阶段</span></li>
-        <li><b>Lab 2</b><span lang="en">hands-on lab</span><span lang="zh-Hans">动手实验</span></li>
-        <li><b>≈ 2 h</b><span lang="en">study session</span><span lang="zh-Hans">学习时长</span></li>
-      </ul>
       </div>
-    <div class="statbox" role="table" aria-label="Week summary">
-      <div role="row"><span role="cell">week02</span></div>
+    <div class="statbox" role="table" aria-label="Week summary" data-label-zh="本周概要">
+      <div role="row"><span role="cell"><span lang="en">Lab 2</span><span lang="zh-Hans">实验 2</span></span></div>
       <div role="row"><span role="cell"><span lang="en">Language</span><span lang="zh-Hans">编程语言</span></span><span role="cell">C++17 · Geant4 11.4</span></div>
       <div role="row"><span role="cell"><span lang="en">World</span><span lang="zh-Hans">世界体</span></span><span role="cell"><span lang="en">3 m vacuum cube</span><span lang="zh-Hans">3 m 真空立方体</span></span></div>
       <div role="row"><span role="cell"><span lang="en">Primary</span><span lang="zh-Hans">初级粒子</span></span><span role="cell">1 GeV μ⁻, z = −1 m, +z</span></div>
@@ -124,7 +120,10 @@
         <p lang="en">A <dfn>Run</dfn> consists of one or more <dfn>Events</dfn>, all sharing the same detector construction and physics settings. Each Event contains one or more <dfn>Tracks</dfn>, each the complete history of a single particle from creation to termination. Each Track is divided into a sequence of <dfn>Steps</dfn>, each ending at a geometric boundary crossing or at the occurrence of a physics process.</p>
         <p lang="zh-Hans">一次<dfn>运行</dfn>（Run）包含一个或多个<dfn>事例</dfn>（Event），它们共享同一套探测器构建和物理设置；每个事例包含一条或多条<dfn>径迹</dfn>（Track），每条径迹是单个粒子从产生到消失的完整历史；每条径迹又被离散为一串<dfn>步</dfn>（Step），每一步结束于穿越几何边界或某个物理过程的发生。</p>
       </div>
-      <div class="flow" role="img" aria-label="Run contains events, events contain tracks, tracks contain steps"><b>Run</b> <span class="a">→</span> Event 0, Event 1, … <span class="a">→</span> Track 1, Track 2, … <span class="a">→</span> <b>Step 1, Step 2, …</b><br><span class="a">/run/beamOn N&nbsp;&nbsp;&nbsp;GeneratePrimaries()&nbsp;&nbsp;&nbsp;&nbsp;one particle each&nbsp;&nbsp;&nbsp;&nbsp;boundary or process</span></div>
+      <div class="flow" role="group" aria-label="Run contains events, events contain tracks, tracks contain steps" data-label-zh="运行、事例、径迹与步的层级关系">
+        <span lang="en"><b>Run</b> (/run/beamOn N) → Event 0, Event 1, … (GeneratePrimaries()) → Track 1, Track 2, … (one particle each) → <b>Step 1, Step 2, …</b> (boundary or process)</span>
+        <span lang="zh-Hans"><b>运行</b>（/run/beamOn N）→ 事例 0、1、…（GeneratePrimaries()）→ 径迹 1、2、…（每条对应一个粒子）→ <b>步 1、2、…</b>（边界或物理过程）</span>
+      </div>
       <p class="cap"><span lang="en">Figure 2.1. A run contains events, events contain tracks, and tracks advance through steps. GEANT3 used the same run/event/track/step hierarchy; other transport codes (FLUKA, MCNP) count primaries and histories, and the mapping is similar but not one to one.</span><span lang="zh-Hans">图 2.1　运行包含事例，事例包含径迹，径迹由步推进。GEANT3 使用同样的运行/事例/径迹/步层次；其他输运程序（FLUKA、MCNP）以初级粒子和历史（history）计数，对应关系相近但并非一一对应。</span></p>
     </div>
   </section>
@@ -185,7 +184,7 @@ A common recipe starts the muon "outside the world volume's boundary".
       <h2 id="h-decay" class="bi"><span lang="en">The muon does not decay because 6.9 km is longer than 2.5 m, not because the world is empty.</span><span lang="zh-Hans">缪子不衰变，是因为 6.9 km 远大于 2.5 m，而不是因为世界是空的。</span></h2>
       <p lang="en">With no matter in the world, the muon loses no energy and scatters off nothing. It flies in a straight line at constant velocity until it leaves the world. Decay is a different matter: it is a property of the particle itself, simulated whether or not matter is present. A particle with mean lifetime τ, moving with βγ = <i>p</i>/<i>mc</i>, travels on average</p>
       <p lang="zh-Hans">世界中没有物质时，缪子不损失能量、也不被散射，只以恒定速度沿直线飞出世界。衰变则是另一回事：它是粒子自身的性质，有没有物质都会被模拟。平均寿命为 τ、βγ = <i>p</i>/<i>mc</i> 的粒子，平均飞行距离为</p>
-      <div class="eq" role="math" aria-label="lambda equals beta gamma c tau, and the probability of decaying within a path l is 1 minus exp of minus l over lambda">
+      <div class="eq" role="math" aria-label="lambda equals beta gamma c tau, and the probability of decaying within a path l is 1 minus exp of minus l over lambda" data-label-zh="平均衰变长度 λ 等于 β、γ、光速 c 与寿命 τ 的乘积。在长度 ℓ 内衰变的概率为一减去 e 的幂，指数为负 ℓ 除以 λ。">
         <span><i>λ</i> = <i>βγcτ</i>,</span>
         <span><i>P</i><sub>decay</sub>(ℓ) = 1 − e<sup>−ℓ/<i>λ</i></sup></span>
         <span class="eqno">(2.1)</span>
@@ -253,8 +252,8 @@ A common recipe starts the muon "outside the world volume's boundary".
       </div>
       <div class="panels">
         <div>
-          <div class="statbox" role="table" aria-label="Decay summary">
-            <div role="row"><span role="cell">decay</span></div>
+          <div class="statbox" role="table" aria-label="Decay summary" data-label-zh="衰变统计">
+            <div role="row"><span role="cell"><span lang="en">decay</span> <span lang="zh-Hans">衰变</span></span></div>
             <div role="row"><span role="cell">βγ</span><span role="cell" id="w2-bg">—</span></div>
             <div role="row"><span role="cell">λ = βγcτ</span><span role="cell" id="w2-lam">—</span></div>
             <div role="row"><span role="cell"><span lang="en">path to boundary ℓ</span><span lang="zh-Hans">到边界路径 ℓ</span></span><span role="cell" id="w2-D">—</span></div>
@@ -607,7 +606,7 @@ grep -m1 -A8 "Particle = mu-" pion.log</pre></div>
           <p lang="zh-Hans">具体计数取决于随机数序列，而 <code>FTFP_BERT</code> 消耗随机数的方式与我们的测试物理列表不同，所以要像第 1 周那样以 σ 为单位比较。第二条命令会显示一个 Parent ID 为 1、在衰变点产生的缪子。Geant4 先输运它、后输运反中微子（径迹 3 先于径迹 2），因为最新产生的次级粒子最先处理。</p>
         </li>
         <li>
-          <div class="step-head"><h3 class="bi"><span lang="en">Optional: watch it in the viewer</span><span lang="zh-Hans">选做：在可视化窗口中观察</span></h3><label class="done" for="w02-s8"><input type="checkbox" id="w02-s8" data-progress="w02"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
+          <div class="step-head"><h3 class="bi"><span lang="en">Optional: watch it in the viewer</span><span lang="zh-Hans">选做：在可视化窗口中观察</span></h3><label class="done" for="w02-s8"><input type="checkbox" id="w02-s8" data-progress="w02" data-optional><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
           <p lang="en">Run <code>./week02</code> with no argument. <code>vis.mac</code> opens the default viewer, draws the world, and fires 10 muons along the z-axis. At the <code>Session:</code> prompt try <code>/gun/particle pi-</code>, <code>/gun/energy 100 MeV</code>, <code>/run/beamOn 20</code> and look for kinks. The viewer is for diagnosis; the counting in step 7 is the measurement.</p>
           <p lang="zh-Hans">不带参数运行 <code>./week02</code>，<code>vis.mac</code> 会打开默认可视化窗口，画出世界，并沿 z 轴发射 10 个缪子。在 <code>Session:</code> 提示符下输入 <code>/gun/particle pi-</code>、<code>/gun/energy 100 MeV</code>、<code>/run/beamOn 20</code>，寻找折线。可视化用于诊断，第 7 步的计数才是测量。</p>
         </li>
@@ -800,7 +799,7 @@ Gun randomised in the constructor, expecting new values each event.
 
   <!--shell:done--><section class="wk-done" id="s-complete" data-key="w02" data-week="2" aria-labelledby="h-complete"><h2 id="h-complete" class="bi"><span lang="en">Your progress on this page</span><span lang="zh-Hans">本页学习进度</span></h2><div class="wk-done-body"></div></section><!--/shell:done-->
 
-  <nav class="pager" id="pager" aria-label="Week navigation"></nav>
+  <nav class="pager" id="pager" aria-label="Week navigation" data-label-zh="课程周次导航"></nav>
 
   <footer>
     <span>From Track to Truth · Muon Physics Group, TDLI · Shanghai</span>

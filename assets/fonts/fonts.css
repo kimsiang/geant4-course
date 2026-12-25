@@ -1,6 +1,5 @@
 /* Inter variable 5.3.0 (Fontsource distribution), Noto Sans SC and IBM Plex Mono.
    Script ranges load independently. Sources and licenses are documented in README.md. */
-@import url("./noto-sc.css");
 
 :root {
   --zh: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;

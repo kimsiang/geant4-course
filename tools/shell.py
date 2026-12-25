@@ -266,9 +266,14 @@ def process(name, out_dir):
     if wk and js.exists():
         nquiz = js.read_text(encoding="utf-8").count("prompt:")
 
-    # stated study time (hero meta "≈ 2.5 h")
-    mt = re.search(r"<b>≈ ([\d.]+) h</b>", text)
-    total = int(round(float(mt.group(1)) * 60)) if mt else STUDY_MIN.get(wk)
+    # The summary next to the lab link already displays the total. Older
+    # lessons may still keep the estimate in a "≈ 2.5 h" metadata row.
+    estimate = re.search(r'data-study-min="([0-9]+)"', text)
+    if estimate:
+        total = int(estimate.group(1))
+    else:
+        mt = re.search(r"<b>≈ ([\d.]+) h</b>", text)
+        total = int(round(float(mt.group(1)) * 60)) if mt else STUDY_MIN.get(wk)
 
     # ---- collect items
     items = []
@@ -283,10 +288,12 @@ def process(name, out_dir):
         sid = old_id.group(1) if old_id else "s-" + (lab_id.group(1)[2:] if lab_id else str(len(items)))
         t_en, t_zh = titles(kind, html.unescape(strip_tags(c.group(2))), html.unescape(strip_tags(c.group(3))))
         fixed = re.search(r'data-min-set="(\d+)"', attrs)
-        checks = [tag for tag in re.findall(r'<input type="checkbox"[^>]*>', body)
-                  if (kind == "review" or "data-progress=" in tag) and "data-optional" not in tag]
-        step_ids = [re.search(r'id="([^"]+)"', tag).group(1) for tag in checks]
-        items.append(dict(checks=step_ids, id=sid, kind=kind, en=t_en, zh=t_zh, min=int(fixed.group(1)) if fixed else minutes(kind, body, nquiz),
+        # Optional steps have a resumable address but do not count toward completion.
+        steps = {re.search(r'id="([^"]+)"', tag).group(1): tag
+                 for tag in re.findall(r'<input type="checkbox"[^>]*>', body)
+                 if kind == "review" or "data-progress=" in tag}
+        checks = [step for step, tag in steps.items() if "data-optional" not in tag]
+        items.append(dict(checks=checks, steps=list(steps), id=sid, kind=kind, en=t_en, zh=t_zh, min=int(fixed.group(1)) if fixed else minutes(kind, body, nquiz),
                           fixed=bool(fixed), span=m.span()))
     if not items:
         raise SystemExit(f"{name}: no items found")
@@ -342,19 +349,16 @@ def process(name, out_dir):
         crumb_en, crumb_zh = f"Stage {W['stage']} · {s_en}", f"第 {W['stage']} 阶段 · {s_zh}"
         week_en, week_zh = f"Week {wk} of 12", f"第 {wk} / 12 周"
 
-    # ---- hero stage chip: bilingual stage name
-    if not is_primer:
-        st = WEEKS[wk]["stage"]
-        chip = (f'<li class="stage"><b>{st} · <span lang="en">{STAGES[st][0]}</span><span lang="zh-Hans">{STAGES[st][1]}</span></b>'
-                '<span lang="en">stage</span><span lang="zh-Hans">阶段</span></li>')
-        text = re.sub(r'<li class="stage">.*?</li>', lambda _: chip, text, count=1, flags=re.S)
-
     # ---- self-hosted fonts instead of Google Fonts (blocked or slow in mainland China)
     text = re.sub(r'<link rel="preconnect" href="https://fonts\.(googleapis|gstatic)\.com"[^>]*>\n?', "", text)
     text = re.sub(r'<link rel="stylesheet" href="https://fonts\.googleapis\.com/[^"]*">\n?', "", text)
     if 'assets/fonts/fonts.css' not in text:
         text = text.replace('<link rel="stylesheet" href="assets/course.css">',
                             '<link rel="stylesheet" href="assets/fonts/fonts.css">\n<link rel="stylesheet" href="assets/course.css">', 1)
+
+    if 'assets/fonts/noto-sc.css' not in text:
+        fonts = '<link rel="stylesheet" href="assets/fonts/fonts.css">'
+        text = text.replace(fonts, fonts + '\n<link rel="stylesheet" href="assets/fonts/noto-sc.css">', 1)
 
     if 'assets/player-ui.css' not in text:
         text = text.replace('<link rel="stylesheet" href="assets/course.css">',
@@ -472,7 +476,8 @@ def process(name, out_dir):
     (out_dir / name).write_text(text, encoding="utf-8")
     return dict(key=key, week=wk, file=name, en=w_en, zh=w_zh, total=sum_min,
                 items=[dict(id=it["id"], type=it["kind"], en=it["en"], zh=it["zh"], min=it["min"],
-                            **({"checks": it["checks"]} if it["checks"] else {})) for it in items])
+                            **({"checks": it["checks"]} if it["checks"] else {}),
+                            **({"steps": it["steps"]} if it["steps"] != it["checks"] else {})) for it in items])
 
 
 def main():

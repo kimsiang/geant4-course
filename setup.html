@@ -10,6 +10,7 @@
 <script>try{var l=JSON.parse(localStorage.getItem('g4c.lang'))}catch(e){}document.documentElement.setAttribute('data-lang',l||((navigator.language||'').toLowerCase().indexOf('zh')===0?'zh':'en'));</script>
 <!--shell:og--><meta property="og:title" content="Week 0 · Set up your computer · From Track to Truth"><meta property="og:image" content="media/brand/setup.webp"><meta name="theme-color" content="#060B16"><!--/shell:og-->
 <link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/fonts/noto-sc.css">
 <link rel="stylesheet" href="assets/course.css">
 <link rel="stylesheet" href="assets/player-ui.css">
 </head>
@@ -35,7 +36,7 @@
         <li><b>3</b><span lang="en">routes: conda · container · WSL2</span><span lang="zh-Hans">条路线：conda · 容器 · WSL2</span></li>
       </ul>
       </div>
-    <div class="statbox" role="table" aria-label="What you install">
+    <div class="statbox" role="table" aria-label="What you install" data-label-zh="安装清单">
       <div role="row"><span role="cell"><span lang="en">you install</span><span lang="zh-Hans">你要安装</span></span></div>
       <div role="row"><span role="cell">Geant4</span><span role="cell">11.4 + <span lang="en">datasets</span><span lang="zh-Hans">数据集</span></span></div>
       <div role="row"><span role="cell"><span lang="en">compiler</span><span lang="zh-Hans">编译器</span></span><span role="cell">C++17 · CMake ≥ 3.16</span></div>
@@ -65,8 +66,8 @@
           <tr><td><span lang="en">Windows PC without admin rights</span><span lang="zh-Hans">没有管理员权限的 Windows 电脑</span></td><td><span lang="en">ask IT to enable WSL2, or use route A on a university Linux server over SSH</span><span lang="zh-Hans">请 IT 启用 WSL2，或通过 SSH 在学校的 Linux 服务器上走路线 A</span></td><td>—</td></tr>
         </tbody>
       </table></div>
-      <p lang="en">Geant4 itself does not run natively on Windows for this course: every lab uses a Linux-style terminal. Allow 90 minutes for installation and verification. Large downloads may extend the first session to two hours. The recipes below follow the standard conda-forge packaging and the official Geant4 install guide. The course team has not tested every route on every operating system, so if a step fails, note the exact message and bring it to the course help channel.</p>
-      <p lang="zh-Hans">本课程不在原生 Windows 上运行 Geant4：所有实验都使用 Linux 风格的终端。安装和验证预计需要 90 分钟。首次下载的数据较大，请预留两小时。下面的步骤遵循 conda-forge 的标准打包和 Geant4 官方安装指南。课程团队并没有在每种操作系统上测试每条路线，所以如果某一步失败，请记下完整的报错信息，带到课程答疑渠道。</p>
+      <p lang="en">Geant4 itself does not run natively on Windows for this course: every lab uses a Linux-style terminal. Allow 90 minutes for installation and verification. Large downloads may extend the first session to two hours. The recipes below follow the standard conda-forge packaging and the official Geant4 install guide. The course team has not tested every route on every operating system, so if a step fails, use the <a href="#ask-setup">question template</a> to send the command and the first error to your instructor or lab partner.</p>
+      <p lang="zh-Hans">本课程不在原生 Windows 上运行 Geant4：所有实验都使用 Linux 风格的终端。安装和验证预计需要 90 分钟。首次下载的数据较大，请预留两小时。下面的步骤遵循 conda-forge 的标准打包和 Geant4 官方安装指南。课程团队并没有在每种操作系统上测试每条路线，所以如果某一步失败，请用<a href="#ask-setup">提问模板</a>把命令和第一条报错发给老师或实验伙伴。</p>
     </div>
   </section>
 

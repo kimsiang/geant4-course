@@ -11,7 +11,12 @@
   var EVD = window.EVD = window.EVD || {};
   var scenes = {};
   EVD.scene = function (name, def) { scenes[name] = def; };
-  EVD.C = { neg: '#FF6369', neu: '#4FC98A', pos: '#7393FF', hit: '#F2D06B', det: '#5B7690', detHi: '#8FA9C0', ink: '#DCE3E8', mute: '#8FA0AC', white: '#FFFFFF' };
+  // The event stage is always dark. Use the same charge palette as its legend.
+  EVD.C = {
+    neg: G4C.css('--display-neg'), neu: G4C.css('--display-neu'), pos: G4C.css('--display-pos'),
+    hit: G4C.css('--hit'), det: G4C.css('--display-det'), detHi: G4C.css('--display-det-hi'),
+    ink: G4C.css('--display-fg'), mute: G4C.css('--display-muted'), white: '#FFFFFF'
+  };
 
   /* three.js r128 and its example add-ons, self-hosted under assets/vendor/three/ (MIT licence)
      so the displays work where public CDNs are slow or blocked */
@@ -68,13 +73,15 @@
     el.innerHTML =
       '<div class="evd-stage">' +
         '<canvas aria-hidden="true"></canvas><div class="evd-labels"></div>' +
-        '<div class="evd-hud"></div><div class="evd-tag"></div>' +
-        '<div class="evd-ctl">' +
-          '<button type="button" class="evd-play"></button>' +
-          '<button type="button" class="evd-next">' + bi({ en: 'next event', zh: '下一事例' }) + '</button>' +
-          '<button type="button" class="evd-rot" aria-pressed="false"></button>' +
-        '</div>' +
-      '</div>';
+      '</div>' +
+      '<div class="evd-ctl">' +
+        '<button type="button" disabled class="evd-play"></button>' +
+        '<button type="button" disabled class="evd-next">' + bi({ en: 'Next event', zh: '下一事例' }) + '</button>' +
+        '<button type="button" disabled class="evd-turn">' + bi({ en: 'Turn 30°', zh: '转动 30°' }) + '</button>' +
+        '<button type="button" disabled class="evd-rot" aria-pressed="false">' + bi({ en: 'Drag', zh: '拖动旋转' }) + '</button>' +
+      '</div>' +
+      '<div class="evd-info"><div class="evd-tag"></div><div class="evd-hud"></div></div>' +
+      '<span class="sr" role="status" aria-atomic="true"></span>';
     this.stage = el.querySelector('.evd-stage');
     this.canvas = el.querySelector('canvas');
     this.labelsEl = el.querySelector('.evd-labels');
@@ -84,10 +91,10 @@
     this.btnRot = el.querySelector('.evd-rot');
     el.querySelector('.evd-tag').innerHTML = this.def ? this.def.tag : '';
     var caption = el.closest('figure').querySelector('figcaption [lang="zh-Hans"]');
-    this.stage.setAttribute('role', 'group');
+    el.setAttribute('role', 'group');
     function localize() {
       var title = el.getAttribute('data-label');
-      self.stage.setAttribute('aria-label', G4C.t(title, caption ? caption.textContent : title));
+      el.setAttribute('aria-label', G4C.t(title, caption ? caption.textContent : title));
     }
     localize();
     window.addEventListener('g4c:lang', localize);
@@ -95,18 +102,26 @@
     this.rotOn = !coarse;
     this.setRotLabel();
     this.btnPlay.addEventListener('click', function () { self.userPaused = !self.userPaused; self.setPlayLabel(); self.sync(); });
-    this.btnNext.addEventListener('click', function () { if (self.ready) { self.nextEvent(); if (self.userPaused || reduce) self.showStill(); } });
+    this.btnNext.addEventListener('click', function () {
+      self.nextEvent();
+      if (self.userPaused) self.showStill();
+      // Announce only deliberate steps, never each frame of the animation.
+      el.querySelector('[role="status"]').innerHTML = self.hudEl.innerHTML;
+    });
+    el.querySelector('.evd-turn').addEventListener('click', function () {
+      var target = self.controls.target;
+      self.camera.position.sub(target).applyAxisAngle(self.camera.up, Math.PI / 6).add(target);
+      self.render();
+    });
     this.btnRot.addEventListener('click', function () { self.rotOn = !self.rotOn; self.setRotLabel(); if (self.controls) self.controls.enabled = self.rotOn; });
   };
   Display.prototype.setPlayLabel = function () {
     var paused = this.userPaused;
-    this.btnPlay.innerHTML = '<span aria-hidden="true">' + (paused ? '▶' : '❚❚') + '</span> ' +
-      bi(paused ? { en: 'play', zh: '播放' } : { en: 'pause', zh: '暂停' });
+    this.btnPlay.innerHTML = bi(paused ? { en: 'Play', zh: '播放' } : { en: 'Pause', zh: '暂停' });
   };
   Display.prototype.setRotLabel = function () {
     this.btnRot.setAttribute('aria-pressed', this.rotOn ? 'true' : 'false');
-    this.btnRot.innerHTML = '<span aria-hidden="true">⟲</span> ' +
-      bi(this.rotOn ? { en: 'drag to rotate', zh: '拖动旋转' } : { en: 'rotate off', zh: '旋转关闭' });
+    this.canvas.style.touchAction = this.rotOn ? 'none' : 'pan-y';
   };
 
   Display.prototype.fail = function () {
@@ -123,6 +138,7 @@
     poster.src = gif.replace('media/', 'media/stills/').replace(/\.gif$/, '.webp');
     poster.alt = this.el.getAttribute('data-label');
     this.stage.replaceChildren(poster);
+    this.el.replaceChildren(this.stage);
 
     var controls = document.createElement('div');
     controls.className = 'recording-controls';
@@ -147,10 +163,14 @@
     camera.position.set.apply(camera.position, cam.pos || [3, 2, 4]);
     var controls = new THREE.OrbitControls(camera, this.canvas);
     controls.target.set.apply(controls.target, cam.target || [0, 0, 0]);
-    controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enableZoom = false; controls.enablePan = false;
-    controls.autoRotate = !reduce && def.autoRotate !== 0; controls.autoRotateSpeed = def.autoRotate || 0.6;
+    controls.enableDamping = !this.userPaused; controls.dampingFactor = 0.08; controls.enableZoom = false; controls.enablePan = false;
+    controls.autoRotate = !this.userPaused && !reduce && def.autoRotate !== 0; controls.autoRotateSpeed = def.autoRotate || 0.6;
     controls.enabled = this.rotOn;
+    this.setRotLabel();
     controls.update();
+    controls.addEventListener('change', function () {
+      if (self.userPaused && self.ready) self.render(true);
+    });
     var composer = new THREE.EffectComposer(renderer);
     composer.addPass(new THREE.RenderPass(scene, camera));
     var b = def.bloom || {};
@@ -163,9 +183,14 @@
     this.resize();
     if (window.ResizeObserver) new ResizeObserver(function () { self.resize(); }).observe(this.stage);
     else window.addEventListener('resize', function () { self.resize(); });
-    window.addEventListener('g4c:lang', function () { self.updateHud(true); });
+    window.addEventListener('g4c:lang', function () {
+      self.updateHud(true);
+      self.measureLabels();
+    });
+    if (document.fonts) document.fonts.addEventListener('loadingdone', function () { self.measureLabels(); });
     this.evIndex = -1;
     this.ready = true;
+    this.el.querySelectorAll('.evd-ctl button').forEach(function (button) { button.disabled = false; });
     this.nextEvent();
     if (this.userPaused) this.showStill();
     this.sync();
@@ -175,6 +200,8 @@
     if (!this.renderer) return;
     var w = this.stage.clientWidth, h = this.stage.clientHeight;
     if (!w || !h) return;
+    this.stageWidth = w;
+    this.stageHeight = h;
     this.renderer.setSize(w, h, false); this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     if (this.def.camera && this.def.camera.fitWidth) {   // keep a given horizontal extent on narrow screens
@@ -183,6 +210,11 @@
       this.camera.fov = Math.max(this.def.camera.fov || 36, Math.min(80, vfov));
     }
     this.camera.updateProjectionMatrix();
+    this.measureLabels();
+  };
+
+  Display.prototype.measureLabels = function () {
+    this.labelsChanged = true;
     if (!this.running) this.render();
   };
 
@@ -257,7 +289,9 @@
         var d = document.createElement('div'); d.className = 'lbl' + (cls ? ' ' + cls : '');
         d.innerHTML = typeof text === 'string' ? text : bi(text);
         self.labelsEl.appendChild(d); var L = { el: d, p: V(p), owner: self.evBuilding ? 'event' : 'static' };
-        self.labels.push(L); return L;
+        self.labels.push(L);
+        self.labelsChanged = true;
+        return L;
       }
     };
     return A;
@@ -365,20 +399,65 @@
     this.applyTime(this.t); this.updateHud(true); this.render();
   };
 
-  Display.prototype.render = function () {
+  Display.prototype.render = function (cameraChanged) {
     if (!this.renderer) return;
-    this.controls.update();
+    if (!cameraChanged) this.controls.update();
     this.composer.render();
-    var w = this.stage.clientWidth, h = this.stage.clientHeight, cam = this.camera;
+    var w = this.stageWidth, h = this.stageHeight, cam = this.camera;
+    if (!w || !h) return;
+    // Batch the layout reads only when the stage or label content changes.
+    if (this.labelsChanged) {
+      this.labels.forEach(function (label) {
+        label.width = label.el.offsetWidth;
+        label.height = label.el.offsetHeight;
+      });
+      this.labelsChanged = false;
+    }
+    // Projected labels can stack up as the detector turns. Keep text on the
+    // stage and separate neighbours vertically without moving the geometry.
+    var placed = [];
     this.labels.forEach(function (L) {
       var v = L.p.clone().project(cam);
-      var vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
-      L.el.style.display = vis ? '' : 'none';
-      if (vis) L.el.style.transform = 'translate(' + ((v.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - v.y) / 2 * h).toFixed(1) + 'px) translate(-50%,-50%)';
+      var vis = v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1;
+      L.el.style.visibility = vis ? '' : 'hidden';
+      if (!vis) return;
+      var width = L.width, height = L.height;
+      var left = Math.max(4, Math.min(w - width - 4, (v.x + 1) * w / 2 - width / 2));
+      // On a phone a two-line label can cover the detector it describes.
+      // Position it on the outer side of its anchor, away from the beam.
+      var y = (1 - v.y) * h / 2 - height / 2;
+      if (w < 520) y += (v.y > 0 ? -1 : 1) * (height / 2 + 6);
+      var top = Math.max(4, Math.min(h - height - 4, y));
+      // The closest free row is either the anchor or an existing label's edge.
+      var neighbours = placed.filter(function (r) {
+        return left < r.right + 2 && left + width + 2 > r.left;
+      });
+      var row = top, distance = Infinity;
+      function consider(candidate) {
+        var shift = Math.abs(candidate - top);
+        if (w < 520 && (candidate - top) * v.y > 0) shift += height;
+        if (shift >= distance || candidate < 4 || candidate + height > h - 4) return;
+        if (neighbours.some(function (r) {
+          return candidate < r.bottom + 2 && candidate + height + 2 > r.top;
+        })) return;
+        row = candidate;
+        distance = shift;
+      }
+      consider(top);
+      neighbours.forEach(function (r) {
+        consider(r.bottom + 3);
+        consider(r.top - height - 3);
+      });
+      placed.push({ left: left, right: left + width, top: row, bottom: row + height });
+      L.el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + row.toFixed(1) + 'px)';
     });
   };
 
   Display.prototype.sync = function () {
+    if (this.controls) {
+      this.controls.enableDamping = !this.userPaused;
+      this.controls.autoRotate = !this.userPaused && !reduce && this.def.autoRotate !== 0;
+    }
     var want = this.ready && this.visible && !document.hidden && !this.userPaused;
     if (want && !this.running) { this.running = true; this.last = performance.now(); this.loop(); }
     else if (!want) this.running = false;

@@ -10,6 +10,7 @@
 <script>try{var l=JSON.parse(localStorage.getItem('g4c.lang'))}catch(e){}document.documentElement.setAttribute('data-lang',l||((navigator.language||'').toLowerCase().indexOf('zh')===0?'zh':'en'));</script>
 <!--shell:og--><meta property="og:title" content="musrSim and the t1 tree · From Track to Truth"><meta property="og:image" content="media/brand/w09.webp"><meta name="theme-color" content="#060B16"><!--/shell:og-->
 <link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/fonts/noto-sc.css">
 <link rel="stylesheet" href="assets/course.css">
 <link rel="stylesheet" href="assets/player-ui.css">
 <style>#w9-macro{width:100%;min-height:180px;font:400 0.8rem/1.55 var(--mono);color:var(--fg);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:10px 12px;resize:vertical}</style>
@@ -31,12 +32,11 @@
       <p class="lede" lang="en">musrSim is a Geant4 application that moves detector, beam, field and output into a text macro. You build it once, ask it which commands it really has, describe an experiment in a few lines, and turn its t1 ROOT tree into a lifetime measurement and a production campaign.</p>
       <p class="lede" lang="zh-Hans">musrSim 是一个 Geant4 应用程序，它把探测器、束流、磁场和输出都搬进了一个文本宏。你只需编译一次，问清它实际有哪些命令，用几行文字描述一个实验，再把它的 t1 ROOT 树变成一次寿命测量和一次批量生产。</p>
       <ul class="meta">
-        <li class="stage"><b>4 · <span lang="en">Build it</span><span lang="zh-Hans">建造</span></b><span lang="en">stage</span><span lang="zh-Hans">阶段</span></li>
         <li><b>Lab 9</b><span lang="en">hands-on lab</span><span lang="zh-Hans">动手实验</span></li>
         <li><b>≈ 3 h</b><span lang="en">incl. the build</span><span lang="zh-Hans">含编译</span></li>
       </ul>
       </div>
-    <div class="statbox" role="table" aria-label="Week summary">
+    <div class="statbox" role="table" aria-label="Week summary" data-label-zh="本周概要">
       <div role="row"><span role="cell">week09</span></div>
       <div role="row"><span role="cell"><span lang="en">Application</span><span lang="zh-Hans">应用程序</span></span><span role="cell">musrsim-sms</span></div>
       <div role="row"><span role="cell">Geant4</span><span role="cell"><b>10.7.x</b> <span lang="en">(not 11.4)</span><span lang="zh-Hans">（不是 11.4）</span></span></div>
@@ -617,7 +617,7 @@ Sentinel values (-1000) kept in a fit, a mean or an auto-ranged
 
   <!--shell:done--><section class="wk-done" id="s-complete" data-key="w09" data-week="9" aria-labelledby="h-complete"><h2 id="h-complete" class="bi"><span lang="en">Your progress on this page</span><span lang="zh-Hans">本页学习进度</span></h2><div class="wk-done-body"></div></section><!--/shell:done-->
 
-  <nav class="pager" id="pager" aria-label="Week navigation"></nav>
+  <nav class="pager" id="pager" aria-label="Week navigation" data-label-zh="课程周次导航"></nav>
 
   <footer>
     <span>From Track to Truth · Muon Physics Group, TDLI · Shanghai</span>

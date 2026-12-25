@@ -10,6 +10,7 @@
 <script>try{var l=JSON.parse(localStorage.getItem('g4c.lang'))}catch(e){}document.documentElement.setAttribute('data-lang',l||((navigator.language||'').toLowerCase().indexOf('zh')===0?'zh':'en'));</script>
 <!--shell:og--><meta property="og:title" content="Physics lists and production cuts · From Track to Truth"><meta property="og:image" content="media/brand/w06.webp"><meta name="theme-color" content="#060B16"><!--/shell:og-->
 <link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/fonts/noto-sc.css">
 <link rel="stylesheet" href="assets/course.css">
 <link rel="stylesheet" href="assets/player-ui.css">
 </head>
@@ -22,24 +23,19 @@
 <main id="main" tabindex="-1">
 <!--/shell:nav-->
   <!--shell:crumbs--><nav class="crumbs" aria-label="Breadcrumb / 路径"><a href="index.html"><span lang="en">From Track to Truth</span><span lang="zh-Hans">从径迹到真相</span></a><span aria-hidden="true">›</span><span><span lang="en">Stage 3 · Understand it</span><span lang="zh-Hans">第 3 阶段 · 理解</span></span><span aria-hidden="true">›</span><span aria-current="page"><span lang="en">Week 6</span><span lang="zh-Hans">第 6 周</span></span></nav><!--/shell:crumbs-->
-  <section class="hero" aria-labelledby="h-hero">
+  <section class="hero" aria-labelledby="h-hero" data-study-min="120">
     <header class="lesson-masthead"><div class="lesson-title"><p class="prompt"><span lang="en">Physics lists and cuts</span><span lang="zh-Hans">物理列表与产生阈</span></p>
       <h1 id="h-hero" class="bi"><span lang="en">Which secondary particles get their own tracks?</span><span lang="zh-Hans">哪些次级粒子会有独立的径迹？</span></h1></div><!--shell:cover--><figure class="wk-cover" aria-hidden="true"><img src="media/brand/w06.webp" srcset="media/brand/w06-800.webp 800w, media/brand/w06.webp 1600w" sizes="(max-width: 620px) 95vw, 460px" alt="" width="1600" height="640" decoding="async" fetchpriority="high"></figure><!--/shell:cover--></header>
     <div>
       <!--shell:cta--><div class="hero-cta"><a class="btn-p" href="#s-goals" data-resume="w06"><span lang="en">Start</span><span lang="zh-Hans">开始</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-r"/></svg></a><a class="btn-s" href="#s-task"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lab"/></svg><span lang="en">Go to the lab</span><span lang="zh-Hans">直接去实验</span></a><span class="hero-sum"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span lang="en">9 items · about 2 h</span><span lang="zh-Hans">9 项 · 约 2 小时</span></span></div><!--/shell:cta-->
       <p class="lede" lang="en">One particle has many possible fates. A physics list decides which of them can happen at all, and a production cut decides which of them become tracks. Both are physics decisions. A wrong one does not crash. It finishes quietly with the wrong answer.</p>
       <p class="lede" lang="zh-Hans">一个粒子有许多可能的命运。物理列表决定哪些命运可能发生，产生阈决定其中哪些会变成径迹。两者都是物理上的决定。选错了不会崩溃，而是安静地给出错误答案。</p>
-      <ul class="meta">
-        <li class="stage"><b>3 · <span lang="en">Understand it</span><span lang="zh-Hans">理解</span></b><span lang="en">stage</span><span lang="zh-Hans">阶段</span></li>
-        <li><b>Lab 6</b><span lang="en">hands-on lab</span><span lang="zh-Hans">动手实验</span></li>
-        <li><b>≈ 2 h</b><span lang="en">study session</span><span lang="zh-Hans">学习时长</span></li>
-      </ul>
       </div>
-    <div class="statbox" role="table" aria-label="Week summary">
-      <div role="row"><span role="cell">week06</span></div>
-      <div role="row"><span role="cell"><span lang="en">Target</span><span lang="zh-Hans">靶</span></span><span role="cell">10 cm G4_Pb in vacuum</span></div>
+    <div class="statbox" role="table" aria-label="Week summary" data-label-zh="本周概要">
+      <div role="row"><span role="cell"><span lang="en">Lab 6</span><span lang="zh-Hans">实验 6</span></span></div>
+      <div role="row"><span role="cell"><span lang="en">Target</span><span lang="zh-Hans">靶</span></span><span role="cell"><span lang="en">10 cm G4_Pb in vacuum</span> <span lang="zh-Hans">真空中的 10 cm 厚 G4_Pb</span></span></div>
       <div role="row"><span role="cell"><span lang="en">Primaries</span><span lang="zh-Hans">初级粒子</span></span><span role="cell">1 GeV μ⁻, 1 GeV π⁻</span></div>
-      <div role="row"><span role="cell"><span lang="en">Lists</span><span lang="zh-Hans">物理列表</span></span><span role="cell">FTFP_BERT vs EM-only</span></div>
+      <div role="row"><span role="cell"><span lang="en">Lists</span><span lang="zh-Hans">物理列表</span></span><span role="cell"><span lang="en">FTFP_BERT vs EM-only</span> <span lang="zh-Hans">FTFP_BERT 与纯电磁模型</span></span></div>
       <div role="row"><span role="cell"><span lang="en">Observable</span><span lang="zh-Hans">可观测量</span></span><span role="cell"><span lang="en">secondary census, Edep, CPU</span><span lang="zh-Hans">次级粒子统计、Edep、CPU</span></span></div>
     </div>
   </section>
@@ -98,7 +94,10 @@
         <p lang="en">A physics list (<code>G4VModularPhysicsList</code>) is a bundle of processes and models declaring, for one simulation, which particles undergo which interactions, described by which model. Geant4 ships validated reference lists such as <code>FTFP_BERT</code> and <code>QGSP_BERT</code>, each tuned for a regime or application; you can also assemble your own.</p>
         <p lang="zh-Hans">物理列表（<code>G4VModularPhysicsList</code>）是一组过程与模型的集合，为一次模拟声明哪些粒子经历哪些相互作用、由哪个模型描述。Geant4 提供经过验证的参考列表，如 <code>FTFP_BERT</code> 和 <code>QGSP_BERT</code>，各自针对不同能区或应用调校；你也可以自行组装。</p>
       </div>
-      <div class="flow" role="img" aria-label="A physics list contains electromagnetic, decay and hadronic physics; production cuts and user limits are separate controls"><b>physics list</b> <span class="a">=</span> electromagnetic <span class="a">+</span> decay <span class="a">+</span> hadronic <span class="a">+</span> extra (γ/μ-nuclear)<br><span class="a">separate controls:</span> production cuts <span class="a">(which secondaries become tracks)</span> · user limits <span class="a">(step, track length, time)</span></div>
+      <div class="flow" role="group" aria-label="A physics list contains electromagnetic, decay and hadronic physics; production cuts and user limits are separate controls" data-label-zh="物理列表、产生阈与用户限制">
+        <span lang="en"><b>physics list</b> = electromagnetic + decay + hadronic + extra (γ/μ-nuclear)<br><b>separate controls</b> · production cuts (which secondaries become tracks) · user limits (step, track length, time)</span>
+        <span lang="zh-Hans"><b>物理列表</b> = 电磁过程 + 衰变 + 强子过程 + 附加过程（光子或缪子与原子核的相互作用）<br><b>独立控制项</b> · 产生阈（哪些次级粒子有独立径迹）· 用户限制（步长、径迹长度、时间）</span>
+      </div>
       <div class="box">
         <p class="box-label">Example 6.1 · <span lang="en">Lab 6: swap the physics list, see what changes</span><span lang="zh-Hans">实验 6：更换物理列表，看看什么改变了</span></p>
         <p lang="en">Keep geometry and gun fixed (a 1 GeV muon through 10 cm of lead). Run <code>FTFP_BERT</code>, then a list stripped to electromagnetic and decay physics. Compare the species and count of secondaries. Without hadronic physics, any secondary that should come from a hadronic interaction simply disappears, with no error at all.</p>
@@ -153,10 +152,10 @@ The EM-only list sets SetDefaultCutValue(0.7*mm) explicitly so its
         <div>
           <p class="panel-title"><span lang="en">mean loss of a 1 GeV μ⁻ in 10 cm, split by the cut</span><span lang="zh-Hans">1 GeV μ⁻ 在 10 cm 中的平均损失，按阈值划分</span></p>
           <canvas id="w6-split" style="aspect-ratio:16/11" aria-label="Continuous and delta-ray parts of the mean energy loss versus range cut"></canvas>
-          <div class="statbox" role="table" aria-label="Threshold numbers" style="margin-top:12px">
-            <div role="row"><span role="cell">couple</span></div>
-            <div role="row"><span role="cell">e⁻ threshold</span><span role="cell" id="w6-te">—</span></div>
-            <div role="row"><span role="cell">γ threshold</span><span role="cell" id="w6-tg">—</span></div>
+          <div class="statbox" role="table" aria-label="Threshold numbers" data-label-zh="产生阈与能量损失" style="margin-top:12px">
+            <div role="row"><span role="cell"><span lang="en">couple</span> <span lang="zh-Hans">材料与产生阈组合</span></span></div>
+            <div role="row"><span role="cell"><span lang="en">e⁻ threshold</span> <span lang="zh-Hans">电子产生阈</span></span><span role="cell" id="w6-te">—</span></div>
+            <div role="row"><span role="cell"><span lang="en">γ threshold</span> <span lang="zh-Hans">光子产生阈</span></span><span role="cell" id="w6-tg">—</span></div>
             <div role="row"><span role="cell"><span lang="en">continuous</span><span lang="zh-Hans">连续部分</span></span><span role="cell" id="w6-cont">—</span></div>
             <div role="row"><span role="cell"><span lang="en">in δ-ray tracks</span><span lang="zh-Hans">δ 电子径迹</span></span><span role="cell" id="w6-expl">—</span></div>
             <div role="row"><span role="cell"><span lang="en">total (Bethe)</span><span lang="zh-Hans">总量（Bethe）</span></span><span role="cell" id="w6-tot">—</span></div>
@@ -769,7 +768,7 @@ Physics list named without version, cut or options.
 
   <!--shell:done--><section class="wk-done" id="s-complete" data-key="w06" data-week="6" aria-labelledby="h-complete"><h2 id="h-complete" class="bi"><span lang="en">Your progress on this page</span><span lang="zh-Hans">本页学习进度</span></h2><div class="wk-done-body"></div></section><!--/shell:done-->
 
-  <nav class="pager" id="pager" aria-label="Week navigation"></nav>
+  <nav class="pager" id="pager" aria-label="Week navigation" data-label-zh="课程周次导航"></nav>
 
   <footer>
     <span>From Track to Truth · Muon Physics Group, TDLI · Shanghai</span>

@@ -20,6 +20,8 @@
       localStorage.setItem('g4c.' + k, JSON.stringify(value));
       delete memory[k];
     } catch (err) { memory[k] = value; }
+    // One successful write doesn't mean a failed quiz or checklist was saved.
+    document.documentElement.classList.toggle('temporary-progress', Object.keys(memory).length > 0);
   };
 
   /* ---------------- course manifest ---------------- */
@@ -60,12 +62,19 @@
     var n = (navigator.language || 'en').toLowerCase();
     return n.indexOf('zh') === 0 ? 'zh' : 'en';
   }
+  // Capture authored English names once so switching back also works after a reload in Chinese.
+  var localNames = Array.from(document.querySelectorAll('[data-label-zh]'), function (element) {
+    return { element: element, en: element.getAttribute('aria-label'), zh: element.dataset.labelZh };
+  });
   G.setLang = function (l) {
     if (LANGS.indexOf(l) < 0) l = 'en';
     if (G.lang !== l) window.dispatchEvent(new CustomEvent('g4c:beforelang'));
     document.documentElement.setAttribute('data-lang', l);
     document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-Hans' : 'en');
     document.querySelectorAll('[data-setlang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-setlang') === l)); });
+    localNames.forEach(function (name) {
+      name.element.setAttribute('aria-label', l === 'zh' ? name.zh : name.en);
+    });
     G.save('lang', l);
     G.lang = l;
     window.dispatchEvent(new CustomEvent('g4c:lang', { detail: l }));
@@ -76,6 +85,20 @@
 
   // At larger text sizes the sticky navigation may wrap onto a second line.
   var topbar = document.querySelector('.tb-in');
+  if (topbar) {
+    var warning = document.createElement('div');
+    warning.className = 'storage-notice';
+    warning.setAttribute('role', 'status');
+    warning.innerHTML = G.bi({
+      en: 'New progress is lost on exit.',
+      zh: '离开本页后，新进度将丢失。'
+    });
+    if (document.querySelector('.player')) {
+      warning.innerHTML += '<a href="#main" class="checkpoint-link">' +
+        G.bi({ en: 'Link to this spot', zh: '当前位置链接' }) + '</a>';
+    }
+    topbar.appendChild(warning);
+  }
   if (topbar && 'ResizeObserver' in window) {
     new ResizeObserver(function () {
       document.documentElement.style.setProperty('--tb-h', topbar.offsetHeight + 'px');
@@ -278,6 +301,10 @@
       q.order = rest;
     });
     var scoreEl = document.createElement('div'); scoreEl.className = 'score';
+    function resumeQuestion(ops) {
+      ops.firstElementChild.focus();
+      ops.closest('.q').scrollIntoView({ block: 'nearest' });
+    }
     function render() {
       root.innerHTML = '';
       var box = document.createElement('div'); box.className = 'quiz';
@@ -296,6 +323,8 @@
           var b = document.createElement('button'); b.type = 'button'; b.id = 'q-' + key + '-' + qi + '-' + oi;
           b.innerHTML = '<span class="o">' + 'abcdef'[pos] + '</span>' + G.bi(op);
           b.addEventListener('click', function () {
+            var undo = root.querySelector('.q-undo');
+            if (undo) undo.remove();
             saved[qi] = oi;
             G.save('quiz.' + key, saved);
             show(qi, ops, fb);
@@ -318,6 +347,24 @@
       });
       fb.innerHTML = '<b class="' + (ok ? 'right' : 'wrong') + '">' + (ok ? G.bi({ en: 'Correct.', zh: '正确。' }) : G.bi({ en: 'Not quite. The answer is (' + 'abcdef'[q.order.indexOf(q.a)] + ').', zh: '不对。正确答案是 (' + 'abcdef'[q.order.indexOf(q.a)] + ')。' })) + '</b>' +
         '<p lang="en">' + q.why.en + '</p><p lang="zh-Hans">' + q.why.zh + '</p>';
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn q-retry';
+      retry.innerHTML = G.bi({ en: 'Retry question ' + (qi + 1), zh: '重新作答第 ' + (qi + 1) + ' 题' });
+      retry.addEventListener('click', function () {
+        delete saved[qi];
+        G.save('quiz.' + key, saved);
+        Array.prototype.forEach.call(ops.children, function (option) {
+          option.disabled = false;
+          option.classList.remove('right', 'wrong');
+          option.removeAttribute('aria-pressed');
+        });
+        fb.replaceChildren();
+        retry.remove();
+        tally();
+        resumeQuestion(ops);
+      });
+      fb.after(retry);
     }
     function tally() {
       var n = 0, right = 0;
@@ -326,12 +373,26 @@
       window.dispatchEvent(new CustomEvent('g4c:quiz', { detail: { key: key, right: right, n: n, total: qs.length } }));
       scoreEl.innerHTML = '<span>' + G.bi({ en: 'Answered <b>' + n + '/' + qs.length + '</b> · correct <b>' + right + '</b>', zh: '已答 <b>' + n + '/' + qs.length + '</b> · 答对 <b>' + right + '</b>' }) + '</span>';
       var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn'; rb.id = 'quiz-reset-' + key;
-      rb.innerHTML = G.bi({ en: 'Try again', zh: '重新作答' });
+      rb.innerHTML = G.bi({ en: 'Try again (all questions)', zh: '重新作答全部题目' });
+      rb.disabled = !n;
       rb.addEventListener('click', function () {
+        var previous = saved;
         saved = {};
         G.save('quiz.' + key, saved);
         render();
-        root.querySelector('.q-opts button').focus();
+        var undo = document.createElement('button');
+        undo.type = 'button';
+        undo.className = 'btn q-undo';
+        undo.innerHTML = G.bi({ en: 'Undo reset · Restore ' + n + '/' + qs.length, zh: '撤销重置 · 恢复 ' + n + '/' + qs.length });
+        undo.addEventListener('click', function () {
+          saved = previous;
+          G.save('quiz.' + key, saved);
+          render();
+          scoreEl.querySelector('button').focus();
+        });
+        root.prepend(undo);
+        undo.focus();
+        undo.scrollIntoView({ block: 'start' });
       });
       scoreEl.appendChild(rb);
     }
@@ -343,9 +404,10 @@
     document.querySelectorAll('.copy').forEach(function (button) {
       var box = button.closest('.file, .code, details');
       var title = box && box.querySelector('summary b, .code-head b');
-      var name = title ? title.textContent.trim() : G.t('code', '代码');
-      if (name === 'terminal') name = G.t('terminal commands', '终端命令');
       var step = button.closest('li'), lang = G.t('en', 'zh-Hans');
+      var label = title && (title.querySelector('[lang="' + lang + '"]') || title);
+      var name = label ? label.textContent.trim() : G.t('code', '代码');
+      if (name === 'terminal' || name === 'Terminal' || name === '终端') name = G.t('terminal commands', '终端命令');
       var heading = step && step.querySelector('.step-head h3 [lang="' + lang + '"]');
       button.textContent = G.t('Copy', '复制');
       button.setAttribute('aria-label', G.t('Copy ', '复制') + name + (heading ? ' · ' + heading.textContent : ''));
@@ -354,6 +416,7 @@
   nameCopyButtons();
   window.addEventListener('g4c:lang', nameCopyButtons);
 
+  var copyAttempt = 0;
   var copyStatus = document.createElement('span');
   copyStatus.className = 'sr';
   copyStatus.setAttribute('role', 'status');
@@ -364,6 +427,7 @@
     e.preventDefault();
     var pre = document.getElementById(button.dataset.copy);
     if (!pre) return;
+    var attempt = ++copyAttempt;
     var text = pre.textContent;
     var oldHint = document.querySelector('.copy-hint');
     if (oldHint) oldHint.remove();
@@ -371,11 +435,13 @@
     clearTimeout(button.copyTimer);
     button.textContent = G.t('Copy', '复制');
     function copied() {
+      if (attempt !== copyAttempt) return;
       button.textContent = G.t('Copied', '已复制');
       copyStatus.textContent = button.textContent;
       button.copyTimer = setTimeout(function () { button.textContent = G.t('Copy', '复制'); }, 1800);
     }
     function selectCode() {
+      if (attempt !== copyAttempt) return;
       var details = pre.closest('details');
       if (details) details.open = true;
       var selection = window.getSelection();
@@ -387,19 +453,27 @@
       }
       var hint = document.createElement('p');
       hint.className = 'copy-hint';
-      var shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘C' : 'Ctrl+C';
-      if (!text.trim()) {
-        hint.textContent = G.t('This code block is empty.', '此代码块为空。');
-      } else if (selection && selection.toString() === text) {
-        hint.textContent = G.t('Code selected. Press ' + shortcut + ' or choose Copy.', '已选中代码。请按 ' + shortcut + ' 或选择“复制”。');
+      if (text.trim()) {
+        var shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘C' : 'Ctrl+C';
+        var onTouch = window.matchMedia('(pointer: coarse)').matches;
+        var selected = selection && selection.toString() === text;
+        var instruction = selected && !onTouch
+          ? { en: 'Press ' + shortcut + ' to copy the selection.', zh: '按 ' + shortcut + ' 复制选中的代码。' }
+          : { en: 'Select the code and choose Copy.', zh: '选中代码后选择“复制”。' };
+        hint.innerHTML = G.bi(instruction);
+        var save = document.createElement('a');
+        save.download = pre.dataset.src ? pre.dataset.src.split('/').pop() : pre.id + '.txt';
+        save.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+        save.innerHTML = G.bi({ en: 'Save file', zh: '保存文件' });
+        hint.appendChild(save);
       } else {
-        hint.textContent = G.t('Select the code below and choose Copy.', '请选中下方代码并选择“复制”。');
+        hint.innerHTML = G.bi({ en: 'This code block is empty.', zh: '此代码块为空。' });
       }
       pre.before(hint);
-      copyStatus.textContent = hint.textContent;
+      copyStatus.textContent = hint.innerText;
     }
-    if (!text.trim() || !navigator.clipboard) return selectCode();
     try {
+      if (!text.trim() || !navigator.clipboard) return selectCode();
       navigator.clipboard.writeText(text).then(copied, selectCode);
     } catch (error) {
       selectCode();
@@ -712,8 +786,8 @@
         mark.innerHTML = '<span class="tick" aria-hidden="true">' + icon('check') + '</span>' + G.bi(label);
         var out = q('[data-progress-out]', section);
         if (out) out.innerHTML = G.bi({
-          en: '<b>' + status.n + ' of ' + status.total + '</b> steps done (saved in this browser only)',
-          zh: '已完成 <b>' + status.n + ' / ' + status.total + '</b> 步（仅保存在本浏览器）'
+          en: '<b>' + status.n + ' of ' + status.total + '</b> steps done',
+          zh: '已完成 <b>' + status.n + ' / ' + status.total + '</b> 步'
         });
       });
       var pct = Math.round(100 * n / total);
@@ -754,9 +828,19 @@
         if (left) { var f = fmtMin(left); stats += '<li>' + icon('clock') + G.bi({ en: 'About <b>' + f.en + '</b> left', zh: '还剩约 <b>' + f.zh + '</b>' }) + '</li>'; }
         var nextW = wk ? G.weeks[wk] : key === 'setup' ? G.weeks[1] : G.weeks[0], ctas = '';
         if ((wk === 8 || wk === 9) && G.optionalWeek(9)) nextW = G.weeks[10];
-        if (nextW) ctas += '<a class="btn-p" href="' + nextW.file + '">' + G.bi({ en: (wk || key === 'setup' ? 'Continue to Week ' : 'Start Week ') + nextW.n, zh: (wk || key === 'setup' ? '继续第 ' : '开始第 ') + nextW.n + ' 周' }) + icon('arrow-r') + '</a>';
+        var from = key === 'setup' && new URLSearchParams(location.search).get('from');
+        if (from === 'w01-s1' || from === 'w01-s7') {
+          var number = from.slice(-1);
+          ctas += '<a class="btn-p" href="week01.html#step-' + from + '">' +
+            G.bi({ en: 'Return to Week 1 · Step ' + number, zh: '返回第 1 周 · 第 ' + number + ' 步' }) + icon('arrow-r') + '</a>';
+        } else if (nextW) {
+          ctas += '<a class="btn-p" href="' + nextW.file + '">' + G.bi({
+            en: (wk || key === 'setup' ? 'Continue to Week ' : 'Start Week ') + nextW.n,
+            zh: (wk || key === 'setup' ? '继续第 ' : '开始第 ') + nextW.n + ' 周'
+          }) + icon('arrow-r') + '</a>';
+        }
         ctas += '<a class="btn-s" href="index.html">' + icon('home') + G.bi({ en: 'Course home', zh: '课程主页' }) + '</a>';
-        ctas += '<p>' + G.bi({ en: 'Saved in this browser only.', zh: '仅保存在本浏览器中。' }) + '</p>';
+        ctas += '<p class="save-confirm">' + G.bi({ en: 'Saved in this browser only.', zh: '仅保存在本浏览器中。' }) + '</p>';
         body.innerHTML = G.ring(pct, pct + '%', G.t('done', '完成')) + '<ul class="done-stats">' + stats + '</ul><div class="done-cta">' + ctas + '</div>';
       }
     }
@@ -776,6 +860,8 @@
       lastStep = step;
       Object.keys(links).forEach(function (k) { if (k === id) links[k].setAttribute('aria-current', 'true'); else links[k].removeAttribute('aria-current'); });
       G.save('last', { key: key, file: file, item: id, step: step, wk: wk });
+      var checkpoint = q('.checkpoint-link');
+      if (checkpoint) checkpoint.href = '#' + (step ? 'step-' + step : id);
       var a = links[id], nav = q('.nav');
       if (a && nav && !mq.matches) { var ar = a.getBoundingClientRect(), nr = nav.getBoundingClientRect(); if (ar.top < nr.top + 60 || ar.bottom > nr.bottom - 20) nav.scrollTop += ar.top - nr.top - nr.height / 3; }
     }
@@ -785,17 +871,47 @@
     items.forEach(function (item) {
       checkpoints[item.id] = qa('.step-head', item).filter(function (heading) {
         var box = q('input[data-progress]', heading);
-        if (!box || box.hasAttribute('data-optional')) return false;
+        if (!box) return false;
         heading.id = 'step-' + box.id;
         heading.dataset.checkpoint = box.id;
         return true;
       });
+      var steps = checkpoints[item.id];
+      if (!links[item.id] || steps.length < 2) return;
+      var menu = d.createElement('details');
+      menu.className = 'step-links';
+      menu.innerHTML = '<summary>' + G.bi({ en: 'Lab steps', zh: '实验步骤' }) + '</summary><ol></ol>';
+      var list = q('ol', menu);
+      steps.forEach(function (heading) {
+        var row = d.createElement('li');
+        var link = d.createElement('a');
+        link.href = '#' + heading.id;
+        qa('h3 > [lang]', heading).forEach(function (title) {
+          var label = d.createElement('span');
+          label.lang = title.lang;
+          label.textContent = title.textContent;
+          link.appendChild(label);
+        });
+        row.appendChild(link);
+        list.appendChild(row);
+      });
+      links[item.id].after(menu);
     });
-    var pending = false;
+    var pending = false, readingWidth = innerWidth;
     function rememberPosition() {
       pending = false;
       var toolbar = q('.topbar');
-      var line = (toolbar ? toolbar.getBoundingClientRect().height : 0) + Math.min(120, innerHeight / 5);
+      var toolbarHeight = toolbar ? toolbar.getBoundingClientRect().height : 0;
+      // The old scroll offset can point to a different lab after rotation.
+      if (readingWidth !== innerWidth) {
+        readingWidth = innerWidth;
+        var activeHeading = lastStep && d.getElementById('step-' + lastStep);
+        if (activeHeading) {
+          var offset = activeHeading.getBoundingClientRect().top - toolbarHeight - 16;
+          window.scrollBy({ top: offset, behavior: 'instant' });
+        }
+      }
+      var line = toolbarHeight + Math.min(120, innerHeight / 5);
       var section = items.find(function (item) {
         var bounds = item.getBoundingClientRect();
         return bounds.top <= line && bounds.bottom > line;
@@ -853,13 +969,21 @@
     /* phone / tablet drawer */
     var tog = q('.nav-toggle'), nav = q('.nav'), scrim = q('.nav-scrim');
     if (!nav || !tog) return;
+    var progressText = q('.nav-prog .pn', nav);
+    if (progressText) {
+      progressText.id = 'contents-progress';
+      tog.setAttribute('aria-describedby', progressText.id);
+    }
     var drawer = q('.nav-in', nav), releaseFocus;
     var close = d.createElement('button');
     close.type = 'button';
     close.className = 'nav-close';
     close.innerHTML = icon('close');
     close.setAttribute('aria-label', 'Close contents / 关闭目录');
-    drawer.prepend(close);
+    var tools = d.createElement('div');
+    tools.className = 'nav-tools';
+    tools.append(q('.nav-home', drawer), close);
+    drawer.prepend(tools);
 
     function openNav() {
       if (releaseFocus || !mq.matches) return;
@@ -1038,14 +1162,78 @@
     G.recording(download.closest('figure').querySelector('img'), download, 'btn gif-play');
   });
 
-  /* scrollable code and figures must be reachable by keyboard */
+  // Keep source text intact for copying, browser search and printing.
+  function codeControls(pre, index) {
+    var header = q('.code-head', pre.parentElement);
+    var title = q('.code-head b, summary b', pre.parentElement);
+    if (!title) return;
+    if (title.textContent === 'terminal') title.innerHTML = G.bi({ en: 'Terminal', zh: '终端' });
+    if (!title.id) title.id = 'listing-title-' + index;
+    if (!pre.id) pre.id = 'listing-' + index;
+    pre.setAttribute('role', 'group');
+    pre.setAttribute('aria-labelledby', title.id);
+    var tools = d.createElement('div');
+    tools.className = 'code-tools';
+    tools.hidden = true;
+    tools.setAttribute('role', 'group');
+    tools.setAttribute('aria-labelledby', title.id);
+    function control(className) {
+      var button = d.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-controls', pre.id);
+      button.addEventListener('click', function () {
+        pre.classList.toggle(className);
+        refresh();
+      });
+      tools.appendChild(button);
+      return button;
+    }
+    var expand = control('full-code');
+    var wrap = control('wrap-code');
+    var copy = header && q('.copy', header);
+    if (copy) tools.appendChild(copy);
+    if (header) header.appendChild(tools);
+    else pre.before(tools);
+    function refresh() {
+      if (!pre.clientWidth) return;
+      var wide = pre.scrollWidth > pre.clientWidth;
+      var tall = pre.scrollHeight > pre.clientHeight;
+      var full = pre.classList.contains('full-code');
+      var wrapped = pre.classList.contains('wrap-code');
+      expand.hidden = !tall && !full;
+      expand.setAttribute('aria-expanded', String(full));
+      expand.textContent = full ? G.t('Shrink', '收起') : G.t('Expand', '展开');
+      wrap.hidden = !wide && !wrapped;
+      wrap.textContent = wrapped ? G.t('Unwrap', '取消换行') : G.t('Wrap', '换行');
+      tools.hidden = !copy && expand.hidden && wrap.hidden;
+      if (wide || tall) pre.tabIndex = 0;
+      else pre.removeAttribute('tabindex');
+    }
+    window.addEventListener('g4c:lang', refresh);
+    // A font swap can change the scroll extent without resizing the code box.
+    if (d.fonts) d.fonts.addEventListener('loadingdone', refresh);
+    window.addEventListener('load', refresh);
+    if (window.ResizeObserver) {
+      new ResizeObserver(refresh).observe(pre);
+    } else {
+      window.addEventListener('resize', refresh);
+      var details = pre.closest('details');
+      if (details) details.addEventListener('toggle', refresh);
+      refresh();
+    }
+  }
+  qa('.code > pre, .files details > pre').forEach(codeControls);
+
+  /* Scrollable code and figures must be reachable by keyboard. */
   function focusScrollers() {
-    qa('pre, .flow, .scroll, .g4ex, .fig-scroll, .verbose').forEach(function (e) {
+    qa('pre:not([role="group"]), .flow, .scroll, .g4ex, .fig-scroll, .verbose').forEach(function (e) {
       if (e.scrollWidth > e.clientWidth + 1) { if (!e.hasAttribute('tabindex')) e.setAttribute('tabindex', '0'); }
       else if (e.getAttribute('tabindex') === '0' && !e.matches('a, button')) e.removeAttribute('tabindex');
     });
   }
   window.addEventListener('load', focusScrollers);
+  window.addEventListener('g4c:lang', focusScrollers);
+  if (d.fonts) d.fonts.addEventListener('loadingdone', focusScrollers);
   var fst; window.addEventListener('resize', function () { clearTimeout(fst); fst = setTimeout(focusScrollers, 150); });
   d.addEventListener('toggle', function () { setTimeout(focusScrollers, 0); }, true);
 })();
@@ -1214,6 +1402,9 @@
     }
 
     var hrs = Math.round(allMin / 60), wh = Math.round(weekMin / 60);
+    var planSummary = d.getElementById('plan-summary');
+    if (planSummary) planSummary.innerHTML = G.bi(G.track() === 'muography' ?
+      { en: 'Muography track', zh: '缪子成像方向' } : { en: 'Physics track', zh: '物理方向' });
     var trackStatus = d.getElementById('track-status');
     if (trackStatus) trackStatus.innerHTML = G.bi(G.track() === 'muography' ?
       { en: 'Weeks 1–8 and 11–12 count towards your progress. Skim Week 9 if useful. Week 10 is optional.',
@@ -1242,14 +1433,24 @@
     var resumeTxt = '';
     if (lastV && SY[lastV.key]) {
       var p = SY[lastV.key], it = p.items.filter(function (x) { return x.id === lastV.item; })[0];
-      var stepIndex = it && it.checks ? it.checks.indexOf(lastV.step) : -1;
+      var steps = it && (it.steps || it.checks);
+      var stepIndex = steps ? steps.indexOf(lastV.step) : -1;
       var target = stepIndex >= 0 ? 'step-' + lastV.step : it && it.id;
       var resumeLabel = p.week ? { en: 'Resume week ' + p.week, zh: '继续第 ' + p.week + ' 周' } :
         lastV.key === 'primer' ? { en: 'Resume the primer', zh: '继续阅读入门背景' } :
           { en: 'Resume setup', zh: '继续配置' };
       if (stepIndex >= 0 && lastV.key !== 'setup') {
-        resumeLabel.en += ' · Step ' + (stepIndex + 1);
-        resumeLabel.zh += ' · 第 ' + (stepIndex + 1) + ' 步';
+        var lab = '';
+        var labZh = '';
+        if (it.id === 's-scatter') {
+          lab = 'Lab 7.3, ';
+          labZh = '实验 7.3 ';
+        } else if (lastV.key === 'w12') {
+          lab = it.id === 's-mustart' ? 'Starter, ' : 'Proposal, ';
+          labZh = it.id === 's-mustart' ? '起点项目' : '提案';
+        }
+        resumeLabel.en += ' <span class="resume-detail">' + lab + 'Step ' + (stepIndex + 1) + '</span>';
+        resumeLabel.zh += ' <span class="resume-detail">' + labZh + '第 ' + (stepIndex + 1) + ' 步</span>';
       }
       if (res) {
         res.href = p.file + (target ? '#' + target : '');

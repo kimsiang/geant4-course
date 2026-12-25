@@ -10,6 +10,7 @@
 <script>try{var l=JSON.parse(localStorage.getItem('g4c.lang'))}catch(e){}document.documentElement.setAttribute('data-lang',l||((navigator.language||'').toLowerCase().indexOf('zh')===0?'zh':'en'));document.documentElement.classList.add('has-player','is-home');</script>
 <meta property="og:title" content="From Track to Truth · Geant4 muon simulation in 12 weeks"><meta property="og:image" content="media/brand/og.jpg"><meta name="theme-color" content="#f8fafc">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/fonts/noto-sc.css">
 <link rel="stylesheet" href="assets/course.css">
 <link rel="stylesheet" href="assets/home-ui.css">
 <link rel="stylesheet" href="assets/syllabus-ui.css">
@@ -24,7 +25,7 @@
 
   <section class="course-intro" aria-labelledby="h-hero">
     <div class="intro-copy">
-      <p class="intro-subject"><span lang="en">Geant4 · Muon simulation</span><span lang="zh-Hans">Geant4 · 缪子模拟</span></p>
+      <p class="intro-subject">Geant4 · <span lang="en">Muon simulation</span><span lang="zh-Hans">缪子模拟</span></p>
       <h1 id="h-hero"><span lang="en">From Track<br><span class="title-accent">to Truth</span></span><span lang="zh-Hans">从径迹<br><span class="title-accent">到真相</span></span></h1>
       <p class="intro-deck"><span lang="en">Follow a cosmic muon from its first simulated track to a detector measurement you can defend.</span><span lang="zh-Hans">从一条宇宙线缪子的模拟径迹出发，一步步完成能经得起答辩的探测器测量。</span></p>
       <div class="intro-actions">
@@ -58,6 +59,8 @@
     <h2 id="h-weeks" class="bi"><span lang="en">Course syllabus</span><span lang="zh-Hans">课程大纲</span></h2>
     <p class="h-p syl-sum" id="syl-sum"></p>
     </div><div class="incl-prog" id="course-prog"></div></div>
+    <details class="study-plan">
+    <summary id="plan-summary"><span lang="en">Change track</span><span lang="zh-Hans">更改学习方向</span></summary>
     <fieldset class="plan-choice" id="track-choice">
       <legend><span lang="en">Choose your track</span><span lang="zh-Hans">选择学习方向</span></legend>
       <label><input type="radio" name="track" value="physics" checked><span lang="en">Physics</span><span lang="zh-Hans">物理</span></label>
@@ -65,6 +68,7 @@
     </fieldset>
     <p class="plan-description" id="track-status"></p>
     <label class="plan-toggle"><input type="checkbox" data-starter><span lang="en">Include the Week 12 muography starter (+3 h)</span><span lang="zh-Hans">加入第 12 周缪子成像起点项目（增加 3 小时）</span></label>
+    </details>
     <div class="syl" id="weeks"><noscript><p><span lang="en">The syllabus needs JavaScript. Open a week directly: </span><span lang="zh-Hans">大纲需要 JavaScript。可直接打开：</span><a href="week01.html">Week 1</a> … <a href="week12.html">Week 12</a></p></noscript></div>
   </section>
 
