@@ -323,7 +323,14 @@ All links are relative, so the site also works from any sub-path or another stat
 
 **Interactive telescope.** Run the commands in `tools/blender/telescope.py` from the repository root to build both WebP sizes and the instanced GLB file. The script prints the projected strip coordinates used in `assets/telescope.js` (read them from top to bottom). The inspector in `assets/inspect.js` loads the GLB, GLTFLoader and OrbitControls on demand. Drag to orbit, pinch or scroll to zoom, or use the arrow keys and +/−. The spacing slider separates the layers. Home resets the view. The Cycles image stays visible with WebGL disabled. Reduced motion starts paused.
 
-**3D covers.** Every page opens with a Blender (Cycles) render of its idea: a four-plane muon telescope on the home page, a shower over a wireframe Earth for the primer, the pion → muon kink for Week 2, a magnet bending a track for Week 7, spin precession for Week 10, a debugging tree for Week 11, a hill with a hidden void for the capstone, and so on. The scenes are code in `tools/blender/` (`kit.py` shared materials and camera, `hero.py`, `covers.py`); outputs are WebP in `media/brand/` (`<key>.webp` 1600 px, `<key>-800.webp` for phones, `<key>-th.webp` syllabus thumbnails). To re-render: `pip install bpy` (Blender 4.x/5.x as a Python module), then from `tools/blender/` run `python hero.py OUT.png 2400 1100 64` and `python covers.py OUTDIR 1600 640 40 primer setup w01 … w12`, convert with `python towebp.py OUTDIR ../../media/brand`, and run `tools/shell.py` (it inserts a cover only when its WebP exists).
+**Lesson illustrations.** The primer opens with a cosmic-ray shower over Earth's limb. Each lesson illustrates its own apparatus or physical process, from the Week 2 pion decay to the Week 12 hill cutaway. To render all 14 covers from the repository root with Blender 4.3 and Pillow, run the following commands. For a single cover, append its key (for example, `w07`) to the Blender command.
+
+```sh
+blender -b -t 6 -P tools/blender/covers.py -- /tmp/covers 1600 640 24
+python tools/blender/towebp.py /tmp/covers media/brand
+```
+
+The 1600 × 640 and 800 × 320 WebPs share a frame. The 224 × 112 syllabus thumbnails use a tighter crop.
 
 The pages keep the course's Geant4-run structure. Each page still reads like a Geant4 run: every item shows the macro command it stands for (`/run/initialize` for the goals, `/run/beamOn` for the interactive model, `G4Exception` for common errors).
 
