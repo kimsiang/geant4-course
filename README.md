@@ -60,9 +60,17 @@ The items are:
 | **Self-check** | 5–6 questions; every answer explains why |
 | **Common errors** | `G4Exception`-style boxes listing the mistakes that cost students days |
 | **Review notes** | A short checklist before moving on |
-| **Share** | A GIF of the week's result, sized for social media |
+| **Notebook or share** | Record a prediction, observation and independent check, or finish the group exercise. Each week still has a downloadable GIF. |
 
-The language toggle (EN · 中文 · EN+中) and students' progress are kept in their own browser. Nothing is sent anywhere.
+### Keep a lab notebook
+
+Open **Lab notebook** from a lab or an event display. Choose **On my own** to record a prediction, observation and independent check. Use **With others** to see the group exercise. The completion button records the chosen route. Typing a note alone never awards credit.
+
+**Save event readout** appends the current observation with its source. In Week 7, open the coordinate table and select a plane before saving to include the residual and the refit. The recorded version includes the coordinate table even without WebGL. Week 11 has separate saves for each fault. Week 12 can save the planner and download its assumptions.
+
+Notes, language and progress are local to this browser. **Download all notes** creates a Markdown backup across the weeks. Keep a copy before clearing site data or changing devices. A shared browser profile can expose notes to the next user. The optional assistant excludes notebook entries from its automatic context.
+
+**实验记录** · 在实验或事例显示区打开实验记录，可独立写下预测、观测和核验，也可选择与同伴合作。完成后请主动确认。记录保存在当前浏览器中，换设备或清理浏览器前请下载全部记录。第 11 周可以逐例保存排错过程，第 12 周可另存计划并导出假设。
 
 The **course home** (`index.html`) has the course summary, what students will learn, the skills they gain, the two study paths (physics and muography), a syllabus with a preparation tab and five stage tabs, direct week links and expandable activity lists, overall progress with a **Resume** button, the instructor and an FAQ.
 
@@ -80,6 +88,8 @@ Eight interactive Three.js displays follow particles through the course experime
 | Week 5 | Coincidence trigger: two counters, noise pulses, a 20 ns window | TOY |
 | Week 7 | Tracker–magnet–tracker spectrometer at 1–20 GeV gun kinetic energy, with the two-line momentum fit | **Geant4 11.4 data** (plane crossings) |
 | Week 10 | Muon spin precessing in a transverse field, positrons emitted preferentially along the spin | TOY (uses γμ/2π = 135.5388 MHz/T and the a = 1/3 averaged asymmetry) |
+
+The hill can replay a single matched ray without changing the comparison sample. In the primer, isolate one shower branch. Inspect the decay vertex in Week 2 and a projected primary step in Week 3. In Week 5, compare the geometric path in each counter with the pulse threshold and time gate. In Week 10, compare one 100 ns display interval with two 50 ns analysis bins.
 
 The displays start only when scrolled into view and pause when off-screen or when the tab is hidden. With *reduced motion* set in the operating system, a still frame is shown and nothing plays until the student presses Play. If WebGL or three.js is unavailable, students can play, pause or replay a recording and download its original GIF. The weekly sharing panels use the same controls. On touch screens rotation is off by default so the page scrolls normally.
 
@@ -262,12 +272,20 @@ For the browser checks, install Playwright and Chromium and supply the Chromium
 executable path below. The lab check also requires Bash, Git, CMake, NumPy and uproot.
 
 ```bash
+node tools/check_events.js
+python3 tools/check_material_scan.py
+for check in physics geometry journey evidence notebook instruments ui
+do
+    python3 "tools/check_${check}.py" --chromium /path/to/chromium || exit 1
+done
 python3 tools/check_labs.py --chromium /path/to/chromium
 python3 tools/check_quiz.py --chromium /path/to/chromium
 python3 tools/check_reading.py --chromium /path/to/chromium
 python3 tools/check_spectrometer.py --chromium /path/to/chromium
 ```
 
+- Run the notebook check once with WebGL and once with WebGL disabled. It checks the source label and the six weekly readouts, then the 12-week download and both completion modes. For the instrument and spectrometer checks use a WebGL-enabled browser.
+- The physics and geometry checks exercise statistical limits, stopped and turning tracks, selected-file consistency and invalid solid dimensions. The Week 3 scan check uses controlled build and run failures to guard against stale results.
 - The lab check extracts both download layouts into temporary directories. It uses a small CMake project for Week 2, synthetic ROOT histograms with the Week 11 validator, and a disposable Git repository for the capstone. It also tests the planner near 100% efficiency and changes the projected area. A full Geant4 build and real data validation are separate checks.
 - The quiz check exercises two tabs, simultaneous answers, retries, reset and undo, stored answers from earlier versions and browsers that block storage.
 - The reading check measures the English page and the switch to Chinese, chart labels at twice the base text size, diagnostic hints and completion links. Rebuild all three Noto Sans SC subsets with `tools/subset_course_cjk.py` after changing Chinese text. The script identifies the pinned upstream font and its checksum.

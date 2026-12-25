@@ -58,7 +58,7 @@
 
   function reset() {
     var p = params();
-    st = { p: p, rng: G.rng(SEED), run: -1, events: 0, calls: 0, lengths: [], decays: 0, last: [], warn: null, z0: -2 / 3 * p.half, lam: lambda(p) };
+    st = { p: p, rng: G.rng(SEED), angles: G.rng(SEED + 1), run: -1, events: 0, calls: 0, lengths: [], decays: 0, last: [], warn: null, z0: -2 / 3 * p.half, lam: lambda(p) };
     /* where is the gun? */
     var want = p.zf * p.half, inside = Math.abs(want) < p.half;
     if (p.how === 'gun' && !inside) {
@@ -83,8 +83,9 @@
       var dec = s < D, len = dec ? s : D;
       if (dec) st.decays++;
       st.lengths.push(dec ? len : -1);
+      // Schematic daughter directions must never affect another decay distance.
+      var sec = dec ? P[st.p.name].dk.map(function (nm) { return { name: nm, a: st.angles() * 2 * Math.PI }; }) : [];
       if (n - i <= 16) {
-        var sec = dec ? P[st.p.name].dk.map(function (nm) { return { name: nm, a: r() * 2 * Math.PI }; }) : [];
         st.last.push({ id: i, len: len, dec: dec, sec: sec });
       }
     }
@@ -189,7 +190,9 @@
     });
     var N = st.lengths.length, bw = D / nb;
     var unit = D >= 1e6 ? 1e6 : D >= 1000 ? 1000 : 1, uname = unit === 1e6 ? 'km' : unit === 1000 ? 'm' : 'mm';
-    G.hist(hc, {
+    // A source directed away from the world has no path or histogram domain.
+    G.showPlot(hc, D > 0);
+    if (D > 0) G.hist(hc, {
       bins: bins, lo: 0, hi: D / unit, name: 'decayLength',
       xlabel: G.t('distance to decay [' + uname + ']', '衰变前飞行距离 [' + uname + ']'),
       ylabel: G.t('decays / bin', '衰变数 / bin'),
@@ -197,18 +200,30 @@
       curve: isFinite(lam) && D > 0 ? function (xv) { var x0 = xv * unit; return N * (Math.exp(-(x0 - bw / 2) / lam) - Math.exp(-(x0 + bw / 2) / lam)); } : null,
       curveLabel: G.t('exp(−x/λ) prediction', 'exp(−x/λ) 预言')
     });
-    var pred = isFinite(lam) ? 1 - Math.exp(-D / lam) : 0, f = N ? st.decays / N : 0, s = N ? Math.sqrt(Math.max(f * (1 - f), 1e-12) / N) : 0;
+    var pred = isFinite(lam) ? -Math.expm1(-D / lam) : 0;
+    var estimate = G.binomial(st.decays, N), f = estimate.fraction, s = estimate.sigma;
     var d = P[st.p.name], gam = 1 + st.p.T / Math.max(d.m, 1e-9), bg = d.m > 0 ? Math.sqrt(gam * gam - 1) : Infinity;
     el('w2-bg').textContent = d.m > 0 ? bg.toPrecision(4) : '∞ (massless)';
     el('w2-lam').textContent = isFinite(lam) ? fmtLen(lam) : G.t('∞ (stable)', '∞（稳定）');
     el('w2-D').textContent = fmtLen(D);
     el('w2-pred').textContent = isFinite(lam) ? (pred < 1e-3 ? pred.toExponential(2) : pred.toFixed(4)) : '0';
-    el('w2-meas').textContent = N ? f.toFixed(4) + ' ± ' + s.toFixed(4) : '—';
+    el('w2-meas').textContent = estimate.count + (s ? ' · ' + f.toFixed(4) + ' ± ' + estimate.value : '');
     el('w2-calls').textContent = st.calls.toLocaleString('en');
-    var pull = s > 0 && N && isFinite(lam) ? (f - pred) / s : NaN;
-    el('w2-pull').textContent = isFinite(pull) ? (pull >= 0 ? '+' : '') + pull.toFixed(2) + ' σ' : '—';
+    // Suppress the Gaussian comparison if either expected count is small.
+    var pull = s && N * Math.min(pred, 1 - pred) >= 10 ? (f - pred) / s : NaN;
+    var label = el('w2-pull').previousElementSibling;
+    label.textContent = s ? G.t('difference', '偏差') : estimate.label;
+    el('w2-pull').textContent = !s ? estimate.value :
+      isFinite(pull) ? (pull >= 0 ? '+' : '') + pull.toFixed(2) + ' σ' : '—';
+    el('w2-note').textContent = !D ? G.t('No path inside the world. Reverse the beam or move the source inside.', '粒子在世界体内没有路径。请反转粒子束或把源移入世界体。') :
+      !isFinite(lam) ? G.t('This particle is stable in the model.', '这个粒子在模型中是稳定的。') :
+      N === 1 && !st.decays ? G.t('Escape probability ', '逃逸概率 ') + (100 * (1 - pred)).toFixed(2) +
+        G.t('%. One track gives a limit. Run more events to compare the fractions.', '%。一条径迹只能给出界限。增加事例数后再比较比例。') :
+      !isFinite(pull) ? G.t('A Gaussian comparison needs enough decays and escapes. Use the counts and bounds for a small sample.', '高斯比较需要足够的衰变和逃逸事例。小样本请看计数和置信界限。') : '';
     report(N + G.t(' tracks. Decay fraction ', ' 条径迹。衰变比例 ') + el('w2-meas').textContent +
-      G.t(', predicted ', '，预言值 ') + el('w2-pred').textContent + G.t('. Escaped ', '。逃逸数 ') + esc);
+      ' · ' + label.textContent + ' ' + el('w2-pull').textContent +
+      G.t(', predicted ', '，预言值 ') + el('w2-pred').textContent + G.t('. Escaped ', '。逃逸数 ') + esc +
+      '. ' + el('w2-note').textContent);
   }
   function drawText() { el('w2-verbose').innerHTML = verbose(); el('w2-tree').innerHTML = tree(); }
   function drawAll() { drawDisplay(); drawHist(); drawText(); }

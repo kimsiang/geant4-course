@@ -256,8 +256,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -374,8 +374,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -475,8 +475,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -567,8 +567,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -666,8 +666,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -751,8 +751,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -855,8 +855,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -947,8 +947,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -1041,8 +1041,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -1143,8 +1143,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -1237,8 +1237,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share this week",
-    "zh": "分享本周成果",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]
@@ -1346,8 +1346,8 @@ window.G4C_SYLLABUS = {
    {
     "id": "s-share",
     "type": "share",
-    "en": "Share the course",
-    "zh": "分享这门课",
+    "en": "Notebook or share",
+    "zh": "实验记录或分享",
     "min": 5
    }
   ]

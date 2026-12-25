@@ -2,7 +2,7 @@
    TOY, not musrSim. It reads "/musr/command construct" lines with the grammar documented in the
    musrsim-sms tutorial and source (box: half-x half-y half-z; tubs: rmin rmax half-z phi0 dphi;
    positions local to the mother; mother named log_<name>; sensitivity musr/ScintSD or dead;
-   integer volume ID), draws an x–z side view and checks the rules the lesson teaches. It does not
+   integer volume ID), draws x–z and y–z views and checks the rules the lesson teaches. It does not
    run Geant4, place rotations, or know fork-specific solids (e.g. GPDcollimator), which it skips. */
 (function () {
   'use strict';
@@ -16,83 +16,214 @@
     full: '# broken: full lengths typed as half-lengths (a 100 x 100 x 10 mm slab wanted)\n/musr/command construct box World 100 100 100 G4_AIR 0 0 0 no_logical_volume norot dead -1\n/musr/command construct box Slab 100 100 10 G4_PLASTIC_SC_VINYLTOLUENE 0 0 0 log_World norot musr/ScintSD 1\n/musr/command construct box Slab2 100 100 10 G4_PLASTIC_SC_VINYLTOLUENE 0 0 40 log_World norot musr/ScintSD 1'
   };
 
+  // Match numeric macro tokens, rejecting e.g. hexadecimal and incomplete exponents.
+  function number(s) {
+    return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(s) ? Number(s) : NaN;
+  }
   function parse(text) {
-    var vols = {}, order = [], msgs = [], ids = {};
+    var vols = Object.create(null), order = [], msgs = [], ids = Object.create(null);
     text.split('\n').forEach(function (raw, ln) {
-      var line = raw.trim();
-      if (!line || line[0] === '#') return;
+      var line = raw.split('#')[0].trim();
+      if (!line) return;
       var t = line.split(/\s+/);
-      if (t[0] === '/run/initialize') { msgs.push(['warn', 'line ' + (ln + 1) + ': /run/initialize in a musrSim macro. musrSim initialises in its C++ layer; remove this line.']); return; }
+      function message(level, en, zh) {
+        msgs.push([level, G.t('Line ' + (ln + 1) + ' · ' + en, '第 ' + (ln + 1) + ' 行 · ' + zh)]);
+      }
+      if (t[0] === '/run/initialize') {
+        message('warn', 'Remove /run/initialize. musrSim initialises in C++.', '请删去 /run/initialize。musrSim 在 C++ 中完成初始化。');
+        return;
+      }
       if (t[0] !== '/musr/command' || t[1] !== 'construct') return;
       var solid = t[2], name = t[3], nd = solid === 'box' ? 3 : solid === 'tubs' ? 5 : -1;
-      if (nd < 0) { msgs.push(['info', 'line ' + (ln + 1) + ': solid "' + solid + '" is not drawn by this toy (fork-specific or not supported here).']); return; }
+      if (nd < 0) {
+        message('warn', 'Skipped unsupported solid ' + (solid || '?') + '.', '跳过无法解析的形体 ' + (solid || '?') + '。');
+        return;
+      }
       var need = 4 + nd + 1 + 3 + 4;
-      if (t.length < need) { msgs.push(['bad', 'line ' + (ln + 1) + ': ' + name + ' has ' + t.length + ' fields, ' + need + ' expected for a ' + solid + '.']); return; }
-      var dims = t.slice(4, 4 + nd).map(Number), k = 4 + nd;
-      var v = { name: name, solid: solid, dims: dims, mat: t[k], pos: t.slice(k + 1, k + 4).map(Number), mother: t[k + 4], rot: t[k + 5], sens: t[k + 6], id: +t[k + 7], line: ln + 1 };
-      v.half = solid === 'box' ? { x: dims[0], y: dims[1], z: dims[2] } : { x: dims[1], y: dims[1], z: dims[2] };
-      if (v.mother === 'no_logical_volume') { if (name !== 'World') msgs.push(['bad', 'line ' + v.line + ': only World may have no mother.']); v.abs = v.pos.slice(); }
-      else {
-        var mname = v.mother.replace(/^log_/, '');
-        if (!/^log_/.test(v.mother)) msgs.push(['bad', 'line ' + v.line + ': mother "' + v.mother + '" must be written log_<name>.']);
-        var m = vols[mname];
-        if (!m) { msgs.push(['bad', 'line ' + v.line + ': mother ' + v.mother + ' is not defined yet. Daughters must come AFTER their mother.']); v.abs = v.pos.slice(); }
-        else {
-          v.abs = [m.abs[0] + v.pos[0], m.abs[1] + v.pos[1], m.abs[2] + v.pos[2]];
+      if (t.length < need) {
+        message('bad', solid + ' needs ' + need + ' fields. Found ' + t.length + '.', solid + ' 需要 ' + need + ' 个字段，读到 ' + t.length + ' 个。');
+        return;
+      }
+      var k = 4 + nd, d = t.slice(4, k).map(number);
+      var v = { name: name, solid: solid, dims: d, mat: t[k], pos: t.slice(k + 1, k + 4).map(number),
+        mother: t[k + 4], rot: t[k + 5], sens: t[k + 6], id: number(t[k + 7]) };
+      var invalid = false;
+      function requireField(valid, field, en, zh) {
+        if (valid) return;
+        invalid = true;
+        var key = name + ' · ' + field + ' ';
+        message('bad', key + en, key + zh);
+      }
+      var fields = solid === 'box' ? ['half-x', 'half-y', 'half-z'] : ['rmin', 'rmax', 'half-z', 'phi0', 'dphi'];
+      fields.forEach(function (field, i) {
+        var val = d[i];
+        if (!Number.isFinite(val)) requireField(false, field, 'must be finite.', '必须是有限数。');
+        else if (field === 'rmin') requireField(val >= 0, field, 'must be ≥ 0 mm.', '必须 ≥ 0 mm。');
+        else if (field === 'rmax') requireField(val > d[0], field, 'must exceed rmin.', '必须大于 rmin。');
+        else if (field === 'dphi') requireField(val > 0 && val <= 360, field, 'must be in (0°, 360°].', '必须在 (0°, 360°] 内。');
+        else if (field !== 'phi0') requireField(val > 0, field, 'must be > 0 mm.', '必须 > 0 mm。');
+      });
+      v.pos.forEach(function (val, i) {
+        requireField(Number.isFinite(val), 'xyz'[i], 'must be finite.', '必须是有限数。');
+      });
+      requireField(Number.isSafeInteger(v.id), 'ID', 'must be an integer.', '必须是整数。');
+      requireField(!vols[name], 'name', 'is already in use.', '已使用。');
+      if (invalid) return;
+      if (v.rot !== 'norot') {
+        message('warn', 'Skipped ' + name + '. Rotations are unsupported.', '暂不支持旋转，跳过 ' + name + '。');
+        return;
+      }
+      v.half = { x: solid === 'box' ? d[0] : d[1], y: d[1], z: d[2] };
+      if (name === 'World') {
+        if (v.mother !== 'no_logical_volume') {
+          message('bad', 'World must use no_logical_volume.', 'World 的母体字段必须写 no_logical_volume。');
+          return;
+        }
+        v.abs = v.pos.slice();
+      } else {
+        var m = vols[v.mother.slice(4)];
+        if (!/^log_/.test(v.mother) || !m) {
+          message('bad', name + ' needs an earlier mother named log_<name>. Check ' + v.mother + '.',
+            name + ' 的母体须先定义并写成 log_<名称>。请检查 ' + v.mother + '。');
+          return;
+        }
+        v.abs = m.abs.map(function (origin, i) { return origin + v.pos[i]; });
+        if (m.solid !== 'box') {
+          message('warn', 'Containment in a tube requires a full geometry check.', '管内包含关系需在完整几何中检查。');
+        } else {
           var out = ['x', 'y', 'z'].filter(function (a, i) { return Math.abs(v.pos[i]) + v.half[a] > m.half[a] + 1e-9; });
-          if (out.length) msgs.push(['bad', 'line ' + v.line + ': ' + name + ' sticks out of ' + mname + ' along ' + out.join(', ') + '. Remember: the numbers are HALF-lengths.']);
+          if (out.length) {
+            message('bad', name + ' exceeds ' + m.name + ' on ' + out.join(', ') + '. Check half-lengths.',
+              name + ' 沿 ' + out.join(', ') + ' 方向超出 ' + m.name + '。请检查半长。');
+          }
         }
       }
-      if (v.id > 0) { if (ids[v.id]) msgs.push(['warn', 'line ' + v.line + ': volume ID ' + v.id + ' is also used by ' + ids[v.id] + '. Hits from both will share det_ID ' + v.id + '.']); else ids[v.id] = name; }
-      if (vols[name]) msgs.push(['bad', 'line ' + v.line + ': a volume called ' + name + ' already exists.']);
-      vols[name] = v; order.push(v);
+      if (v.id > 0) {
+        if (ids[v.id]) message('warn', name + ' and ' + ids[v.id] + ' share det_ID ' + v.id + '.',
+          name + ' 和 ' + ids[v.id] + ' 共用 det_ID ' + v.id + '。');
+        else ids[v.id] = name;
+      }
+      vols[name] = v;
+      order.push(v);
     });
-    if (!vols.World) msgs.push(['bad', 'no World volume: construct World first, with mother no_logical_volume.']);
-    if (!msgs.some(function (m) { return m[0] === 'bad'; })) msgs.unshift(['ok', order.length + ' volumes parsed; every daughter fits in its mother.']);
+    if (!vols.World) msgs.push(['bad', G.t('Construct World first with no_logical_volume.', '请先定义 World，母体写 no_logical_volume。')]);
+    if (!msgs.length) msgs.push(['ok', order.length + G.t(' volumes. Dimensions and bounding boxes pass.', ' 个体积。尺寸和包围盒检查通过。')]);
     return { vols: order, msgs: msgs };
   }
 
   var st;
-  var sensitiveColor = G.css('--display-pos');
+  function axis() { return el('w9-view').value; }
   function draw() {
     var c = el('w9-display'), r = G.size(c), x = r[0], w = r[1], h = r[2];
     if (!w) return;
     x.fillStyle = G.css('--display-bg'); x.fillRect(0, 0, w, h);
-    var world = st.vols.filter(function (v) { return v.name === 'World'; })[0] || st.vols[0];
+    var a = axis(), col = a === 'y' ? 1 : 0, world = st.vols[0];
+    el('w9-axes').textContent = a + ' ↑    z →    mm';
     if (!world) return;
-    var sx = (w - 40) / (2 * world.half.z * 1.08), sy = (h - 40) / (2 * world.half.x * 1.08), s = Math.min(sx, sy);
-    var cx = w / 2, cy = h / 2;
-    var Z = function (z) { return cx + z * s; }, X = function (v) { return cy - v * s; };
-    st.vols.forEach(function (v) {
-      var x0 = Z(v.abs[2] - v.half.z), y0 = X(v.abs[0] + v.half.x), ww = 2 * v.half.z * s, hh = 2 * v.half.x * s;
-      var sens = /ScintSD/.test(v.sens), isW = v.name === 'World';
-      x.fillStyle = isW ? 'rgba(220,227,232,0.03)' : sens ? 'rgba(115,147,255,0.35)' : 'rgba(220,227,232,0.18)';
-      x.strokeStyle = isW ? 'rgba(220,227,232,0.45)' : sens ? sensitiveColor : 'rgba(220,227,232,0.6)';
-      x.lineWidth = 1;
-      x.fillRect(x0, y0, Math.max(ww, 1), Math.max(hh, 1)); x.strokeRect(x0 + .5, y0 + .5, Math.max(ww, 1), Math.max(hh, 1));
-      x.fillStyle = sens ? sensitiveColor : 'rgba(220,227,232,0.75)'; x.font = G.plotFonts.readout; x.textAlign = 'left';
-      var lab = v.name + (v.id > 0 ? ' · ID ' + v.id : '');
-      x.fillText(lab, isW ? x0 + 6 : x0 + Math.max(ww, 1) + 4, isW ? y0 + 14 : y0 + Math.max(hh, 1) / 2 + 3);
+    var items = st.vols.slice(1);
+    var overview = el('w9-world').checked || !items.length;
+    // Preserve the same physical scale on the two axes, including for a zoomed-in detector.
+    var extent = function (i, key) {
+      if (overview) return world.half[key];
+      return items.reduce(function (v, obj) { return Math.max(v, Math.abs(obj.abs[i] - world.abs[i]) + obj.half[key]); }, 0);
+    };
+    var labels = items.map(function (v) {
+      return v.name + (v.id > 0 ? ' · ID ' + v.id : '');
     });
-    x.fillStyle = 'rgba(220,227,232,0.5)'; x.textAlign = 'left';
-    x.fillText(G.t('side view: z → (beam), x ↑ · mm, drawn from HALF-lengths', '侧视图：z →（束流），x ↑ · mm，按半长绘制'), 10, h - 10);
+    x.font = G.plotFonts.axisTick;
+    var row = 1.6 * parseFloat(x.font);
+    var maxW = labels.reduce(function (v, text) { return Math.max(v, x.measureText(text).width); }, 0);
+    // On narrow screens the numbered key in the table carries the full names.
+    if (maxW > w * 0.4) {
+      labels = items.map(function (v, i) {
+        var tag = { CounterU: 'U', CounterD: 'D', Target: 'T' }[v.name];
+        var short = tag + ' · ' + v.id;
+        return typeof tag === 'string' && x.measureText(short).width < w * .4 ? short : String(i + 1);
+      });
+      maxW = labels.reduce(function (v, text) { return Math.max(v, x.measureText(text).width); }, 0);
+    }
+    var width = w - maxW - 48;
+    var s = Math.min(width / extent(2, 'z'), (h - 44) / extent(col, a)) * 0.46;
+    if (!Number.isFinite(s) || s <= 0) return;
+    var cx = 12 + width / 2, cy = h / 2;
+    x.strokeStyle = G.css('--display-rule');
+    x.beginPath(); x.moveTo(12, cy); x.lineTo(width + 12, cy);
+    x.moveTo(cx, 14); x.lineTo(cx, h - 14); x.stroke();
+    var keys = [];
+    st.vols.forEach(function (v, i) {
+      if (!i && !overview) return;
+      var x0 = cx + (v.abs[2] - world.abs[2] - v.half.z) * s;
+      var y = cy - (v.abs[col] - world.abs[col]) * s;
+      var ww = Math.max(1, 2 * v.half.z * s), hh = Math.max(1, 2 * v.half[a] * s);
+      var sensitive = /ScintSD/.test(v.sens);
+      var colour = G.css(sensitive ? '--display-pos' : '--display-fg');
+      x.fillStyle = x.strokeStyle = colour;
+      x.globalAlpha = !i ? .03 : sensitive ? .35 : .18;
+      x.fillRect(x0, y - hh / 2, ww, hh);
+      x.globalAlpha = i ? 1 : .5;
+      x.strokeRect(x0, y - hh / 2, ww, hh);
+      x.globalAlpha = 1;
+      if (i) keys.push({ x: x0 + ww, y: y, text: labels[i - 1], colour: colour });
+    });
+    // Separate labels even if x–z hides the y offset or the World view shrinks it.
+    keys.sort(function (u, v) { return u.y - v.y; });
+    var last = 0;
+    x.textBaseline = 'middle';
+    keys.slice(0, Math.floor(h / row) - 1).forEach(function (key, i, visible) {
+      var y = Math.min(Math.max(last + row, key.y), h - row * (visible.length - i));
+      last = y;
+      x.strokeStyle = x.fillStyle = key.colour;
+      x.beginPath(); x.moveTo(key.x, key.y); x.lineTo(width + 14, key.y);
+      x.lineTo(width + 26, y); x.stroke();
+      x.fillText(key.text, width + 32, y);
+    });
+  }
+  function separation() {
+    var u = st.vols.find(function (v) { return v.name === 'CounterU'; });
+    var d = st.vols.find(function (v) { return v.name === 'CounterD'; });
+    if (!u || !d) return '';
+    var gap = Math.abs(u.abs[1] - d.abs[1]);
+    return 'Δy = ' + gap + ' mm · ' + (axis() === 'x'
+      ? G.t('The x–z projection hides this gap. Switch to y–z.', 'x–z 投影隐藏了这段间距。切换到 y–z 查看。')
+      : 'U (ID ' + u.id + ') y = ' + u.abs[1] + ' mm · D (ID ' + d.id + ') y = ' + d.abs[1] + ' mm');
+  }
+  // Macro fields are plain text, including when a learner pastes unsupported input.
+  function escapeText(value) {
+    var span = document.createElement('span');
+    span.textContent = value;
+    return span.innerHTML;
   }
   function table() {
-    var rows = st.vols.map(function (v) {
+    var rows = st.vols.map(function (v, i) {
       var full = v.solid === 'box' ? (2 * v.dims[0]) + ' × ' + (2 * v.dims[1]) + ' × ' + (2 * v.dims[2]) : 'Ø' + (2 * v.dims[1]) + ' × ' + (2 * v.dims[2]);
-      return '<tr><td class="n">' + v.name + '</td><td>' + v.solid + ' ' + v.dims.join(' ') + '</td><td>' + full + ' mm</td><td class="m">' + v.mother + '</td><td class="m">' + v.sens + '</td><td>' + v.id + '</td></tr>';
+      return '<tr><td class="n">' + (i ? i + ' · ' : '') + escapeText(v.name) + '</td><td>' + v.abs.join(', ') + '</td><td>' + v.solid + ' ' + v.dims.join(' ') + '</td><td>' + full + ' mm</td><td class="m">' + escapeText(v.mother) + '</td><td class="m">' + escapeText(v.sens) + '</td><td>' + v.id + '</td></tr>';
     }).join('');
-    el('w9-table').innerHTML = '<thead><tr><th>' + G.t('volume', '体积') + '</th><th>' + G.t('as typed (half)', '输入值（半长）') + '</th><th>' + G.t('full size', '全尺寸') + '</th><th>mother</th><th>' + G.t('sensitivity', '灵敏性') + '</th><th>ID</th></tr></thead><tbody>' + rows + '</tbody>';
-    el('w9-msgs').innerHTML = st.msgs.map(function (m) { return '<span class="' + (m[0] === 'bad' ? 'bad' : m[0] === 'ok' ? 'ok' : m[0] === 'warn' ? 'p' : 'c') + '">' + m[1] + '</span>'; }).join('\n');
+    el('w9-table').innerHTML = '<thead><tr><th>' + G.t('volume', '体积') + '</th><th>x, y, z (mm)</th><th>' + G.t('as typed (half)', '输入值（半长）') + '</th><th>' + G.t('full size', '全尺寸') + '</th><th>' + G.t('mother', '母体') + '</th><th>' + G.t('sensitivity', '灵敏性') + '</th><th>ID</th></tr></thead><tbody>' + rows + '</tbody>';
+    el('w9-msgs').innerHTML = st.msgs.map(function (m) { return '<span class="' + (m[0] === 'bad' ? 'bad' : m[0] === 'ok' ? 'ok' : m[0] === 'warn' ? 'p' : 'c') + '">' + escapeText(m[1]) + '</span>'; }).join('\n');
     var errors = st.msgs.filter(function (m) { return m[0] === 'bad'; }).length;
     var warnings = st.msgs.filter(function (m) { return m[0] === 'warn'; }).length;
-    report(st.vols.length + G.t(' volumes. Errors ', ' 个体积。错误数 ') + errors +
+    var detail = separation();
+    el('w9-gap').textContent = detail;
+    el('w9-gap').hidden = !detail;
+    el('w9-link').hidden = !detail;
+    el('w9-macro').setAttribute('aria-invalid', String(errors > 0));
+    report(axis() + '–z. ' + detail + ' ' + st.vols.length + G.t(' volumes. Errors ', ' 个体积。错误数 ') + errors +
       G.t(', warnings ', '，警告数 ') + warnings + '. ' + st.vols.map(function (v) { return v.name; }).join(', '));
   }
   function run() { st = parse(el('w9-macro').value); draw(); table(); }
-  G.onRedraw(function () { if (st) { draw(); table(); } });
+  G.onRedraw(run);
   el('w9-macro').addEventListener('input', function () { clearTimeout(run.t); run.t = setTimeout(run, 250); });
-  document.querySelectorAll('[data-w9preset]').forEach(function (b) { b.addEventListener('click', function () { el('w9-macro').value = PRESETS[b.getAttribute('data-w9preset')]; run(); }); });
+  el('w9-view').addEventListener('change', run);
+  el('w9-world').addEventListener('change', run);
+  document.querySelectorAll('[data-w9preset]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var preset = b.dataset.w9preset;
+      el('w9-macro').value = PRESETS[preset];
+      el('w9-view').value = preset === 'tf' ? 'y' : 'x';
+      el('w9-world').checked = false;
+      run();
+    });
+  });
   el('w9-macro').value = PRESETS.first;
   run();
 

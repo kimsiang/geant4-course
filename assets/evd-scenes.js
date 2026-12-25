@@ -121,15 +121,86 @@
       return bins;
     }
 
+    // A selected pair uses a private copy of the incident stream. The
+    // running readout sorts by finish time, so draw order and completion
+    // order can differ when a later particle stops high in the hill.
+    function firstGain() {
+      var random = EVD.rng(7);
+      for (var i = 1; i <= 20000; i++) {
+        var ray = incident(random, true);
+        if (ray.path.through && !ray.path.solid) {
+          var solid = rockPath(ray.p, ray.up, rangeRock(ray.energy) / (RHO * 100), false);
+          function point(t) { return ray.p.map(function (v, k) { return v + t * ray.up[k]; }); }
+          return { draw: i, energy: ray.energy, angle: Math.atan2(ray.up[0], ray.up[1]) * 180 / Math.PI,
+            start: point(ray.path.surface + 10), stop: point(solid.stop), arrival: ray.p, charge: ray.charge };
+        }
+      }
+    }
+
+    function matchedPair() {
+      var ray = firstGain();
+      // x–y sections of the same model using the actual projected endpoints.
+      var profile = 'M-12 7';
+      for (var x = -12; x <= 43; x++) profile += 'L' + x + ' ' + fmt(-surf(x), 2);
+      function xy(p) { return fmt(p[0], 2) + ' ' + fmt(-p[1], 2); }
+      function section(voidOpen) {
+        var end = voidOpen ? ray.arrival : ray.stop;
+        var label = voidOpen ? { en: 'Void · arrives', zh: '空洞 · 到达' } : { en: 'Solid · stops', zh: '实心 · 停止' };
+        return '<div><svg viewBox="-12 -44 55 51" aria-hidden="true">' +
+          '<path d="' + profile + 'V7Z" fill="#485659"/>' +
+          '<circle r="3" fill="var(--display-bg)"/>' +
+          '<path d="M-2 1H2" stroke="var(--hit)" stroke-width="1.2"/>' +
+          (voidOpen ? '<circle cx="16" cy="-14" r="7" fill="var(--display-bg)" stroke="var(--display-neu)" stroke-width=".4"/>' : '') +
+          '<path d="M' + xy(ray.start) + 'L' + xy(end) + '" fill="none" stroke="' + qcol(ray.charge) + '" stroke-width=".7"/>' +
+          '<circle transform="translate(' + xy(end) + ')" r="1.15" fill="var(--hit)"/></svg>' +
+          bi(label) + '</div>';
+      }
+      var summary = '<div class="evd-pair">' + section(false) + section(true) + '</div>' +
+        bi({ en: 'Matched ray · x–y view', zh: '同一缪子 · x–y 投影' }) + ' · ' + fmt(ray.energy, 2) + ' GeV · ' +
+        fmt(ray.angle, 2) + '°<br>' +
+        bi({ en: 'Only the void lets this muon reach the telescope. Sample paused.', zh: '有空洞时，这个缪子才能到达望远镜。抽样已暂停。' });
+      return { dur: 2.0, hold: 2, pair: ray,
+        tracks: [{ pts: [ray.start, ray.arrival], t0: 0, t1: 1.8, color: qcol(ray.charge), headSize: 6 }],
+        hits: [{ pos: ray.arrival, t: 1.8, color: C.hit, size: 6, steady: 1 }],
+        short: function () { return fmt(ray.energy, 2) + ' GeV · ' + fmt(ray.angle, 2) + '°'; },
+        hud: function () { return summary; } };
+    }
+
     // The paired experiment also works alongside the recorded WebGL fallback.
     document.addEventListener('DOMContentLoaded', function () {
       var study = document.querySelector('.hill-study');
       if (!study) return;
       var fill = study.querySelector('input');
       var results = study.querySelector('.hill-results');
+      var inspect = document.createElement('button');
+      inspect.type = 'button';
+      inspect.className = 'hill-inspect';
+      inspect.onclick = function () {
+        var viewer = EVD.displays.find(function (d) { return d.name === 'muography'; });
+        if (!viewer || !viewer.ready) {
+          var pair = matchedPair();
+          preview.innerHTML = pair.hud();
+          preview.hidden = false;
+          preview.focus();
+          return;
+        }
+        if (!viewer.savedSample) viewer.toggleExample();
+        else viewer.inspectResult();
+        viewer.btnExample.focus({ preventScroll: true });
+        viewer.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        viewer.status.innerHTML = viewer.hudEl.innerHTML;
+      };
+      var preview = document.createElement('div');
+      preview.className = 'hill-preview';
+      preview.tabIndex = -1;
+      preview.hidden = true;
+      results.before(inspect, preview);
       function compare() {
         var bins = compareHill(20000, !fill.checked);
         var extra = bins.reduce(function (sum, bin) { return sum + bin.arrived - bin.solid; }, 0);
+        inspect.hidden = !extra;
+        preview.hidden = true;
+        inspect.innerHTML = bi({ en: 'Inspect one of the ' + extra + ' extra arrivals', zh: '查看 ' + extra + ' 个新增到达中的一个' });
         study.querySelector('[role="status"]').innerHTML = bi({
           en: extra + ' extra arrivals in 20,000 pairs',
           zh: '20,000 对中多到达 ' + extra + ' 个缪子'
@@ -339,7 +410,8 @@
 
 
     EVD.scene('muography', {
-      compare: compareHill, xray: true,
+      compare: compareHill, xray: true, example: matchedPair,
+      exampleTitle: { en: 'Replay first extra arrival', zh: '回放首次新增到达' },
       tag: TOY, camera: { pos: [113, 107, 263], target: [9, 17, 0], fov: 22, fitWidth: 218 },
       build: function (A, S) {
         if (A.THREE) buildCutaway(A, S);
@@ -370,6 +442,11 @@
           outcomes.push({ t: hits[k].t, through: path.through, solid: path.solid, energy: ray.energy, viaVoid: path.crossesVoid });
         }
         return {
+          short: function (t) {
+            var frames = outcomes.filter(function (result) { return result.t <= t; });
+            return bi({ en: 'Extra this batch', zh: '本组新增' }) + ' +' +
+              frames.filter(function (r) { return r.through && !r.solid; }).length;
+          },
           dur: N * 0.22 + 1.2, tracks: tracks, hits: hits, timed: true,
           hud: timedHud(outcomes, function (result) {
             if (result) {
@@ -437,6 +514,28 @@
     }
   }
 
+  // Clip the finite segment against all three slabs of the active volume.
+  // A point tangency has zero path length. Hardware surrounds are passive.
+  function crossing(start, end, y, side, thickness) {
+    var lo = 0, hi = 1, half = [side / 2, thickness / 2, side / 2];
+    var delta = start.map(function (v, i) { return end[i] - v; });
+    for (var k = 0; k < 3; k++) {
+      var d = delta[k], x = start[k] - (k === 1 ? y : 0);
+      if (d === 0) {
+        if (Math.abs(x) >= half[k]) return null;
+        continue;
+      }
+      var a = (-half[k] - x) / d, b = (half[k] - x) / d;
+      lo = Math.max(lo, Math.min(a, b));
+      hi = Math.min(hi, Math.max(a, b));
+      if (lo >= hi) return null;
+    }
+    var length = (hi - lo) * Math.hypot(delta[0], delta[1], delta[2]);
+    if (!length) return null;
+    return { entry: lo, exit: hi, length: length,
+      point: start.map(function (v, i) { return v + (lo + hi) * 0.5 * delta[i]; }) };
+  }
+
   function counter(A, part, y, side, thickness, tint) {
     var r = side / 2, lip = side * 0.018;
     slab(A, [0, y, 0], [side, thickness, side], tint, 0.37);
@@ -479,7 +578,23 @@
         display.applyTime(display.t);
         display.measureLabels();
       };
-      return button;
+      var group = document.createElement('div');
+      group.className = 'evd-branch';
+      var focus = document.createElement('button');
+      focus.type = 'button';
+      function name() {
+        focus.setAttribute('aria-pressed', String(!!state.single));
+        focus.innerHTML = bi(state.single ? { en: 'Full shower', zh: '完整簇射' } :
+          { en: 'Follow one pion', zh: '跟踪一个 π 介子' });
+      }
+      name();
+      focus.onclick = function () {
+        state.single = !state.single;
+        name();
+        display.inspectResult();
+      };
+      group.append(button, focus);
+      return group;
     }
 
     // Change only the rendering. Keep heights, random draws, times and marker sizes fixed.
@@ -550,7 +665,7 @@
         var tracks = [], hits = [], top = [(R() - 0.5) * 2, 22, (R() - 0.5) * 2], vtx = [top[0] * 0.3, 15 - R() * 2, top[2] * 0.3];
         tracks.push({ pts: [top, vtx], t0: 0, t1: 0.9, color: C.pos, headSize: 0.7 });
         hits.push({ pos: vtx, t: 0.9, color: '#ffffff', size: 2.4, steady: 0, decay: 2 });
-        var nPi = 5 + Math.floor(R() * 4), arrivals = [];
+        var nPi = 5 + Math.floor(R() * 4), arrivals = [], family;
         for (var k = 0; k < nPi; k++) {
           var ang = 2 * Math.PI * R(), sp = LAT * (0.4 + R()), dir = [Math.cos(ang) * sp, -1, Math.sin(ang) * sp];
           var r = R(), q = r < 0.33 ? 1 : r < 0.66 ? -1 : 0;
@@ -565,6 +680,7 @@
             });
             continue;
           }
+          if (!family) family = { track: tracks.length, hit: hits.length };
           var lpi = 1.5 + R() * 4, dec = [vtx[0] + dir[0] * lpi, vtx[1] - lpi, vtx[2] + dir[2] * lpi];
           tracks.push({ pts: [vtx, dec], t0: 0.95, t1: 0.95 + lpi * 0.12, color: qcol(q), headSize: 0.45, opacity: 0.85, fadeAfter: 3, fadeTo: 0.58 });
           var tm = 0.95 + lpi * 0.12, mdir = [dir[0] + (R() - 0.5) * 0.06, -1, dir[2] + (R() - 0.5) * 0.06], h = dec[1];
@@ -576,11 +692,28 @@
           arrivals.push(tm + h * 0.11);
         }
         return {
+          short: function (t) { return bi({ en: 'Ground', zh: '到达地面' }) + ' ' +
+            arrivals.filter(function (v) { return v <= t; }).length; },
           dur: 3.4, tracks: tracks, hits: hits, timed: true,
-          update: function () { showScale(this, S.trueScale); },
+          update: function () {
+            showScale(this, S.trueScale);
+            var active = !!(S.single && family);
+            if (this.focused === active || (!this.focused && !active)) return;
+            this.focused = active;
+            this.tracks.forEach(function (t, j) {
+              t.line.visible = !active || !j || (j >= family.track && j < family.track + 3);
+              if (t.head) t.head.material.visible = t.line.visible;
+            });
+            this.hits.forEach(function (h, j) {
+              h.sprite.visible = !active || !j || j === family.hit || j === family.hit + 1;
+            });
+          },
           hud: function (t) {
             var nMu = arrivals.filter(function (time) { return time <= t; }).length;
-            return bi({ en: 'cosmic proton → pions → muons', zh: '宇宙线质子 → π 介子 → 缪子' }) + '<br>' +
+            var branch = !S.single ? '' : bi(family
+              ? { en: 'One branch shown · count includes the full shower', zh: '只显示一支 · 计数含整个簇射' }
+              : { en: 'No charged pion in this shower', zh: '本次簇射没有带电 π 介子' }) + '<br>';
+            return branch + bi({ en: 'cosmic proton → pions → muons', zh: '宇宙线质子 → π 介子 → 缪子' }) + '<br>' +
               '<span class="pos">p</span> · <span class="pos">π⁺ μ⁺</span> · <span class="neg">π⁻ μ⁻</span> · <span class="neu">π⁰→γγ, ν</span><br>' +
               '<span class="m">' + bi({ en: 'muons reaching the ground', zh: '到达地面的缪子' }) + '</span> <b>' + nMu + '</b>';
           }
@@ -635,6 +768,7 @@
         ray(tracks, hits, -0.06, 0.04, 0.24, -0.16, 1, 0);
         hits.forEach(function (hit) { hit.steady = 0.95; hit.size = 0.1; });
         return {
+          short: function () { return bi({ en: 'Both layers', zh: '两层均击中' }); },
           dur: 1.5, tracks: tracks, hits: hits,
           hud: function () {
             return bi({ en: 'Example only · excluded from N and k', zh: '示例径迹，不计入 N 和 k' }) +
@@ -651,6 +785,8 @@
           outcomes.push(ray(tracks, hits, x0, z0, dx, dz, R() < 0.56 ? 1 : -1, r * 0.42));
         }
         return {
+          short: function (t) { return bi({ en: 'Both layers', zh: '两层均击中' }) + ' ' +
+            outcomes.filter(function (r) { return r.t <= t && r.ok; }).length + ' / 8'; },
           dur: N * 0.42 + 0.9, tracks: tracks, hits: hits, timed: true,
           hud: timedHud(outcomes, function (result) {
             if (result) {
@@ -682,7 +818,67 @@
     var direction = [3.4, 1.7, 2.2];
     var eyeScale = distance / Math.hypot.apply(null, direction);
     var eye = direction.map(function (v) { return v * eyeScale; });
+    // A vertex inspection changes only the camera, never the event clock,
+    // archive or the world dimensions. Remove the zoom at an event boundary.
+    function vertexControls(display) {
+      var panel = document.createElement('div');
+      panel.className = 'evd-archive';
+      var button = document.createElement('button'), readout = document.createElement('div');
+      button.type = 'button';
+      button.className = 'evd-vertex';
+      readout.setAttribute('role', 'status');
+      panel.append(button, readout);
+      var active = false, original;
+      function reset() {
+        if (active) {
+          display.camera.zoom = 1;
+          display.camera.position.copy(original.position);
+          display.controls.target.copy(original.target);
+          display.camera.updateProjectionMatrix();
+          display.controls.update();
+          display.labelsEl.style.visibility = '';
+          display.cameraMoved = true;
+        }
+        active = false;
+        button.setAttribute('aria-pressed', 'false');
+        button.innerHTML = bi({ en: 'Inspect tracks', zh: '检查径迹' });
+        readout.replaceChildren();
+      }
+      reset();
+      display.state.clearVertex = reset;
+      display.el.querySelector('.evd-reset').addEventListener('click', reset, { capture: true });
+      button.onclick = function () {
+        if (active) { reset(); display.render(); return; }
+        display.inspectResult();
+        var rows = window.EVD_DATA.w02[display.evIndex % window.EVD_DATA.w02.length];
+        var vertex = rows.find(function (r) { return r.end === 'Decay'; });
+        original = { position: display.camera.position.clone(), target: display.controls.target.clone() };
+        active = true;
+        button.setAttribute('aria-pressed', 'true');
+        button.innerHTML = bi({ en: 'Full world', zh: '完整世界体' });
+        var intro = bi({ en: 'No decay in this event', zh: '此事例未发生衰变' });
+        if (vertex) {
+          var xyz = vertex.xyz[vertex.xyz.length - 1];
+          intro = bi({ en: 'Decay vertex · 6×', zh: '衰变顶点 · 6 倍' }) + ' · (x, y, z) = (' + xyz.join(', ') + ') mm';
+          display.controls.target.set(xyz[0] / 1000, xyz[1] / 1000, xyz[2] / 1000);
+          display.camera.position.sub(original.target).add(display.controls.target);
+          display.camera.zoom = 6;
+          display.labelsEl.style.visibility = 'hidden';
+          display.camera.updateProjectionMatrix();
+          display.controls.update();
+        }
+        readout.innerHTML = '<b>' + intro + '</b>' + rows.map(function (r) {
+          return '<br>#' + r.id + ' ' + (NAMES[r.p] || [r.p])[0] + ' · ' +
+            (r.par ? bi({ en: 'parent', zh: '母粒子' }) + ' #' + r.par : bi({ en: 'primary', zh: '初级粒子' })) +
+            ' · ' + r.end;
+        }).join('');
+        display.render();
+        display.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      };
+      return panel;
+    }
     EVD.scene('w02', {
+      controls: vertexControls,
       tag: DATA, camera: { pos: eye, fov: fov, fitWidth: 2 * distance * Math.tan(fov * Math.PI / 360) },
       archiveLength: function () { return window.EVD_DATA.w02.length; },
       glossary: 'Decay · ' + bi({ en: 'particle decays', zh: '粒子衰变' }) +
@@ -710,7 +906,8 @@
         A.label([0, -0.63, -1.9], { en: 'gun, z = −1 m', zh: '粒子枪 z = −1 m' }, '', [0, 0, -1]);
         A.arrow([0, 0, -1.4], [0, 0, 1], 0.35, { color: C.hit });
       },
-      event: function (i, A) {
+      event: function (i, A, S) {
+        if (S && S.clearVertex) S.clearVertex();
         var ev = window.EVD_DATA.w02[i % window.EVD_DATA.w02.length], tracks = [], hits = [], lines = [];
         var tEnd = {};
         ev.forEach(function (t) {
@@ -727,6 +924,7 @@
         var title = bi({ en: 'event', zh: '事例' }) + ' <b>' + (i % window.EVD_DATA.w02.length + 1) + '</b> · π⁻ 100 MeV';
         var resolved = [];
         return { dur: dur + 0.2, tracks: tracks, hits: hits, timed: true,
+          short: function (t) { return 'π⁻ · ' + (t >= tracks[0].t1 ? ev[0].end : '…'); },
           hud: timedHud(endings, function (ending) {
             if (ending) resolved.push(ending.text);
             return title + '<br>' + (resolved.join('<br>') || '…');
@@ -756,7 +954,54 @@
       return Math.abs(step.xyz_cm[2]) <= 14;
     }
 
+    function stepControls(display) {
+      var box = document.createElement('details');
+      box.className = 'evd-steps';
+      box.innerHTML = '<summary>' + bi({ en: 'Inspect primary steps · x–z', zh: '查看初级粒子各步 · x–z' }) +
+        '</summary><div class="evd-step-index"></div><div role="status"></div>';
+      var index = box.querySelector('.evd-step-index'), out = box.lastElementChild;
+      var rows, selected;
+      function highlight(i) {
+        display.inspectResult();
+        selected = i;
+        Array.from(index.children).forEach(function (button, j) {
+          button.setAttribute('aria-pressed', String(i === j));
+          var hit = display.E.hits[j];
+          if (j === i) hit.sprite.scale.multiplyScalar(2.7);
+          else hit.sprite.material.opacity *= 0.4;
+        });
+        var step = rows[i];
+        out.innerHTML = bi({ en: 'Visible point', zh: '可见点' }) + ' ' + (i + 1) +
+          ' · (x, z) = (' + step.xyz_cm[0] + ', ' + step.xyz_cm[2] + ') cm · ' + step.process +
+          ' · ' + bi({ en: 'Start volume', zh: '起始体积' }) + ' ' + step.pre_volume;
+        display.render();
+      }
+      display.state.listSteps = function (steps) {
+        rows = steps;
+        selected = null;
+        out.replaceChildren();
+        index.replaceChildren();
+        if (!box.open) return;
+        steps.forEach(function (step, j) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = String(j + 1);
+          button.onclick = function () { highlight(j); };
+          index.appendChild(button);
+        });
+      };
+      box.ontoggle = function () {
+        if (!display.E) return;
+        if (box.open) {
+          display.state.listSteps(rows);
+          highlight(Math.max(0, rows.findIndex(function (s) { return s.pre_volume === 'Block'; })));
+        } else if (selected !== null) display.inspectResult();
+      };
+      return box;
+    }
+
     EVD.scene('w03', {
+      controls: stepControls,
       tag: DATA, camera: { pos: [-12, 34, -4], target: [0, 0, 0], fov: 34, fitWidth: 27 },
       archiveLength: function () { return window.EVD_DATA.w03.length; },
       glossary: 'muIoni · ' + bi({ en: 'muon ionisation', zh: '缪子电离' }) +
@@ -773,10 +1018,11 @@
         A.label([10, 3, 0], { en: 'G4_Pb · 10 cm', zh: 'G4_Pb 铅块 · 10 cm' }, '', [5, 5, 0]);
         A.label([-2, 0, -10], 'μ⁻ 1 GeV →', 'neg');
       },
-      event: function (i) {
+      event: function (i, A, S) {
         var events = window.EVD_DATA.w03, ev = events[i % events.length];
         var projected = Array.isArray(ev['1']);
         var primary = stepsFor(ev['1']).filter(inView);
+        if (S && S.listSteps) S.listSteps(primary);
         var hits = [], tracks = [], counts = {}, species = {}, secondaries = 0;
         var points = primary.map(function (step) { return step.xyz_cm; });
         var lengths = EVD.pathLengths(points);
@@ -808,6 +1054,8 @@
         var identity = projected ? bi({ en: 'species unknown', zh: '粒子种类未知' }) :
           Object.keys(species).map(function (p) { return p + ' ' + species[p]; }).join(' · ');
         return { dur: 3.4, tracks: tracks, hits: hits, timed: true,
+          short: function (t) { return bi({ en: 'Steps', zh: '步数' }) + ' ' +
+            hits.slice(0, primary.length).filter(function (h) { return h.t <= t; }).length; },
           hud: function (t) {
             return bi({ en: 'event', zh: '事例' }) + ' <b>' + (i % events.length + 1) + '</b> · ' +
               (projected ? bi({ en: 'x–z projection', zh: 'x–z 投影' }) : '3D') + '<br>' +
@@ -929,7 +1177,7 @@
       return { samples: samples, crossing: crossing };
     }
 
-    function pulseSvg(a, b, coin) {
+    function pulseSvg(a, b) {
       var peak = Math.max.apply(null, a.samples.concat(b.samples));
       var scale = Math.min(22, 27 / peak);
       function trace(signal, base) {
@@ -942,8 +1190,9 @@
       }
       function time(value) { return value === null ? '–' : fmt(value, 2); }
       var delta = a.crossing !== null && b.crossing !== null ? Math.abs(a.crossing - b.crossing) : null;
+      var first = Math.min(a.crossing === null ? Infinity : a.crossing, b.crossing === null ? Infinity : b.crossing);
       return '<svg viewBox="0 0 198 86" aria-hidden="true">' +
-        (coin ? '<rect x="' + (Math.min(a.crossing, b.crossing) * 1.8) + '" y="2" width="' + gate * 1.8 + '" height="66" fill="var(--display-neu)" opacity="0.15"/>' : '') +
+        (isFinite(first) ? '<rect x="' + (first * 1.8) + '" y="2" width="' + Math.min(gate, 100 - first) * 1.8 + '" height="66" fill="var(--display-neu)" opacity="0.15"/>' : '') +
         trace(a, 30) + trace(b, 64) +
         '<g fill="currentColor" font-size="12"><text x="187" y="28">A</text><text x="187" y="62">B</text>' +
         '<text y="82">0</text><text x="90" y="82" text-anchor="middle">50</text>' +
@@ -954,7 +1203,7 @@
     }
     EVD.scene('w05', {
       tag: TOY, camera: { pos: [46, 31, 50], target: [0, 5.4, 0], fov: 34, fitWidth: 49 },
-      controls: runControls,
+      controls: runControls, componentKey: true,
       resetRun: resetRun,
       build: function (A, S) {
         instrument(A, function (part) {
@@ -967,7 +1216,7 @@
         });
         A.label([12, 11, -6], 'SiPM', 'hi', [5.6, 10, 0]);
         A.box([0, 20, 0], [30, 0.05, 30], { color: C.detHi, opacity: 0.45, fillOpacity: 0.06 });
-        A.label([3, 24, 0], { en: 'source plane 30 × 30 cm', zh: '源平面 30 × 30 cm' });
+        A.label([3, 24, 0], { en: 'source plane 30 × 30 cm', zh: '源平面 30 × 30 cm' }, '', [0, 20, 0]);
         resetRun(S, false, exampleSeed);
       },
       event: function (i, A, S) {
@@ -986,27 +1235,37 @@
           attempts++;
         } while (targetA && !hitA && attempts < 400);
         var hitB = Math.abs(x0 + 30 * dx) < 5 && Math.abs(z0 + 30 * dz) < 5;
-        var end = [x0 + 45 * dx, 20 - 45, z0 + 45 * dz], q = R() < 0.56 ? 1 : -1;
-        tracks.push({ pts: [[x0, 20, z0], end], t0: 0, t1: 1.3, color: qcol(q), headSize: 1.6 });
-        var tA = 1.3 * 10 / 45, tB = 1.3 * 30 / 45, ampA = 0, ampB = 0;
-        function light(p, t, y) {
+        var start = [x0, 20, z0], end = [x0 + 45 * dx, 20 - 45, z0 + 45 * dz], q = R() < 0.56 ? 1 : -1;
+        tracks.push({ pts: [start, end], t0: 0, t1: 1.3, color: qcol(q), headSize: 1.6 });
+        var pathA = crossing(start, end, 10, 10, 1), pathB = crossing(start, end, -10, 10, 1);
+        // Keep earlier shared seeds reproducible. Only the additional edge
+        // responses use a separate stream, leaving every incident ray intact.
+        var edge = EVD.rng((S.sample ? S.seed : exampleSeed) ^ Math.imul(S.N + 1, 0x9e3779b1));
+        function light(path, y, random) {
+          if (!path) return 0;
+          var p = path.point, t = path.entry * 1.3;
           hits.push({ pos: [0, y, 0], box: [10.2, 1.2, 10.2], t: t, color: C.hit, steady: 0.05, decay: 2.5, fillMax: 0.35 });
           for (var n = 0; n < 7; n++) {
-            var tgt = [5.4, y + (R() - 0.5) * 0.8, (R() - 0.5) * 1];
-            var mid = [p[0] + (R() - 0.5) * 6, y + (R() - 0.5) * 0.8, p[2] + (R() - 0.5) * 6];
+            var tgt = [5.4, y + (random() - 0.5) * 0.8, (random() - 0.5) * 1];
+            var mid = [p[0] + (random() - 0.5) * 6, y + (random() - 0.5) * 0.8, p[2] + (random() - 0.5) * 6];
             mid[0] = Math.max(-5, Math.min(5, mid[0])); mid[2] = Math.max(-5, Math.min(5, mid[2]));
-            tracks.push({ pts: [p, mid, tgt], t0: t, t1: t + 0.35 + R() * 0.2, color: C.neu, opacity: 0.6, headSize: 0.5, headColor: C.neu, fadeAfter: t + 0.9, fadeTo: 0 });
+            tracks.push({ pts: [p, mid, tgt], t0: t, t1: t + 0.35 + random() * 0.2, color: C.neu, opacity: 0.6, headSize: 0.5, headColor: C.neu, fadeAfter: t + 0.9, fadeTo: 0 });
           }
           hits.push({ pos: [5.6, y, 0], box: [1.4, 1.4, 1.4], t: t + 0.45, color: C.hit, steady: 0.2, decay: 2 });
+          return (0.7 + 0.5 * random()) * path.length;
         }
-        if (hitA) { light([x0 + 10 * dx, 10, z0 + 10 * dz], tA, 10); ampA = (0.7 + 0.5 * R()) / c; }
-        if (hitB) { light([x0 + 30 * dx, -10, z0 + 30 * dz], tB, -10); ampB = (0.7 + 0.5 * R()) / c; }
-        if (!hitA && R() < 0.3) ampA = 0.3 + 0.2 * R();   // a random noise pulse
-        var a = pulse(ampA, hitA ? 20 : 20 + R() * 60);
-        var b = pulse(ampB, hitB ? 21 : 25 + R() * 60);
+        var ampA = light(pathA, 10, hitA ? R : edge);
+        var ampB = light(pathB, -10, hitB ? R : edge);
+        var noise = !hitA && R() < 0.3 ? 0.3 + 0.2 * R() : 0;
+        var onsetA = hitA ? 20 : 20 + R() * 60, onsetB = hitB ? 21 : 25 + R() * 60;
+        var a = pulse(pathA ? ampA : noise, pathA ? 20 : onsetA);
+        var b = pulse(ampB, pathB ? 21 : onsetB);
         var fa = a.crossing !== null, fb = b.crossing !== null;
         var trig = fa && fb && Math.abs(a.crossing - b.crossing) < gate;
-        var scope = pulseSvg(a, b, trig);
+        var paths = bi({ en: 'Path', zh: '路径' }) + ' · A ' + fmt(pathA ? 10 * pathA.length : 0, 2) +
+          ' / B ' + fmt(pathB ? 10 * pathB.length : 0, 2) + ' mm';
+        if (noise && !pathA) paths += ' · ' + bi({ en: 'noise on A', zh: 'A 有噪声' });
+        var scope = pulseSvg(a, b);
         S.N++;
         if (trig) S.trig++;
         var total = S.N, triggers = S.trig;
@@ -1016,6 +1275,7 @@
         var examplesOnly = bi({ en: 'Favours hits on A · excluded from sample', zh: '优先展示 A 击中 · 不计入抽样' });
         var randomSample = S.sample;
         return { dur: 2.1, tracks: tracks, hits: hits,
+          short: function (t) { return t <= 1.4 ? '…' : bi(trig ? { en: 'Coincidence', zh: '符合' } : { en: 'No coincidence', zh: '未符合' }); },
           hud: function (t) {
             var show = t > 1.4;
             var count = show ? total : total - 1;
@@ -1026,7 +1286,7 @@
             return '<div class="evd-observation">' + source + '<br>' + result + '<br>' +
               '<span class="m">A</span> ' + (show ? (fa ? '<b>' + bi({ en: 'fired', zh: '响应' }) + '</b>' : '–') : '…') + ' · <span class="m">B</span> ' + (show ? (fb ? '<b>' + bi({ en: 'fired', zh: '响应' }) + '</b>' : '–') : '…') +
               '<br><span class="m">' + bi({ en: 'coincidence', zh: '符合' }) + '</span> ' + (show ? (trig ? '<span class="neu">' + bi({ en: 'YES', zh: '是' }) + '</span>' : bi({ en: 'no', zh: '否' })) : '…') +
-              '</div><div class="evd-scope' + (show ? '' : ' awaiting') + '">' + scope + '</div>';
+              (show ? '<br>' + paths : '') + '</div><div class="evd-scope' + (show ? '' : ' awaiting') + '">' + scope + '</div>';
           } };
       }
     });
@@ -1050,8 +1310,11 @@
       plan.up.set(1, 0, 0);
       plan.lookAt(0, 0, 0);
       state.orient = function (camera) {
-        if (!state.projection || plan.top === 1.35 / camera.aspect) return;
-        plan.top = 1.35 / camera.aspect;
+        if (!state.projection) return;
+        var top = Math.max(0.79, 1.35 / camera.aspect);
+        if (plan.top === top && plan.right === top * camera.aspect) return;
+        plan.left = -(plan.right = top * camera.aspect);
+        plan.top = top;
         plan.bottom = -plan.top;
         plan.updateProjectionMatrix();
       };
@@ -1059,6 +1322,10 @@
       key.className = 'lbl';
       key.innerHTML = 'x ↑ &nbsp; B<sub>y</sub> = +1.5 T &nbsp; z →';
       key.style.cssText = 'top:6px;left:50%;transform:translateX(-50%);visibility:visible;white-space:nowrap';
+      var legend = document.createElement('span');
+      legend.className = 'lbl evd-projection-key';
+      legend.innerHTML = '<span>' + bi({ en: 'Measured', zh: '实测点' }) + '</span>' +
+        '<span>' + bi({ en: 'Interpolated', zh: '插值线' }) + '</span>';
       view.onclick = function () {
         var flat = !state.projection;
         state.projection = flat ? plan : null;
@@ -1067,8 +1334,8 @@
         display.toolbar.querySelector('.evd-tray').style.display = flat ? 'none' : '';
         display.toolbar.querySelector('.evd-view').style.display = flat ? 'none' : '';
         display.labelsEl.style.visibility = flat ? 'hidden' : '';
-        if (flat) display.labelsEl.append(key);
-        else key.remove();
+        if (flat) display.labelsEl.append(key, legend);
+        else { key.remove(); legend.remove(); }
         // All supports and pole windings share one batched mesh. Each layer
         // remains visible but must not write to the depth buffer in plan view.
         var m = state.hardware.material;
@@ -1086,21 +1353,141 @@
         display.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         display.replayEvent();
       };
-      var details = document.createElement('details');
-      details.className = 'evd-fit';
-      details.innerHTML = '<summary>' + bi({ en: 'Inspect the six crossings and fit', zh: '查看六个穿越点与拟合结果' }) + '</summary>' +
-        '<div class="evd-fit-data"></div>';
+      var keyRow = document.createElement('div');
+      keyRow.className = 'evd-hit-key';
+      keyRow.innerHTML =
+        '<span>' + bi({ en: 'Which plane would you recheck? Select a gold point or its row.', zh: '你会复查哪个探测面？选择金色穿越点或对应的表格行。' }) + '</span>' +
+        '<button type="button" aria-pressed="true" class="evd-curve">' +
+          bi({ en: 'Interpolated curve', zh: '插值曲线' }) + '</button>';
+      var curve = keyRow.lastChild;
+      curve.onclick = function () {
+        state.hideCurve = !state.hideCurve;
+        legend.lastChild.hidden = state.hideCurve;
+        curve.setAttribute('aria-pressed', String(!state.hideCurve));
+        display.applyTime(display.t);
+        display.render();
+        display.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      };
+      var details = fitTable();
+      var panel = details.querySelector('.evd-fit-data');
+      var readout = details.querySelector('.evd-residual');
       details.addEventListener('toggle', function () {
         if (details.open && !display.userPaused) display.btnPlay.click();
       });
-      display.state.fitPanel = details.lastElementChild;
-      row.append(details);
+      var marker = display.hitMarker = document.createElement('span');
+      marker.className = 'evd-hit-marker';
+      marker.setAttribute('aria-hidden', 'true');
+      marker.hidden = true;
+      display.stage.append(marker);
+      state.showFit = function (fit) {
+        state.plane = null;
+        marker.hidden = true;
+        readout.innerHTML = '';
+        showFit(panel, fit, true);
+      };
+      function choose(index) {
+        display.inspectResult();
+        details.open = true;
+        state.plane = index;
+        panel.querySelectorAll('button').forEach(function (button, i) {
+          button.setAttribute('aria-pressed', String(index === i));
+        });
+        readout.innerHTML = planeResult(display.E.fit, index);
+        display.render();
+      }
+      panel.onclick = function (event) {
+        var cell = event.target.closest('tbody tr');
+        if (cell) choose(cell.sectionRowIndex);
+      };
+      function position(index, camera) {
+        var point = display.E.hits[index].sprite.position.clone().project(camera);
+        return [(1 + point.x) * display.stageWidth / 2, (1 - point.y) * display.stageHeight / 2];
+      }
+      state.markSelection = function (camera) {
+        var i = state.plane;
+        marker.hidden = i == null || display.t < display.E.hits[i].H.t;
+        if (marker.hidden) return;
+        var point = position(i, camera);
+        marker.style.transform = 'translate(' + point[0] + 'px,' + point[1] + 'px)';
+        marker.dataset.plane = i + 1;
+      };
+      // Keep camera drags separate from taps. The same action is available
+      // via the six keyboard buttons even when points coincide edge-on.
+      var down;
+      display.canvas.addEventListener('pointerdown', function (e) {
+        down = e.isPrimary ? [e.clientX, e.clientY] : null;
+      });
+      display.canvas.addEventListener('pointercancel', function () { down = null; });
+      display.canvas.addEventListener('click', function (e) {
+        if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7) return;
+        down = null;
+        var rect = display.canvas.getBoundingClientRect();
+        var index = -1, distance = 21;
+        display.E.hits.forEach(function (hit, i) {
+          if (display.t < hit.H.t) return;
+          var point = position(i, state.projection || display.camera);
+          var d = Math.hypot(e.clientX - rect.left - point[0], e.clientY - rect.top - point[1]);
+          if (d < distance) { distance = d; index = i; }
+        });
+        if (index >= 0) choose(index);
+      });
+      row.append(keyRow, details);
       return row;
     }
 
-    function showFit(panel, key, index, row, incoming, outgoing, s1, s2, momentum) {
+    function fitTable() {
+      var details = document.createElement('details');
+      details.className = 'evd-fit';
+      details.innerHTML = '<summary>' + bi({ en: 'Inspect the six crossings and fit', zh: '查看六个穿越点与拟合结果' }) + '</summary>' +
+        '<div class="evd-residual" role="status" aria-atomic="true"></div><div class="evd-fit-data"></div>';
+      return details;
+    }
+
+    function planeResult(fit, i) {
+      var residual = fit.diagnostics[i];
+      var change = residual.refit - fit.p;
+      // With equally spaced planes the centre point changes the intercept
+      // but not the slope. Avoid a signed zero due to round-off.
+      if (Math.abs(change) < 5e-7) change = 0;
+      return '<strong>' + bi({ en: 'Plane', zh: '探测面' }) + ' ' + (i + 1) + '</strong>' +
+        ' · x = ' + fit.row[i + 1] + ' mm · z = ' + fit.row[i + 7] + ' mm<br>' +
+        bi({ en: 'Residual', zh: '残差' }) + ' x − x<sub>fit</sub> = ' + fmt(residual.residual, 5) + ' mm<br>' +
+        bi({ en: 'Refit without this plane', zh: '去掉该面后重新拟合' }) +
+        ' · p = ' + fmt(residual.refit, 6) + ' GeV/c · Δp = ' + fmt(change, 6) + ' GeV/c';
+    }
+
+    function sine(line) { return line.b / Math.hypot(1, line.b); }
+    function momentumFrom(a, b) { return 0.299792458 * B * 2 * ZM / Math.abs(sine(b) - sine(a)); }
+
+    function analyse(i) {
+      var key = KEYS[i % KEYS.length], rows = window.EVD_DATA.w07[key];
+      var index = Math.floor(i / KEYS.length) % rows.length, row = rows[index];
+      var xs = row.slice(1, 7).map(function (v) { return v / 1000; });
+      var zs = row.slice(7, 13).map(function (v) { return v / 1000; });
+      function line(start, omit) {
+        function keep(x, j) { return start + j !== omit; }
+        return fitLine(zs.slice(start, start + 3).filter(keep), xs.slice(start, start + 3).filter(keep));
+      }
+      var incoming = line(0), outgoing = line(3);
+      var diagnostics = xs.map(function (x, j) {
+        var fitted = j < 3 ? incoming : outgoing;
+        return {
+          residual: 1000 * (x - fitted.a - fitted.b * zs[j]),
+          refit: j < 3 ? momentumFrom(line(0, j), outgoing) : momentumFrom(incoming, line(3, j))
+        };
+      });
+      return { key: key, index: index, row: row, xs: xs, zs: zs, incoming: incoming, outgoing: outgoing,
+        p: momentumFrom(incoming, outgoing), diagnostics: diagnostics };
+    }
+
+    function showFit(panel, fit, interactive) {
+      var row = fit.row, key = fit.key, index = fit.index;
+      var incoming = fit.incoming.b, outgoing = fit.outgoing.b;
+      var s1 = sine(fit.incoming), s2 = sine(fit.outgoing), momentum = fit.p;
       var crossings = row.slice(1, 7).map(function (x, i) {
-        return '<tr><th scope="row">' + (i + 1) + '</th><td>' + x + '</td><td>' + row[7 + i] + '</td></tr>';
+        var number = interactive ? '<button type="button" aria-pressed="false">' +
+          '<span class="sr">' + bi({ en: 'Plane', zh: '探测面' }) + '</span>' + (i + 1) + '</button>' : (i + 1);
+        return '<tr><th scope="row">' + number + '</th><td>' + x + '</td><td>' + row[7 + i] + '</td></tr>';
       });
       function tracker(planes, slope, sine) {
         return '<dt>' + bi({ en: 'Planes', zh: '探测面' }) + ' ' + planes + '</dt>' +
@@ -1123,6 +1510,12 @@
       tag: DATA, camera: { pos: [3.225, 1.5, -0.014], target: [0, 0, 0], fov: 36, fitWidth: 2.9 },
       archiveLength: function () { return KEYS.length * window.EVD_DATA.w07[KEYS[0]].length; },
       controls: fitDetails,
+      recordedData: function (panel, i) {
+        if (!window.EVD_DATA || !window.EVD_DATA.w07) return;
+        var details = fitTable();
+        showFit(details.querySelector('.evd-fit-data'), analyse(i), false);
+        panel.append(details);
+      },
       build: function (A, S) {
         S.hardware = instrument(A, function (part) {
           [-1, -0.8, -0.6, 0.6, 0.8, 1].forEach(function (z) {
@@ -1156,10 +1549,8 @@
         A.label([0, 0.82, 0.88], { en: 'tracker 2', zh: '径迹室 2' }, '', [0, 0.55, 0.8]);
       },
       event: function (i, A, S) {
-        var key = KEYS[i % KEYS.length], rows = window.EVD_DATA.w07[key];
-        var index = Math.floor(i / KEYS.length) % rows.length, r = rows[index];
-        var p = r[0], xs = r.slice(1, 7).map(function (v) { return v / 1000; }), zs = r.slice(7, 13).map(function (v) { return v / 1000; });
-        var L1 = fitLine(zs.slice(0, 3), xs.slice(0, 3)), L2 = fitLine(zs.slice(3), xs.slice(3));
+        var fit = analyse(i), p = fit.row[0], key = fit.key;
+        var xs = fit.xs, zs = fit.zs, L1 = fit.incoming, L2 = fit.outgoing;
         var pin = [L1.a + L1.b * -ZM, -ZM], pout = [L2.a + L2.b * ZM, ZM];
         var pts = [[L1.a + L1.b * -1.2, 0, -1.2]];
         var crossings = xs.map(function (x, i) { return [x, 0, zs[i]]; });
@@ -1170,15 +1561,21 @@
         }
         pts.push.apply(pts, crossings.slice(3));
         pts.push([L2.a + L2.b * 1.25, 0, 1.25]);
-        var s1 = L1.b / Math.hypot(1, L1.b), s2 = L2.b / Math.hypot(1, L2.b), prec = 0.299792458 * B * 2 * ZM / Math.abs(s2 - s1);
-        if (S && S.fitPanel) showFit(S.fitPanel, key, index, r, L1.b, L2.b, s1, s2, prec);
+        var prec = fit.p;
+        if (S && S.showFit) S.showFit(fit);
         var lengths = EVD.pathLengths(pts);
         var track = { pts: pts, lengths: lengths, t0: 0, t1: 1.8, color: C.neg, dashed: true, dash: 0.064, gap: 0.022, headSize: 0.08, samples: 220 };
         var hits = crossings.map(function (point) {
           var fraction = lengths[pts.indexOf(point)] / lengths[lengths.length - 1];
           return { pos: point, t: track.t1 * fraction, color: C.hit, size: 0.125, steady: 0.94 };
         });
-        return { dur: 2.3, hold: 1.4, tracks: [track], hits: hits,
+        return { dur: 2.3, hold: 1.4, tracks: [track], hits: hits, fit: fit,
+          update: function (t) {
+            var moving = this.tracks[0];
+            moving.line.visible = !S.hideCurve;
+            moving.head.visible = !S.hideCurve && t > 0 && t < track.t1;
+          },
+          short: function (t) { return 'p = ' + (t > 1.8 ? fmt(prec, 3) + ' GeV/c' : '…'); },
           hud: function (t) {
             return 'μ⁻ · ' + bi({ en: 'gun', zh: '粒子枪' }) + ' T = <b>' + Number(key) + ' GeV</b> · ' +
               bi({ en: 'true', zh: '真实' }) + ' p = <b>' + fmt(p, 3) + ' GeV/c</b><br>' +
@@ -1192,7 +1589,6 @@
   /* ================================================================ week 10: TF-muSR */
   (function () {
     var TAU = 2.197, F = 1.3554, US = 1.1;   // animation seconds per microsecond
-    function inBox(p, c, h) { return Math.abs(p[0] - c[0]) < h[0] && Math.abs(p[1] - c[1]) < h[1] && Math.abs(p[2] - c[2]) < h[2]; }
     var WIDTH = 0.1, BINS = 60, WINDOW = WIDTH * BINS;
     var CDF = -Math.expm1(-WINDOW / TAU);
     // Mean of 0.26 sin(ωt) in [a, b), weighted by the decay-time density.
@@ -1209,7 +1605,7 @@
       var y = 44 - 32 * binMean(j * WIDTH, (j + 1) * WIDTH);
       reference += 'M' + (24 + j * pitch + 0.2) + ' ' + y.toFixed(4) + 'h' + (pitch - 0.4);
     }
-    function asymmetry(S) {
+    function asymmetry(S, selected) {
       var bars = '', values = [];
       for (var bin = 0; bin < BINS; bin++) {
         var total = S.hU[bin] + S.hD[bin];
@@ -1231,7 +1627,8 @@
       return '<svg class="evd-asymmetry" viewBox="0 0 208 100" role="img" aria-label="' + description + '">' +
         '<path d="M24 12H204 M24 76H204" fill="none" stroke="var(--display-det)" stroke-width="0.8"/>' +
         '<path d="M24 12V76 M24 44H204" fill="none" stroke="var(--display-muted)" stroke-width="1"/>' +
-        bars + '<path d="' + reference + '" fill="none" stroke="var(--display-neu)" stroke-width="1.8"/>' +
+        bars + (selected == null ? '' : '<path d="M' + (25.5 + selected * pitch) + ' 9v69" stroke="var(--hit)" stroke-width="1"/>') +
+        '<path d="' + reference + '" fill="none" stroke="var(--display-neu)" stroke-width="1.8"/>' +
         '<g fill="currentColor" font-size="12" text-anchor="end">' +
         '<text x="19" y="16">+1</text><text x="19" y="48">0</text><text x="19" y="80">−1</text>' +
         '<text x="24" y="96" text-anchor="middle">0</text><text x="114" y="96" text-anchor="middle">3</text>' +
@@ -1297,13 +1694,12 @@
         do { var cz = 2 * R() - 1, s = Math.sqrt(1 - cz * cz), ph = 2 * Math.PI * R(); n = [s * Math.cos(ph), s * Math.sin(ph), cz]; }
         while (R() * (4 / 3) > 1 + (1 / 3) * (sy * n[1] + sz * n[2]));
         var o = [(R() - 0.5) * 6, (R() - 0.5) * 6, stopZ], end = [o[0] + 130 * n[0], o[1] + 130 * n[1], o[2] + 130 * n[2]];
-        var hitU = null, hitD = null;
-        for (var k = 1; k <= 260; k++) { var p = [o[0] + n[0] * k * 0.5, o[1] + n[1] * k * 0.5, o[2] + n[2] * k * 0.5]; if (!hitU && inBox(p, [0, 45, 0], [40, 3, 40])) hitU = { p: p, f: k / 260 }; if (!hitD && inBox(p, [0, -45, 0], [40, 3, 40])) hitD = { p: p, f: k / 260 }; }
+        var hitU = crossing(o, end, 45, 80, 6), hitD = crossing(o, end, -45, 80, 6);
         var tracks = [{ pts: [[o[0], o[1], -90], o], t0: 0, t1: tStop, color: C.pos, headSize: 4 },
           { pts: [o, end], t0: tDec, t1: tDec + 0.5, color: C.pos, headSize: 3.5, opacity: 0.9 }];
         var hits = [{ pos: o, t: tDec, color: '#ffffff', size: 5, steady: 0, decay: 3 }];
-        if (hitU) hits.push({ pos: [0, 45, 0], box: [80.5, 6.5, 80.5], t: tDec + 0.5 * hitU.f, color: C.pos, steady: 0.05, decay: 2, fillMax: 0.35 });
-        if (hitD) hits.push({ pos: [0, -45, 0], box: [80.5, 6.5, 80.5], t: tDec + 0.5 * hitD.f, color: C.neg, steady: 0.05, decay: 2, fillMax: 0.35 });
+        if (hitU) hits.push({ pos: [0, 45, 0], box: [80.5, 6.5, 80.5], t: tDec + 0.5 * hitU.entry, color: C.pos, steady: 0.05, decay: 2, fillMax: 0.35 });
+        if (hitD) hits.push({ pos: [0, -45, 0], box: [80.5, 6.5, 80.5], t: tDec + 0.5 * hitD.entry, color: C.neg, steady: 0.05, decay: 2, fillMax: 0.35 });
         var counted = false, bin = Math.floor(td / WIDTH);
         function outcome(t) {
           if (t < tStop) return { en: 'μ⁺ approaching copper', zh: 'μ⁺ 射向铜靶' };
@@ -1314,20 +1710,27 @@
           if (t < tDec + 0.5) return { en: 'e⁺ in flight', zh: '正电子飞行中' };
           return { en: 'Missed both', zh: '均未击中' };
         }
+        function resultBin(t) {
+          return hits[1] && t >= hits[1].t ? bin : null;
+        }
         function readout(t) {
           var tu = Math.max(0, Math.min(td, (t - tStop) / US));
           var angle = fmt((w * tu * 180 / Math.PI) % 360, 0);
           return '#' + (i + 1) + ' · <b>' + bi(outcome(t)) + '</b><br>' +
             't = ' + (t < tStop ? '–' : fmt(tu, 2) + ' µs') + ' · ' +
-            bi({ en: 'Spin', zh: '自旋' }) + ' ' + (t < tStop ? '–' : angle + '°');
+            bi({ en: 'Spin', zh: '自旋' }) + ' ' + (t < tStop ? '–' : angle + '°') +
+            (resultBin(t) == null ? '' : '<br>' + bi({ en: 'Bin', zh: '计数区间' }) + ' ' + fmt(bin * WIDTH, 1) + '–' + fmt((bin + 1) * WIDTH, 1) + ' µs');
         }
         return { dur: tDec + 0.7, hold: 0.9, tracks: tracks, hits: hits,
+          short: function (t) { return bi(outcome(t)); },
           stopTime: tStop, beforeDecay: Math.max(tStop, tDec - 1e-7), readout: readout,
           update: function (t) {
             var sp = S.spin;
             sp.visible = t >= tStop;
             sp.position.set(o[0], o[1], o[2]);
-            sp.line.material.opacity = sp.cone.material.opacity = t < tDec ? 0.95 : 0.45;
+            sp.line.material.opacity = sp.cone.material.opacity = t < tDec ? 0.95 : 0.82;
+            // Dim only the incoming track after decay so the positron stands out.
+            if (this.tracks[0].line) this.tracks[0].line.material.opacity = t < tDec ? 0.95 : 0.22;
             var tu = Math.max(0, Math.min(td, (t - tStop) / US));
             if (sp.visible) sp.setDirection(new A.THREE.Vector3(0, -Math.sin(w * tu), -Math.cos(w * tu)));
             if (!counted && hits[1] && t >= hits[1].t) {
@@ -1342,9 +1745,9 @@
           },
           hud: function (t) {
             return '<div class="evd-spin-reading">' + readout(t) + '</div>' +
-              '<div class="evd-totals"><span class="m">' + bi({ en: 'Faint arrow · final spin', zh: '淡色箭头 · 衰变时的自旋' }) + '</span><br>' +
+              '<div class="evd-totals"><span class="m">' + bi({ en: 'White arrow · spin at decay', zh: '白色箭头 · 衰变时的自旋' }) + '</span><br>' +
               bi({ en: 'Totals', zh: '累计' }) + ' · <span class="pos">U ' + S.U + '</span> · <span class="neg">D ' + S.D +
-              '</span><br>A(t) = (D−U)/(D+U)' + asymmetry(S) + '</div>';
+              '</span><br>A(t) = (D−U)/(D+U)' + asymmetry(S, resultBin(t)) + '</div>';
           } };
       }
     });

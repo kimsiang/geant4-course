@@ -764,3 +764,79 @@ html[data-lang="both"] .lab-fix summary [lang="zh-Hans"]::before { content: " / 
   [data-scene="w01"] .evd-ctl { grid-column: 1 / -1; }
 }
 [data-scene="w01"] .evd-next:disabled { color: var(--display-muted); cursor: default; }
+
+.player .lab-help {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--reader-teal);
+  padding: 8px 12px;
+  border: 1px solid var(--reader-line);
+  border-radius: var(--r-m);
+  font: 625 .92rem/1.4 var(--sans);
+  text-underline-offset: .2em;
+  overflow-wrap: anywhere;
+}
+.player .lab-help .ic { width: 18px; height: 18px; }
+
+/* The original sharing exercise and the independent route share one activity. */
+.player .note-mode {
+  border: 0;
+  margin: 22px 0 10px;
+  padding: 0;
+  min-width: 0;
+  color: var(--reader-teal);
+}
+.note-mode legend { padding: 0; font-weight: 700; }
+.note-mode label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; margin-right: 15px; cursor: pointer; }
+.note-mode input { accent-color: var(--reader-teal); margin: 0; width: 18px; height: 18px; }
+#notebook {
+  padding: clamp(14px, 2.5cqi, 28px);
+  margin-top: 26px;
+  background: var(--reader-tint);
+  border-block: 1px solid var(--reader-line);
+  color: var(--fg);
+  scroll-margin-block-start: 12px;
+}
+.note-head, .note-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.note-head { justify-content: space-between; }
+.player #notebook h3 { font: 720 1.25rem/1.32 var(--head); margin: 0; }
+.note-status, .note-tools > span { font-weight: 600; font-size: .9rem; color: var(--reader-teal); }
+.player .note-hint { margin-block: 8px 18px; color: var(--reader-muted); font-size: .94rem; }
+.note-fields { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.note-fields label { display: flex; flex-direction: column; gap: 6px; }
+.note-fields label > span { color: var(--reader-muted); line-height: 1.5; font-size: .92rem; margin-bottom: 4px; }
+.note-fields textarea {
+  box-sizing: border-box;
+  font: 400 1rem/1.5 var(--sans);
+  padding: 10px 12px;
+  width: 100%;
+  min-width: 0;
+  margin-top: auto;
+  border-radius: 5px;
+  color: var(--fg);
+  background: var(--reader-paper);
+  border: 1px solid var(--reader-muted);
+  resize: vertical;
+  scroll-margin-block: 18px;
+}
+.note-fields textarea[aria-invalid="true"] { outline: 2px solid var(--neg-ink); }
+.player .note-tools { margin-top: 16px; }
+.player .note-tools a { min-height: 44px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; font-weight: 600; }
+.player .note-tools .btn { min-height: 44px; white-space: normal; overflow-wrap: anywhere; flex-wrap: wrap; max-width: 100%; }
+.player .note-tools .btn:disabled { color: var(--reader-muted); opacity: 1; cursor: default; }
+.note-index { margin-top: 14px; border-top: 1px solid var(--reader-line); }
+.note-index summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 650; color: var(--reader-teal); }
+.note-index ol { list-style: none; margin: 0; padding: 0; }
+.note-index li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; justify-content: space-between; border-top: 1px solid var(--reader-line); padding-block: 3px; }
+.note-index a { display: flex; align-items: center; min-height: 44px; color: var(--reader-blue); }
+.note-index li span { color: var(--reader-muted); font-size: .92rem; }
+.note-index a[aria-current] { font-weight: 700; }
+.player .mark { white-space: normal; overflow-wrap: anywhere; min-height: 44px; max-width: 100%; }
+html[data-lang="both"] :is(.note-fields,.note-mode,.note-tools,.note-hint) [lang="zh-Hans"] { display: block; }
+@container (max-width: 48rem) {
+  .note-fields { grid-template-columns: minmax(0, 1fr); }
+  .note-fields textarea { height: 7rem; }
+}

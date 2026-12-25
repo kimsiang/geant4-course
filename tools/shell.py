@@ -57,7 +57,7 @@ TYPES = {  # en, zh, icon
     "quiz": ("Practice quiz", "练习测验", "quiz"),
     "errors": ("Reading", "阅读", "errors"),
     "review": ("Checklist", "清单", "review"),
-    "share": ("Share", "分享", "share"),
+    "share": ("Notebook", "实验记录", "share"),
 }
 
 ICONS = {
@@ -151,7 +151,7 @@ def titles(kind, en, zh):
     if en.lower().startswith("background"):
         return ("Background", "背景知识")
     if kind == "share":
-        return (cap1(en), zh)
+        return ("Notebook or share", "实验记录或分享")
     if kind == "interactive":
         rest_en = re.sub(r"^interactive( toy model)?\s*·?\s*", "", en, flags=re.I)
         rest_zh = re.sub(r"^(交互玩具模型|交互)\s*·?\s*", "", zh)

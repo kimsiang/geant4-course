@@ -56,14 +56,14 @@
       f.sizeKB = Math.round((f.truth * 0.022 + f.daq * 0.06) * 10) / 10;
     });
     /* what read_muons.py sees */
-    var out = [], ok = true;
+    var out = [], ok = true, trig = null;
     var main = files.filter(function (f) { return f.name === 'muons.root'; })[0];
     var target = main || (P.readOne ? files[0] : null);
     if (!target) { out.push(['bad', 'FileNotFoundError: muons.root (the run wrote ' + files.map(function (f) { return f.name; }).join(', ') + ')']); ok = false; }
     else if (!target.readable) { out.push(['bad', target.name + ' exists (' + target.sizeKB + ' kB) but holds no readable trees: uproot finds 0 keys']); ok = false; }
     else {
       var rows = EV.filter(function (e) { return target.threads === null || e.thread === target.threads; });
-      var trig = rows.filter(function (e) { return e.trig; });
+      trig = rows.filter(function (e) { return e.trig; });
       var eff = trig.length / rows.length, err = Math.sqrt(eff * (1 - eff) / rows.length);
       out.push([target.threads === null ? 'ok' : 'warn', 'events generated (truth rows)   ' + rows.length + (target.threads === null ? '' : '   ← thread ' + target.threads + ' only, of ' + N)]);
       out.push(['ok', 'events recorded  (daq rows)     ' + trig.length]);
@@ -82,7 +82,8 @@
         G.t(' events. Mean ADC ', ' 个事例。平均 ADC ') + m0.toFixed(1);
       if (P.truthInDaq) summary += G.t('. The DAQ contains simulated truth.', '。DAQ 含有模拟真值。');
     }
-    return { P: P, files: files, out: out, ok: ok, summary: summary, lang: G.lang };
+    return { P: P, files: files, out: out, ok: ok, summary: summary, lang: G.lang,
+      triggered: trig, filename: target && target.name };
   }
 
   var st;
@@ -151,7 +152,14 @@
     report(st.summary);
     el('w8-out').innerHTML = st.out.map(function (l) { return '<span class="' + (l[0] === 'bad' ? 'bad' : l[0] === 'warn' ? 'p' : '') + '">' + l[1] + '</span>'; }).join('\n');
     /* ADC histogram of the triggered events in what was read */
-    var rows = EV.filter(function (e) { return e.trig; }), nb = 60, lo = 0, hi = 600, bins = new Array(nb).fill(0), s = 0, s2 = 0;
+    var rows = st.triggered;
+    G.showPlot(el('w8-hist'), !!(rows && rows.length));
+    if (!rows || !rows.length) {
+      el('w8-status').textContent = rows ? G.t('No triggered events.', '没有触发事例。') : st.summary;
+      return;
+    }
+    el('w8-status').textContent = st.filename + G.t(' · triggered events', ' · 触发事例');
+    var nb = 60, lo = 0, hi = 600, bins = new Array(nb).fill(0), s = 0, s2 = 0;
     rows.forEach(function (e) { var b = Math.floor((e.adc[0] - lo) / (hi - lo) * nb); if (b >= 0 && b < nb) bins[b]++; s += e.adc[0]; s2 += e.adc[0] * e.adc[0]; });
     var m = s / rows.length;
     G.hist(el('w8-hist'), { bins: bins, lo: lo, hi: hi, name: 'ch0_adc', xlabel: G.t('ch0_adc, triggered events [ADC counts]', 'ch0_adc，触发事例 [ADC 计数]'), ylabel: G.t('events / bin', '事例数 / bin'),

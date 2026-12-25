@@ -447,6 +447,14 @@ html[data-lang="both"] .evd :is(.evd-hud,.evd-tag) [lang="zh-Hans"]::before { co
 .evd-ctl button[aria-pressed="true"], .evd-view[aria-expanded="true"] {
   background: var(--display-action); color: var(--display-bg);
 }
+.evd-branch, .evd-step-index, .evd-archive {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0;
+}
+.evd-steps, .evd-archive { flex: 1 0 100%; min-width: 0; font-size: .91rem; line-height: 1.55; overflow-wrap: anywhere; color: var(--display-fg); }
+.evd-steps summary { cursor: pointer; padding-block: 10px; min-height: 44px; color: var(--display-action); }
+.evd-steps [role="status"]:not(:empty) { padding-block: 8px; }
+.evd-archive b { color: var(--hit); }
+html[data-lang="both"] :is(.evd-archive, .evd-steps, .evd-branch) [lang="en"] + [lang="zh-Hans"]::before { content: " · "; }
 .evd-actions, .evd-tray {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;
 }
@@ -575,6 +583,52 @@ html[data-lang="both"] :is(.evd-mode-note, .evd-seed summary) [lang="zh-Hans"]::
 .evd-sampling input[readonly] { flex-basis: 100%; }
 .evd-sampling input:focus-visible { outline: 2px solid var(--hit); outline-offset: 2px; }
 .evd-fraction { display: inline-block; min-width: min(11ch, 100%); max-width: 100%; }
+.evd-labels .lbl.evd-projection-key {
+  display: flex; gap: .9em; left: 50%; top: auto; bottom: 6px; transform: translateX(-50%);
+  visibility: visible; white-space: nowrap; font-size: min(.86rem, 6cqi);
+}
+.evd-projection-key > span::before {
+  content: ""; display: inline-block; width: .6em; height: .6em; margin-inline-end: .35em;
+  border-radius: 50%; background: var(--hit);
+}
+.evd-projection-key > span + span::before {
+  width: 1.35em; height: 0; vertical-align: middle; background: transparent;
+  border-radius: 0; border-top: 2px dashed var(--display-neg);
+}
+.evd-hit-key {
+  display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+  color: var(--display-fg); font: 500 .88rem/1.42 var(--sans); overflow-wrap: anywhere;
+}
+.evd-hit-key > span { flex: 1 1 17rem; }
+.evd-hit-key > span::before {
+  content: ""; float: left; width: .7rem; height: .7rem; margin: .24rem .5rem 0 0;
+  border-radius: 50%; background: var(--hit);
+}
+.evd-hit-key .evd-curve {
+  display: grid; grid-template-columns: 1.6rem 1fr; align-items: center; gap: 0 6px;
+}
+.evd-curve::before { content: ""; grid-row: span 2; border-top: 2px dashed; }
+.evd-curve[aria-pressed="false"]::before { opacity: .4; }
+.evd-hit-marker {
+  position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%;
+  pointer-events: none; border: 2px solid var(--hit); box-shadow: 0 0 0 1px var(--display-bg);
+}
+.evd-hit-marker::after {
+  position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  content: attr(data-plane); color: var(--display-bg); background: var(--hit);
+  font: 700 .87rem/1.28 var(--sans); padding: 0 4px; border-radius: 3px;
+}
+.evd-residual:not(:empty) {
+  padding: 8px 10px; background: var(--display-bg); color: var(--display-fg);
+  border-left: 3px solid var(--hit);
+}
+html[data-lang="both"] .evd-residual [lang] { display: inline; }
+html[data-lang="both"] .evd-residual [lang="zh-Hans"]::before { content: " / "; }
+.evd-fit tbody tr:has(button) { cursor: pointer; }
+.evd-fit tbody tr:has(button):hover { background: #20343e; }
+.evd-fit tbody tr:has([aria-pressed="true"]) { background: #23434a; color: var(--display-fg); }
+.evd-fit th button { min-width: 44px; padding-inline: 6px; }
+.evd-fallback .evd-fit { color: var(--display-fg); padding-inline: 14px; }
 .evd-fit {
   flex: 1 1 100%; min-width: 0; border-top: 1px solid var(--display-rule);
   font: 500 .88rem/1.55 var(--sans); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
@@ -600,7 +654,7 @@ html[data-lang="both"] .evd-fit-data :not(th) > [lang="zh-Hans"] { display: inli
 html[data-lang="both"] .evd-fit-data :not(th) > [lang="zh-Hans"]::before { content: " / "; }
 /* Keep each measured coordinate intact on a narrow phone at 200% text. */
 @container (max-width: 12rem) {
-  .evd-fit table { font-size: .75rem; }
+  .evd-fit table { font-size: .68rem; }
   .evd-fit td { white-space: nowrap; padding-left: 6px; }
   .evd-fit thead th:first-child::before { content: "#"; }
   .evd-fit thead th:first-child > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -623,6 +677,64 @@ html[data-lang="both"] .evd-fit-data :not(th) > [lang="zh-Hans"]::before { conte
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 1.5rem;
   font-variant-numeric: tabular-nums;
 }
+/* With enlarged text the four full Week 5 labels can occupy more than the
+   entire stage. Leave the keyed controls outside the moving projection. */
+.evd-components, .evd-marker, .evd-strip { display: none; }
+.evd-components button, .evd-strip button {
+  min-height: 44px; min-width: 44px; padding: 6px 9px; text-align: left;
+  background: #233943; color: var(--display-fg); border: 0; border-radius: 5px;
+  font: 520 .85rem/1.35 var(--sans); overflow-wrap: anywhere; cursor: pointer;
+}
+.evd-components button:focus-visible, .evd-strip button:focus-visible { outline: 2px solid var(--hit); }
+.evd-components button { display: flex; gap: 9px; align-items: baseline; }
+.evd-components button b { color: var(--hit); }
+.evd-components button[aria-pressed="true"], .evd .evd-labels .lbl.evd-pointed {
+  color: var(--display-bg); background: var(--hit);
+}
+.evd-components button[aria-pressed="true"] b { color: inherit; }
+.evd-leader.evd-pointed { height: 2px; color: var(--hit); opacity: 1; z-index: 1; }
+.evd-leader.evd-pointed::before {
+  background: transparent; border: 2px solid var(--hit); box-shadow: 0 0 0 1px var(--display-bg);
+  height: 14px; width: 14px; left: -7px; top: -6px;
+}
+.evd-labels .lbl.evd-pointed { z-index: 2; }
+html[data-lang="both"] .evd-components [lang] { display: block; }
+html[data-lang="both"] .evd-strip span[lang="zh-Hans"]::before { content: " · "; }
+@container event (max-width: 20rem) {
+  .evd-components {
+    display: grid; order: -2; gap: 6px; padding: 6px 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  }
+  .evd-full-name { display: none; }
+  .evd-marker { display: inline-block; min-width: 1.1em; font-weight: 700; text-align: center; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  /* Keep the counting decision beside its time bin, ahead of the controls. */
+  [data-scene="w10"] .evd-totals { order: -1; padding-block: 0 8px; }
+  [data-scene="w10"] .evd-asymmetry { width: min(100%, 15rem); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  html.has-player .topbar .tb-in { min-height: 48px; padding-block: 2px; }
+  html.has-player .topbar .tb-week { display: none; }
+  /* Preserve vertical FOV. The orthographic view also expands its width
+     once the whole magnet fits in the available vertical space. */
+  .evd[data-scene]:not(.evd-fallback) > .evd-stage {
+    min-height: 0; max-height: max(120px, calc(100vh - var(--tb-h) - 82px));
+    max-height: max(120px, calc(100dvh - var(--tb-h) - 82px));
+  }
+  .evd-strip {
+    display: flex; order: -3; align-items: center; justify-content: space-between;
+    padding: 4px 10px; gap: 8px; border-top: 1px solid var(--display-rule);
+    font: 550 .9rem/1.3 var(--sans); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  }
+  .evd-strip button { flex-shrink: 0; }
+}
+.evd-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 26rem; margin-block-end: 8px; }
+.evd-pair > div { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.evd-pair svg { display: block; width: 100%; margin-bottom: 4px; background: var(--display-bg); }
+.hill-preview { background: #101d26; --display-bg: #101d26; color: #ecf3f4; padding: 12px; }
+.hill-inspect { min-height: 44px; margin-block: 4px; padding: 8px 12px; text-align: left; color: var(--display-bg, #101d26); background: var(--display-action); border: none; border-radius: 5px; cursor: pointer; font: inherit; }
+html[data-lang="both"] .hill-inspect [lang] { display: block; }
 .hill-readout > span { font-size: .85rem; color: var(--display-det-hi); }
 .hill-readout dl { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: .4rem 2rem; margin: 3px 0; }
 .hill-readout dl > div { display: flex; align-items: baseline; gap: 2px 10px; flex-wrap: wrap; }

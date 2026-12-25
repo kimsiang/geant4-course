@@ -30,7 +30,8 @@
     var z = Z0, x = 0, s = 0, path = keepPath ? [[z, x]] : null, hits = [];
     var stops = ZP.slice(0, 3).concat([ZM0, 0, ZM1]).concat(ZP.slice(3)).sort(function (a, b) { return a - b; });
     var zPrev = Z0;
-    stops.forEach(function (zs) {
+    for (var j = 0; j < stops.length; j++) {
+      var zs = stops[j];
       /* move from z to zs, with curvature only inside [ZM0, ZM1] */
       var nsub = keepPath ? 12 : 1;
       for (var k = 1; k <= nsub; k++) {
@@ -38,7 +39,12 @@
         var inField = (z >= ZM0 - 1e-9 && zn <= ZM1 + 1e-9) && isFinite(R);
         if (inField) {
           var s1 = s + (zn - z) / R;
-          if (Math.abs(s1) >= 1) { s1 = Math.sign(s1) * 0.999999; }
+          // sin(theta) = 1 marks maximum z. End the forward branch at
+          // this exact point instead of creating downstream crossings.
+          if (s1 >= 1) {
+            if (path) path.push([z + R * (1 - s), x + R * Math.sqrt(1 - s * s)]);
+            return { hits: hits, path: path };
+          }
           x += R * (Math.sqrt(1 - s * s) - Math.sqrt(1 - s1 * s1));
           s = s1;
         } else {
@@ -52,8 +58,9 @@
       var kick = Math.sqrt(air * air + (isPlane ? Math.pow(highland(p, P.tsi / X0_SI), 2) : 0));
       th += kick * r.gauss(); s = Math.sin(th);
       if (isPlane) hits.push({ z: zs, x: x, xm: x + P.sig * r.gauss() });
+      if (Math.cos(th) <= 0) break;
       zPrev = zs;
-    });
+    }
     return { hits: hits, path: path };
   }
   function slope(h) { var zm = 0, xm = 0; h.forEach(function (q) { zm += q.z; xm += q.xm; }); zm /= h.length; xm /= h.length; var a = 0, b = 0; h.forEach(function (q) { a += (q.z - zm) * (q.xm - xm); b += (q.z - zm) * (q.z - zm); }); return { t: a / b, zm: zm, xm: xm }; }
@@ -71,24 +78,32 @@
     var c2 = det(M2) / D;
     return { p: KC * P.B / Math.abs(2 * c2), c2: c2 };
   }
-  function reco(h, P) { return P.method === 'quad' ? recQuad(h, P) : recTwo(h, P); }
+  function residuals(p, P, rng, n) {
+    var values = [];
+    for (var i = 0; i < n; i++) {
+      var h = track(p, P, rng, false).hits;
+      if (h.length !== ZP.length) continue;
+      var fit = P.method === 'quad' ? recQuad(h, P) : recTwo(h, P);
+      if (isFinite(fit.p)) values.push((fit.p - p) / p);
+    }
+    return values;
+  }
 
   var st;
   function simulate() {
-    var P = params(), r = G.rng(SEED), res = [], N = 2000;
-    for (var i = 0; i < N; i++) { var t = track(P.p, P, r, false); res.push((reco(t.hits, P).p - P.p) / P.p); }
+    var P = params(), N = 2000, res = residuals(P.p, P, G.rng(SEED), N);
     var r2 = G.rng(SEED + 1), show = [];
     for (var j = 0; j < 12; j++) show.push(track(P.p, P, r2, true));
     /* resolution vs p, toy points */
-    var curve = [], r3 = G.rng(SEED + 2);
+    var curve = [], omitted = [], r3 = G.rng(SEED + 2);
     [0.5, 1, 2, 5, 10, 20, 50, 100].forEach(function (pp) {
-      var a = [];
-      for (var k = 0; k < 600; k++) a.push((reco(track(pp, P, r3, false).hits, P).p - pp) / pp);
+      var a = residuals(pp, P, r3, 600);
+      if (a.length < 2) { omitted.push(pp); return; }
       a.sort(function (u, v) { return u - v; });
       var q16 = a[Math.floor(0.16 * a.length)], q84 = a[Math.floor(0.84 * a.length)];
       curve.push([pp, (q84 - q16) / 2]);
     });
-    st = { P: P, res: res, show: show, curve: curve };
+    st = { P: P, res: res, N: N, show: show, curve: curve, omitted: omitted };
   }
   function stats(a) { var s = 0, s2 = 0; a.forEach(function (v) { s += v; s2 += v * v; }); var m = s / a.length; return { mean: m, sd: Math.sqrt(Math.max(0, s2 / a.length - m * m)) }; }
   function median(a) { var b = a.slice().sort(function (u, v) { return u - v; }); return b[Math.floor(b.length / 2)]; }
@@ -114,7 +129,7 @@
       x.beginPath(); t.path.forEach(function (q, k) { if (k) x.lineTo(Zx(q[0]), Xy(q[1])); else x.moveTo(Zx(q[0]), Xy(q[1])); }); x.stroke();
       if (last) {
         x.fillStyle = hitColor; t.hits.forEach(function (q) { x.beginPath(); x.arc(Zx(q.z), Xy(q.xm), 3, 0, 2 * Math.PI); x.fill(); });
-        if (st.P.method === 'two') {
+        if (t.hits.length === ZP.length && st.P.method === 'two') {
           var rc = recTwo(t.hits, st.P);
           x.strokeStyle = fitColor; x.setLineDash([5, 4]); x.lineWidth = 1.2;
           [[rc.a, -1.15, 0.1], [rc.b, -0.1, 1.15]].forEach(function (L) { x.beginPath(); x.moveTo(Zx(L[1]), Xy(L[0].xm + L[0].t * (L[1] - L[0].zm))); x.lineTo(Zx(L[2]), Xy(L[0].xm + L[0].t * (L[2] - L[0].zm))); x.stroke(); });
@@ -124,30 +139,48 @@
     });
     x.globalAlpha = 1;
     x.fillStyle = DFG + '0.5)'; x.textAlign = 'left';
-    x.fillText(G.t('top view: z → , x ↑ (x magnified ×', '俯视图：z →，x ↑（x 放大 ×') + (sy / sx).toFixed(0) + ')', 10, 24);
+    x.fillText(G.t('top view · z → , x ↑ (x scale ×', '俯视图 · z →，x ↑（x 比例 ×') + +(sy / sx).toPrecision(2) + ')', 10, 24);
   }
   function drawHist() {
+    var P = st.P, dth = KC * P.B * (ZM1 - ZM0) / P.p;
+    var count = st.res.length, last = st.show[st.show.length - 1];
+    var status = el('w7-acceptance');
+    status.textContent = G.t('Six-hit fits ', '六点拟合 ') + count + ' / ' + st.N +
+      G.t(' · last displayed track ', ' · 最后一条显示径迹 ') + last.hits.length + ' / 6 ' + G.t('hits', '个击中点');
+    if (count < st.N) status.textContent += G.t(
+      '. Tracks that turn back cannot reach all six planes. Only complete tracks enter the fit. Raise the momentum or lower the field.',
+      '。折返的径迹无法到达全部六个平面。只拟合完整径迹。请提高动量或降低磁场。');
+    G.showPlot(el('w7-hist'), count >= 2);
+    if (count < 2) {
+      ['w7-defl', 'w7-meas', 'w7-ms', 'w7-tot', 'w7-bias', 'w7-sd'].forEach(function (id) { el(id).textContent = '—'; });
+      report(status.textContent);
+      return;
+    }
     var s = stats(st.res), sd = s.sd, lo = s.mean - 5 * sd, hi = s.mean + 5 * sd, nb = 60, bins = new Array(nb).fill(0);
     st.res.forEach(function (v) { var b = Math.floor((v - lo) / (hi - lo) * nb); if (b >= 0 && b < nb) bins[b]++; });
     G.hist(el('w7-hist'), { bins: bins, lo: lo, hi: hi, name: 'dp_over_p', xlabel: '(p_rec − p_true) / p_true', ylabel: G.t('tracks / bin', '径迹数 / bin'),
       stats: [['Entries', String(st.res.length)], ['Mean', s.mean.toFixed(4)], ['Std Dev', sd.toFixed(4)]] });
-    var P = st.P, dth = KC * P.B * (ZM1 - ZM0) / P.p;
     var sMeas = Math.SQRT2 * P.sig / Math.sqrt(0.08), meas = sMeas / dth;
     var ms = Math.sqrt(4 * Math.pow(highland(P.p, P.tsi / X0_SI), 2) + Math.pow(highland(P.p, 1.2 / X0_AIR), 2)) / dth;
-    el('w7-defl').textContent = (dth * 1000).toFixed(1) + ' mrad';
+    el('w7-defl').textContent = dth < 1 ? (Math.asin(dth) * 1000).toFixed(1) + ' mrad' : '—';
     el('w7-meas').textContent = (100 * meas).toFixed(2) + ' %';
     el('w7-ms').textContent = (100 * ms).toFixed(2) + ' %';
     el('w7-tot').textContent = (100 * Math.sqrt(meas * meas + ms * ms)).toFixed(2) + ' %';
     el('w7-bias').textContent = (100 * median(st.res)).toFixed(2) + ' %';
     el('w7-sd').textContent = (100 * sd).toFixed(2) + ' %';
-    report(G.t('Deflection ', '偏转角 ') + el('w7-defl').textContent +
+    // A few scattered tracks may still pass even if the nominal ray turns.
+    if (dth >= 1) ['w7-meas', 'w7-ms', 'w7-tot'].forEach(function (id) { el(id).textContent = '—'; });
+    report(status.textContent + '. ' + G.t('Deflection ', '偏转角 ') + el('w7-defl').textContent +
       G.t('. Predicted resolution ', '。预期分辨率 ') + el('w7-tot').textContent +
       G.t(', residual spread ', '，残差标准差 ') + el('w7-sd').textContent);
   }
   function drawCurve() {
     var P = st.P, pts = st.curve.slice();
     var std = P.B === 1.5 && Math.abs(P.sig - 50e-6) < 1e-9 && Math.abs(P.tsi - 300e-6) < 1e-9 && P.method === 'two';
+    el('w7-omitted').textContent = st.omitted.length ?
+      G.t('Fewer than two six-hit fits at ', '六点拟合不足两条的动量为 ') + st.omitted.join(', ') + ' GeV/c.' : '';
     var plot = G.loglog(el('w7-curve'), {
+      lineLo: KC * P.B * (ZM1 - ZM0),
       xlo: 0.3, xhi: 200, ylo: 1e-4, yhi: 1, pts: pts,
       line: function (pp) { var d = KC * P.B / pp, m = Math.SQRT2 * P.sig / Math.sqrt(0.08) / d, s = Math.sqrt(4 * Math.pow(highland(pp, P.tsi / X0_SI), 2) + Math.pow(highland(pp, 1.2 / X0_AIR), 2)) / d; return Math.sqrt(m * m + s * s); },
       xlabel: 'p [GeV/c]', ylabel: 'σ_p / p', lineLabel: G.t('measurement ⊕ scattering', '测量 ⊕ 散射')

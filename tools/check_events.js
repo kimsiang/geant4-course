@@ -66,6 +66,43 @@ function checkShower() {
   console.log('Shower · two scales, unchanged paths and five synchronised ground arrivals');
 }
 
+// Independently test each face of the solid, including very short edge paths.
+// Only an inward crossing can switch on a counter. Check its entry time too.
+function checkFaces(event, track, y, halfSide, halfHeight) {
+  const [start, end] = track.pts;
+  const half = [halfSide, halfHeight, halfSide];
+  const centre = [0, y, 0];
+  const delta = end.map((x, k) => x - start[k]);
+  const hit = event.hits.find(h => h.box && h.pos[1] === y);
+  for (let j = 0; j < 3; j++) {
+    if (!delta[j]) continue;
+    const face = centre[j] - Math.sign(delta[j]) * half[j];
+    const f = (face - start[j]) / delta[j];
+    if (f < 0 || f >= 1) continue;
+    if (half.some((limit, k) => k !== j && Math.abs(start[k] + f * delta[k] - centre[k]) >= limit)) continue;
+    assert.ok(hit, 'a crossing was skipped');
+    assert.ok(Math.abs(hit.t - (track.t0 + f * (track.t1 - track.t0))) < 1e-10);
+    return 1;
+  }
+  assert.ok(!hit, 'counter fired without a geometric crossing');
+  return 0;
+}
+
+function checkSolids() {
+  const scene = scenes.w05, state = prepare(scene);
+  for (const [seed, size, expected] of [[null, 200, 177], [0, 2000, 268]]) {
+    scene.resetRun(state, seed !== null, seed);
+    let flashes = 0;
+    for (let i = 0; i < size; i++) {
+      const e = scene.event(i, geometry, state);
+      for (const y of [10, -10]) flashes += checkFaces(e, e.tracks[0], y, 5, 0.5);
+      if (seed === null && i === 44) assert.match(e.hud(e.dur), /A 6\.44 /);
+    }
+    assert.equal(flashes, expected);
+    console.log('Week 5 · all %d physical crossings seen in %d rays', flashes, size);
+  }
+}
+
 function checkSpin() {
   const scene = scenes.w10;
   const api = {
@@ -159,6 +196,15 @@ function checkSpin() {
   }
   assert.ok(state.U && state.D);
   console.log('Week 10 · 40 decays replayed, %d counter hits counted once', hits);
+  scene.build(api, state);
+  let flashes = 0;
+  for (let i = 0; i < 20000; i++) {
+    const e = scene.event(i, api, state);
+    for (const y of [45, -45]) flashes += checkFaces(e, e.tracks[1], y, 40, 3);
+    if (i === 198) assert.match(e.readout(e.dur), /U hit.*Bin/);
+  }
+  assert.equal(flashes, 6198);
+  console.log('Week 10 · all %d physical crossings seen in 20,000 decays', flashes);
 }
 
 function checkTransmission() {
@@ -236,6 +282,18 @@ function checkHill() {
   assert.equal(study[2].low.toFixed(6), '0.002838');
   assert.equal(study[2].high.toFixed(6), '0.007975');
   // A comparison must never advance the animation's random stream.
+  const demo = scene.example();
+  const stop = demo.pair.stop;
+  assert.equal(demo.pair.draw, 1740);
+  assert.equal(demo.pair.energy.toFixed(2), '16.13');
+  assert.equal(demo.pair.angle.toFixed(2), '30.42');
+  assert.ok(Math.hypot(stop[0], stop[1]) > 3);
+  assert.ok(Math.hypot(...demo.pair.arrival) < 3);
+  assert.equal(demo.hits.length, 1);
+  assert.match(demo.hud(), /Solid · stops.*Void · arrives/);
+  assert.equal(scene.compare(demo.pair.draw - 1, true).every(b => b.arrived === b.solid), true);
+  assert.equal(scene.compare(demo.pair.draw, true).some(b => b.arrived > b.solid), true);
+  assert.equal(state.n, 520);
   const next = scene.event(20, geometry, state);
   assert.equal(next.hud(0), previousHud);
   const continued = scene.compare(546, true);
@@ -385,6 +443,24 @@ function checkSpectrometer() {
       const travelled = (hit.t - track.t0) * length / (track.t1 - track.t0);
       assert.ok(Math.abs(travelled - distances[crossing]) < 1e-9);
     }
+    // The refit uses a two-point slope on the affected side. On the other
+    // side all three tracker planes are equally spaced, so the fitted slope
+    // is again the slope through its two outer crossings.
+    const hits = event.hits.map(h => h.pos);
+    function sine(a, b) {
+      const dx = b[0] - a[0], dz = b[2] - a[2];
+      return dx / Math.hypot(dx, dz);
+    }
+    event.fit.diagnostics.forEach(({ residual, refit }, j) => {
+      const left = hits.slice(0, 3).filter((p, k) => k !== j);
+      const right = hits.slice(3).filter((p, k) => k + 3 !== j);
+      const delta = sine(right[0], right.at(-1)) - sine(left[0], left.at(-1));
+      assert.ok(Math.abs(0.299792458 * 1.5 / Math.abs(delta) - refit) < 1e-8);
+      const [a, b, c] = hits.slice(j < 3 ? 0 : 3);
+      const curvature = a[0] + c[0] - 2 * b[0];
+      const expected = 1000 * curvature * (j % 3 === 1 ? -2 : 1) / 6;
+      assert.ok(Math.abs(residual - expected) < 1e-9);
+    });
     assert.ok(hud.includes('T = <b>' + energy + ' GeV'));
     assert.ok(hud.includes('p = <b>' + momentum.toFixed(3) + ' GeV/c'));
     if (!i) assert.match(hud, /1\.104<\/b> GeV\/c.*\+0\.3%/);
@@ -401,4 +477,5 @@ checkTransmission();
 checkHill();
 checkTrigger();
 checkTriggerSample();
+checkSolids();
 checkSpin();

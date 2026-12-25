@@ -56,20 +56,20 @@ EVD = {
     "w05": (
         ("From a passing muon to a trigger decision.", "从一个穿过的缪子到一次触发判定。"),
         "3D animation: a muon crosses two scintillator counters, light travels to a SiPM, pulses appear and the coincidence decides the trigger",
-        ("<b>TOY MODEL.</b> Selected examples try to send a muon through A in 80% of events. Random sample accepts every draw. Switching modes resets the counts. Replay the same seed to repeat the sequence. Both modes use a 30 × 30 cm source, a cos²θ flux and two 10 × 10 × 1 cm counters 20 cm apart. Light paths, pulse shapes and noise are illustrative. A trigger requires both pulses to cross the dashed threshold within 20 ns.",
-         "<b>玩具模型。</b>精选示例在 80% 的事例中尝试让缪子穿过 A，随机抽样则保留每次抽取的结果。切换模式会清零计数。使用相同种子可重现事例序列。两种模式均采用 30 × 30 cm 的源平面、cos²θ 角分布和相距 20 cm 的两个 10 × 10 × 1 cm 计数器。光路、脉冲形状及噪声均为示意。两个脉冲越过虚线阈值的时间差小于 20 ns 时触发。"),
+        ("<b>TOY MODEL.</b> Selected examples try to send a muon through A in 80% of events. Random sample accepts every draw. Switching modes resets the counts. Replay the same seed to repeat the sequence. Both modes use a 30 × 30 cm source, a cos²θ flux and two 10 × 10 × 1 cm counters 20 cm apart. Pulse height scales with path length inside the plastic. Light paths, pulse shapes and noise are illustrative. The shaded gate opens at the first threshold crossing. A trigger requires both pulses to cross the dashed threshold within 20 ns.",
+         "<b>玩具模型。</b>精选示例在 80% 的事例中尝试让缪子穿过 A，随机抽样则保留每次抽取的结果。切换模式会清零计数。使用相同种子可重现事例序列。两种模式均采用 30 × 30 cm 的源平面、cos²θ 角分布和相距 20 cm 的两个 10 × 10 × 1 cm 计数器。脉冲高度与粒子在塑料中的路径长度成正比。光路、脉冲形状及噪声均为示意。阴影表示首次越过阈值后开启的时间窗。两个脉冲越过虚线阈值的时间差小于 20 ns 时触发。"),
     ),
     "w07": (
         ("Six points, one bend, one momentum.", "六个点、一次弯折、一个动量。"),
         "3D replay of Geant4 spectrometer events: a muon crosses three silicon planes, bends in a 1.5 tesla magnet, crosses three more planes; the momentum is reconstructed from the six crossing points",
-        ("<b>GEANT4 11.4 DATA.</b> The gun sets the kinetic energy T to 1, 2, 5, 10 or 20 GeV. The first run starts at p = 1.101 GeV/c. Six gold points mark measured crossings. The dashed curve between them is interpolated. Choose the x–z projection to see the bend through the magnet. Replay keeps the same six crossings. Each 300 µm silicon plane is shown 20× thicker for visibility. Use the two-line fit in Eq. (7.1) to reconstruct momentum.",
-         "<b>GEANT4 11.4 数据。</b>粒子枪设置的动能 T 为 1、2、5、10 或 20 GeV。第一组的初始动量 p 为 1.101 GeV/c。六个金色点是记录的穿越点，点之间的虚线由插值得到。切换到 x–z 投影视图，即可透过磁铁观察弯曲的径迹。回放时仍显示同一组穿越点。每层硅实际厚 300 µm，图中厚度放大 20 倍。用式 (7.1) 的两直线法重建动量。"),
+        ("<b>GEANT4 11.4 DATA.</b> The gun sets the kinetic energy T to 1, 2, 5, 10 or 20 GeV. The first run starts at p = 1.101 GeV/c. Six gold points mark measured crossings. The dashed curve between them is interpolated. Choose the x–z projection to see the bend through the magnet. Select a gold point or its table row to see the residual and how the momentum changes when you omit that plane. Replay keeps the same six crossings. Each 300 µm silicon plane is shown 20× thicker for visibility. Use the two-line fit in Eq. (7.1) to reconstruct momentum.",
+         "<b>GEANT4 11.4 数据。</b>粒子枪设置的动能 T 为 1、2、5、10 或 20 GeV。第一组的初始动量 p 为 1.101 GeV/c。六个金色点是记录的穿越点，点之间的虚线由插值得到。切换到 x–z 投影视图，即可透过磁铁观察弯曲的径迹。选择金色穿越点或对应的表格行，查看残差以及去掉该探测面后重建动量的变化。回放时仍显示同一组穿越点。每层硅实际厚 300 µm，图中厚度放大 20 倍。用式 (7.1) 的两直线法重建动量。"),
     ),
     "w10": (
         ("Watch the spin turn, then see where the positron goes.", "看自旋转动，再看正电子飞向哪里。"),
         "Muon spin in copper and the path of the decay positron",
-        ("<b>TOY MODEL.</b> Step to just before decay to read the time and spin angle. The faint arrow marks that direction as the positron leaves. Replaying the same event adds no counts. The tf_musr.mac geometry places counters 45 mm above and below the copper target, with B = 10 mT along x. Each microsecond takes 1.1 s on screen. The display samples decays within the first 6.0 µs. The positron direction is drawn from 1 + (1/3) S·n with no energy threshold and no material, on a straight path (in 10 mT a 30 MeV positron curves with a radius of about 10 m). Each 0.1 µs bin with hits shows A(t) = (D − U)/(D + U). Empty bins have no measured asymmetry. The dashed reference averages the 1.3554 MHz model over each bin, weighted by the exponential decay law. Compare this reference with the Geant4 run below.",
-         "<b>玩具模型。</b>跳至衰变前一刻，读取时间和自旋转角。正电子飞出时，淡色箭头标出衰变前的自旋方向。回放同一事例不会重复计数。按 tf_musr.mac 的设置，铜靶上下 45 mm 处各有一块计数器，B = 10 mT 沿 x 方向。缪子时间的 1 微秒在动画中持续 1.1 秒。演示只抽取前 6.0 µs 内的衰变。正电子方向按 1 + (1/3) S·n 抽样，无能量阈、无材料，沿直线飞行（10 mT 中 30 MeV 正电子的曲率半径约 10 m）。以 0.1 µs 为一组，有计数时显示 A(t) = (D − U)/(D + U)，空组的不对称度未定义。虚线表示按指数衰变规律加权后，1.3554 MHz 参考模型在各组内的平均值。可与下方的 Geant4 运行结果比较。"),
+        ("<b>TOY MODEL.</b> Step to just before decay to read the time and spin angle. The white arrow holds its direction as the positron leaves. A gold line marks the time bin for a hit. Replaying the same event adds no counts. The tf_musr.mac geometry places counters 45 mm above and below the copper target, with B = 10 mT along x. Each microsecond takes 1.1 s on screen. The display samples decays within the first 6.0 µs. The positron direction is drawn from 1 + (1/3) S·n with no energy threshold and no material, on a straight path (in 10 mT a 30 MeV positron curves with a radius of about 10 m). Each 0.1 µs bin with hits shows A(t) = (D − U)/(D + U). Empty bins have no measured asymmetry. The dashed reference averages the 1.3554 MHz model over each bin, weighted by the exponential decay law. Compare this reference with the Geant4 run below.",
+         "<b>玩具模型。</b>跳至衰变前一刻，读取时间和自旋转角。正电子飞出时，白色箭头标出衰变前的自旋方向。金线标出击中对应的时间区间。回放同一事例不会重复计数。按 tf_musr.mac 的设置，铜靶上下 45 mm 处各有一块计数器，B = 10 mT 沿 x 方向。缪子时间的 1 微秒在动画中持续 1.1 秒。演示只抽取前 6.0 µs 内的衰变。正电子方向按 1 + (1/3) S·n 抽样，无能量阈、无材料，沿直线飞行（10 mT 中 30 MeV 正电子的曲率半径约 10 m）。以 0.1 µs 为一组，有计数时显示 A(t) = (D − U)/(D + U)，空组的不对称度未定义。虚线表示按指数衰变规律加权后，1.3554 MHz 参考模型在各组内的平均值。可与下方的 Geant4 运行结果比较。"),
     ),
 }
 
@@ -104,6 +104,7 @@ def evd_figure(scene):
 
 def evd_section(scene):
     title = EVD[scene][0]
+    link = ('      <p class="cap"><span lang="en">The <a href="index.html#model-caption">four-plane telescope</a> records two coordinates at each end. Here we keep only the upper and lower squares to isolate the effect of their separation on acceptance.</span><span lang="zh-Hans"><a href="index.html#model-caption">四层望远镜</a>在两端各记录两个坐标。这里仅保留上下两个方形探测面，单独考察间距对接受度的影响。</span></p>' + '\n') if scene == 'w01' else ''
     command = ""
     if scene != "muography":
         command = f'    <p class="cmd">/vis/open TSG{bi("event display", "事例显示")}</p>\n'
@@ -111,7 +112,7 @@ def evd_section(scene):
             f'{command}'
             '    <div>\n'
             f'      <h2 id="h-evd" class="bi">{bi(*title)}</h2>\n'
-            f'      {evd_figure(scene)}\n'
+            f'      {evd_figure(scene)}\n{link}'
             '    </div>\n'
             '  </section>\n')
 

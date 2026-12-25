@@ -41,7 +41,7 @@
     var emax = 6, amax = PED + GAIN * st.q.ly * 6 * 1.05 + 4 * st.q.noise;
     var f = G.chart(el('w5-scatter'), {
       xlo: 0, xhi: emax, ylo: 0, yhi: amax,
-      xlabel: G.t('Edep (Geant4 truth) [MeV]', 'Edep（Geant4 真相）[MeV]'), ylabel: 'ADC [counts]',
+      xlabel: G.t('Edep (toy truth) [MeV]', 'Edep（玩具模型真值）[MeV]'), ylabel: 'ADC [counts]',
       keys: [[G.t('Ideal response without fluctuations or quenching', '理想响应，无涨落、无猝灭'), 'model'],
              [G.t('Threshold ', '阈值 ') + st.q.thr + ' ADC', 'neg']]
     });
@@ -69,11 +69,16 @@
     var mean = s / N, sd = Math.sqrt(s2 / N - mean * mean);
     G.hist(el('w5-hist'), { bins: bins, lo: 0, hi: amax, name: 'ADC', xlabel: 'ADC [counts]', ylabel: G.t('events / bin', '事例数 / bin'),
       stats: [['Entries', String(N)], ['Mean', mean.toFixed(1)], ['Std Dev', sd.toFixed(1)]] });
-    var e = above / N, ee = Math.sqrt(e * (1 - e) / N), mpe = q.ly * MPV / (1 + q.kb * MPV / 10);
+    function readout(k, n) {
+      var estimate = G.binomial(k, n);
+      return estimate.count + ' · ' + (estimate.sigma ?
+        estimate.fraction.toFixed(4) + ' ± ' + estimate.value : estimate.label + ' ' + estimate.value);
+    }
+    var mpe = q.ly * MPV / (1 + q.kb * MPV / 10);
     el('w5-pe').textContent = mpe.toFixed(1);
     el('w5-res').textContent = (100 / Math.sqrt(Math.max(mpe, 1e-9))).toFixed(1) + ' %';
-    el('w5-eff').textContent = e.toFixed(4) + ' ± ' + ee.toFixed(4);
-    el('w5-fake').textContent = (fake / st.ped.length).toFixed(4);
+    el('w5-eff').textContent = readout(above, N);
+    el('w5-fake').textContent = readout(fake, st.ped.length);
     el('w5-quench').textContent = (1 / (1 + q.kb * MPV / 10)).toFixed(3);
     report(G.t('Mean photoelectrons ', '平均光电子数 ') + el('w5-pe').textContent +
       G.t('. Efficiency ', '。效率 ') + el('w5-eff').textContent +

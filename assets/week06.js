@@ -55,6 +55,80 @@
   function fmtE(m) { return m >= 1 ? m.toPrecision(3) + ' MeV' : m >= 1e-3 ? (m * 1e3).toPrecision(3) + ' keV' : (m * 1e6).toFixed(0) + ' eV'; }
   function fmtL(mm) { return mm >= 1 ? +mm.toPrecision(3) + ' mm' : +(mm * 1000).toPrecision(3) + ' µm'; }
 
+  // Only the electron and photon thresholds are interpolated. Match the
+  // four actual runs at machine precision, never by rounded display text.
+  function same(x, y) { return Math.abs(x - y) < 1e-12; }
+  function sample(p) {
+    var m = MAT[p.mat], te = interp(TH[p.mat].e, p.cut), cont = restricted(m, te);
+    var run = p.mat === 'G4_Pb' && G4PB.find(function (row) { return same(row[0], p.cut); });
+    return { mat: G.t(m.en, m.zh), cut: fmtL(p.cut), threshold: fmtE(te),
+      source: CUTS.some(function (v) { return same(v, p.cut); }) ?
+        G.t('Geant4 table', 'Geant4 表值') : G.t('log–log interpolation', '双对数插值'),
+      continuous: cont.toFixed(2), explicit: (bethe(m) - cont).toFixed(2),
+      count: nDelta(m, te).toPrecision(3), deposit: run ? run[2].toFixed(3) : '—',
+      delta: run ? run[1].toFixed(3) : '—' };
+  }
+  var pins = [null, null];
+  var presets = document.querySelectorAll('[data-pb-cut]');
+  function markers(plot, p, y) {
+    if (!plot) return;
+    var ctx = plot.x;
+    ctx.save();
+    pins.forEach(function (pin, i) {
+      if (!pin || pin.mat !== p.mat) return;
+      var a = plot.X(pin.cut), b = plot.Y(y(pin.cut));
+      ctx.beginPath();
+      if (i) ctx.rect(a - 8, b - 8, 16, 16);
+      else ctx.arc(a, b, 6, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = G.css('--fg');
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+  function compare(p) {
+    var current = sample(p);
+    presets.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(p.mat === 'G4_Pb' && same(p.cut, +b.dataset.pbCut)));
+    });
+    el('w6-source').textContent = G.t('Threshold from ', '阈值来源 · ') + current.source +
+      (current.deposit === '—' ? G.t(' · No archived deposit at this setting.', ' · 此设置无沉积能量记录。') :
+       ' · Geant4 Edep ' + current.deposit + ' MeV');
+    var pair = pins.map(function (pin) { return pin && sample(pin); });
+    el('w6-pair').hidden = !pair.some(Boolean);
+    if (el('w6-pair').hidden) { el('w6-values').replaceChildren(); return; }
+    var rows = [
+      ['Material', '材料', 'mat'], ['Range cut', '射程阈', 'cut'], ['e⁻ threshold', '电子阈值', 'threshold'],
+      ['Threshold source', '阈值来源', 'source'], ['Toy continuous [MeV]', '模型连续部分 [MeV]', 'continuous'],
+      ['Toy δ rays [MeV]', '模型 δ 电子 [MeV]', 'explicit'], ['Toy δ count', '模型 δ 电子数', 'count'],
+      ['Geant4 δ count', 'Geant4 δ 电子数', 'delta'], ['Geant4 Edep [MeV]', 'Geant4 沉积 [MeV]', 'deposit']
+    ];
+    el('w6-values').innerHTML = rows.map(function (row) {
+      return '<tr><th scope="row">' + G.bi({en: row[0], zh: row[1]}) + '</th>' +
+        pair.map(function (pin) { return '<td>' + (pin ? pin[row[2]] : '—') + '</td>'; }).join('') + '</tr>';
+    }).join('');
+  }
+  presets.forEach(function (b) {
+    b.addEventListener('click', function () {
+      el('w6-mat').value = 'G4_Pb';
+      el('w6-cut').value = Math.log10(+b.dataset.pbCut);
+      draw();
+    });
+  });
+  ['a', 'b'].forEach(function (key, i) {
+    el('w6-pin-' + key).addEventListener('click', function () {
+      pins[i] = params();
+      draw();
+      var pin = sample(pins[i]);
+      el('w6-change').textContent = key.toUpperCase() + ' · ' + pin.mat + ' · ' + pin.cut + ' · ' + pin.source;
+    });
+  });
+  el('w6-clear').addEventListener('click', function () {
+    pins = [null, null];
+    draw();
+    el('w6-change').textContent = G.t('Pins cleared.', '已清除对比。');
+  });
+
   function drawSplit() {
     var p = params(), m = MAT[p.mat], th = TH[p.mat], tot = bethe(m);
     var keys = [[G.t('Total mean loss (Bethe)', '总平均损失（Bethe）'), 'dotted'],
@@ -78,16 +152,24 @@
     curve(function (cut) { return tot - restricted(m, interp(th.e, cut)); }, neg);
     if (p.mat === 'G4_Pb') G4PB.forEach(function (q) { x.fillStyle = neu; x.beginPath(); x.arc(X(q[0]), Y(q[2]), 4, 0, 2 * Math.PI); x.fill(); });
     x.strokeStyle = muted; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(p.cut), Tp); x.lineTo(X(p.cut), B); x.stroke(); x.setLineDash([]);
+    markers({ x: x, X: X, Y: Y }, p, function (cut) { return restricted(m, interp(th.e, cut)); });
     f.axes();
   }
   function drawCount() {
     var p = params(), m = MAT[p.mat], th = TH[p.mat];
-    G.loglog(el('w6-count'), {
+    var plot = G.loglog(el('w6-count'), {
       xlo: 1e-3, xhi: 10, ylo: 0.1, yhi: 3000,
-      pts: p.mat === 'G4_Pb' ? G4PB.map(function (q) { return [q[0], q[1]]; }) : [[p.cut, Math.max(0.11, nDelta(m, interp(th.e, p.cut)))]],
+      pts: p.mat === 'G4_Pb' ? [] : [[p.cut, Math.max(0.11, nDelta(m, interp(th.e, p.cut)))]],
       line: function (cut) { return Math.max(0.1, nDelta(m, interp(th.e, cut))); },
       xlabel: G.t('range cut [mm]', '射程阈 [mm]'), ylabel: G.t('δ-rays per crossing', '每次穿越 δ 电子数'), lineLabel: G.t('PDG rate above T_cut', 'PDG 产生率（T_cut 以上）')
     });
+    if (plot && p.mat === 'G4_Pb') G4PB.forEach(function (q) {
+      plot.x.fillStyle = G.css('--neu');
+      plot.x.beginPath();
+      plot.x.arc(plot.X(q[0]), plot.Y(q[1]), 4, 0, Math.PI * 2);
+      plot.x.fill();
+    });
+    markers(plot, p, function (cut) { return nDelta(m, interp(th.e, cut)); });
   }
   function drawStats() {
     var p = params(), m = MAT[p.mat], th = TH[p.mat], te = interp(th.e, p.cut), tg = interp(th.g, p.cut), nd = nDelta(m, te), tot = bethe(m), rest = restricted(m, te);
@@ -98,7 +180,8 @@
     el('w6-cont').textContent = rest.toFixed(1) + ' MeV (' + (100 * rest / tot).toFixed(0) + ' %)';
     el('w6-expl').textContent = (tot - rest).toFixed(1) + ' MeV (' + (100 * (tot - rest) / tot).toFixed(0) + ' %)';
     el('w6-tot').textContent = tot.toFixed(1) + ' MeV';
-    report(G.t('Continuous loss ', '连续能损 ') + el('w6-cont').textContent +
+    compare(p);
+    report(el('w6-source').textContent + '. ' + G.t('Continuous loss ', '连续能损 ') + el('w6-cont').textContent +
       G.t('. Explicit loss ', '。显式能损 ') + el('w6-expl').textContent +
       G.t('. Delta rays per crossing ', '。每次穿越的 δ 射线数 ') + el('w6-nd').textContent);
   }
