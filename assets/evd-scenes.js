@@ -417,10 +417,11 @@
     geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     geo.computeVertexNormals();
     var finish = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x475869, shininess: 24 });
-    A.add(new T.Mesh(geo, finish));
+    var hardware = A.add(new T.Mesh(geo, finish));
     A.add(new T.HemisphereLight(0xe6f6ff, 0x61768c, 0.58));
     A.add(new T.DirectionalLight(0xfff6e9, 0.76)).position.set(-3, 5, 3);
     A.add(new T.DirectionalLight(0xb9ecff, 0.64)).position.set(4, 2, -4);
+    return hardware;
   }
 
   // A broad reflection across a translucent face keeps the far edge distinct
@@ -1035,6 +1036,56 @@
   (function () {
     var KEYS = ['01', '02', '05', '10', '20'], ZM = 0.5, B = 1.5;
     function fitDetails(display) {
+      var row = document.createElement('div');
+      row.className = 'evd-spin';
+      row.innerHTML =
+        '<button type="button" class="evd-projection">' + bi({ en: 'x–z projection', zh: 'x–z 投影' }) + '</button>' +
+        '<button type="button" class="evd-replay-event">' + bi({ en: 'Replay this event', zh: '回放本次事例' }) + '</button>';
+      var view = row.querySelector('.evd-projection');
+      var state = display.state;
+      // Keep the 3D camera and OrbitControls intact while looking down +y
+      // toward the origin. This gives the usual x-up, z-right bending plane.
+      var plan = new display.A.THREE.OrthographicCamera(-1.35, 1.35, 1, -1, 0.01, 10);
+      plan.position.set(0, 3, 0);
+      plan.up.set(1, 0, 0);
+      plan.lookAt(0, 0, 0);
+      state.orient = function (camera) {
+        if (!state.projection || plan.top === 1.35 / camera.aspect) return;
+        plan.top = 1.35 / camera.aspect;
+        plan.bottom = -plan.top;
+        plan.updateProjectionMatrix();
+      };
+      var key = document.createElement('span');
+      key.className = 'lbl';
+      key.innerHTML = 'x ↑ &nbsp; B<sub>y</sub> = +1.5 T &nbsp; z →';
+      key.style.cssText = 'top:6px;left:50%;transform:translateX(-50%);visibility:visible;white-space:nowrap';
+      view.onclick = function () {
+        var flat = !state.projection;
+        state.projection = flat ? plan : null;
+        display.controls.enabled = !flat && display.rotOn;
+        display.canvas.style.touchAction = flat ? 'pan-y' : display.rotOn ? 'none' : 'pan-y';
+        display.toolbar.querySelector('.evd-tray').style.display = flat ? 'none' : '';
+        display.toolbar.querySelector('.evd-view').style.display = flat ? 'none' : '';
+        display.labelsEl.style.visibility = flat ? 'hidden' : '';
+        if (flat) display.labelsEl.append(key);
+        else key.remove();
+        // All supports and pole windings share one batched mesh. Each layer
+        // remains visible but must not write to the depth buffer in plan view.
+        var m = state.hardware.material;
+        m.transparent = flat;
+        m.opacity = flat ? 0.015 : 1;
+        m.depthWrite = !flat;
+        state.arrows.forEach(function (arrow) { arrow.visible = !flat; });
+        view.innerHTML = bi(flat ? { en: 'Back to 3D', zh: '返回三维视图' } : { en: 'x–z projection', zh: 'x–z 投影' });
+        display.cameraMoved = true;
+        display.render();
+        // The expanded camera tray can push the bend behind a phone's sticky header.
+        display.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      };
+      row.querySelector('.evd-replay-event').onclick = function () {
+        display.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        display.replayEvent();
+      };
       var details = document.createElement('details');
       details.className = 'evd-fit';
       details.innerHTML = '<summary>' + bi({ en: 'Inspect the six crossings and fit', zh: '查看六个穿越点与拟合结果' }) + '</summary>' +
@@ -1043,7 +1094,8 @@
         if (details.open && !display.userPaused) display.btnPlay.click();
       });
       display.state.fitPanel = details.lastElementChild;
-      return details;
+      row.append(details);
+      return row;
     }
 
     function showFit(panel, key, index, row, incoming, outgoing, s1, s2, momentum) {
@@ -1071,8 +1123,8 @@
       tag: DATA, camera: { pos: [3.225, 1.5, -0.014], target: [0, 0, 0], fov: 36, fitWidth: 2.9 },
       archiveLength: function () { return KEYS.length * window.EVD_DATA.w07[KEYS[0]].length; },
       controls: fitDetails,
-      build: function (A) {
-        instrument(A, function (part) {
+      build: function (A, S) {
+        S.hardware = instrument(A, function (part) {
           [-1, -0.8, -0.6, 0.6, 0.8, 1].forEach(function (z) {
             A.box([0, 0, z], [1, 1, 0.006], { color: 0x95dbd5, opacity: 0.72, fillOpacity: 0.18 });
             [-1, 1].forEach(function (s) {
@@ -1083,8 +1135,8 @@
               }
             });
           });
-          // Pole faces above and below the field leave a clear sightline
-          // through all six crossings. The field itself spans exactly 1 m.
+          // The pole faces frame the 1 m field region in the default view.
+          // The x–z projection makes a tilted view's occluded bend readable.
           [-1, 1].forEach(function (s) {
             part(0, s * 0.518, 0, 1, 0.036, 1, steel);
             part(0, s * 0.58, 0, 0.94, 0.09, 0.94, gasket);
@@ -1096,7 +1148,9 @@
           });
         });
         A.box([0, 0, 0], [1, 1, 1], { color: C.pos, opacity: 0.24, fillOpacity: 0.045 });
-        for (var z = -0.3; z <= 0.31; z += 0.3) A.arrow([0, -0.35, z], [0, 1, 0], 0.65, { color: C.pos, opacity: 0.64 });
+        S.arrows = [-0.3, 0, 0.3].map(function (z) {
+          return A.arrow([0, -0.35, z], [0, 1, 0], 0.65, { color: C.pos, opacity: 0.64 });
+        });
         A.label([0, 1.02, 0], { en: 'magnet 1 m, B = 1.5 T ↑', zh: '磁铁 1 m，B = 1.5 T ↑' }, 'pos');
         A.label([0, 0.82, -0.88], { en: 'tracker 1', zh: '径迹室 1' }, '', [0, 0.55, -0.8]);
         A.label([0, 0.82, 0.88], { en: 'tracker 2', zh: '径迹室 2' }, '', [0, 0.55, 0.8]);
