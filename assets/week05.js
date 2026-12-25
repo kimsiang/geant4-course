@@ -38,12 +38,17 @@
     st = { q: q, pts: pts, ped: ped };
   }
   function drawScatter() {
-    var c = el('w5-scatter'), rr = G.size(c), x = rr[0], w = rr[1], h = rr[2];
-    if (!w) return;
-    var panel = G.css('--panel'), frame = G.css('--frame'), muted = G.css('--muted'), col = G.css('--hist'), neg = G.css('--neg');
-    x.fillStyle = panel; x.fillRect(0, 0, w, h);
-    var L = 52, R = w - 10, T = 10, B = h - 32, emax = 6, amax = PED + GAIN * st.q.ly * 6 * 1.05 + 4 * st.q.noise;
-    var X = function (e) { return L + e / emax * (R - L); }, Y = function (a) { return B - (a - 0) / amax * (B - T); };
+    var emax = 6, amax = PED + GAIN * st.q.ly * 6 * 1.05 + 4 * st.q.noise;
+    var f = G.chart(el('w5-scatter'), {
+      xlo: 0, xhi: emax, ylo: 0, yhi: amax,
+      xlabel: G.t('Edep (Geant4 truth) [MeV]', 'Edep（Geant4 真相）[MeV]'), ylabel: 'ADC [counts]',
+      keys: [[G.t('Ideal response without fluctuations or quenching', '理想响应，无涨落、无猝灭'), 'model'],
+             [G.t('Threshold ', '阈值 ') + st.q.thr + ' ADC', 'neg']]
+    });
+    if (!f) return;
+    var x = f.x, X = f.X, Y = f.Y, L = f.L, R = f.R;
+    var col = G.css('--hist'), neg = G.css('--neg');
+    x.save(); x.beginPath(); x.rect(L, f.T, R - L, f.B - f.T); x.clip();
     x.globalAlpha = 0.35; x.fillStyle = col;
     st.pts.forEach(function (pt) { if (pt[0] < emax) x.fillRect(X(pt[0]) - 1, Y(pt[2]) - 1, 2, 2); });
     x.globalAlpha = 1;
@@ -52,16 +57,8 @@
     x.beginPath(); x.moveTo(X(0), Y(PED)); x.lineTo(X(emax), Y(PED + GAIN * st.q.ly * emax)); x.stroke(); x.setLineDash([]);
     /* threshold */
     x.strokeStyle = neg; x.beginPath(); x.moveTo(L, Y(st.q.thr)); x.lineTo(R, Y(st.q.thr)); x.stroke();
-    x.fillStyle = neg; x.font = G.plotFonts.tick; x.textAlign = 'right'; x.fillText(G.t('threshold ', '阈值 ') + st.q.thr + ' ADC', R - 4, Y(st.q.thr) - 4);
-    x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
-    x.fillStyle = muted; x.textAlign = 'center';
-    for (var e = 0; e <= emax; e++) { x.beginPath(); x.moveTo(X(e), B); x.lineTo(X(e), B - 7); x.strokeStyle = frame; x.stroke(); x.fillText(String(e), X(e), B + 14); }
-    var step = G.niceStep(amax, 5);
-    x.textAlign = 'right';
-    for (var a = step; a < amax; a += step) { x.beginPath(); x.moveTo(L, Y(a)); x.lineTo(L + 7, Y(a)); x.stroke(); x.fillText(String(Math.round(a)), L - 6, Y(a) + 4); }
-    x.fillText(G.t('Edep (Geant4 truth) [MeV]', 'Edep（Geant4 真相）[MeV]'), R, h - 2);
-    x.save(); x.translate(12, T); x.rotate(-Math.PI / 2); x.fillText('ADC [counts]', 0, 0); x.restore();
-    x.fillStyle = G.css('--neu'); x.textAlign = 'left'; x.fillText(G.t('- - ideal: no fluctuations, no quenching', '- - 理想：无涨落、无猝灭'), L + 8, T + 16);
+    x.restore();
+    f.axes();
   }
   function drawHist() {
     var q = st.q, amax = PED + GAIN * q.ly * 6 * 1.05 + 4 * q.noise, nb = 80, bins = new Array(nb).fill(0);

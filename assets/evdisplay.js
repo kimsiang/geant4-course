@@ -246,7 +246,14 @@
     if (document.fonts) document.fonts.addEventListener('loadingdone', function () { self.measureLabels(); });
     this.rotOn = !coarse;
     this.setRotLabel();
-    this.btnPlay.addEventListener('click', function () { self.userPaused = !self.userPaused; self.setPlayLabel(); self.sync(); });
+    this.btnPlay.addEventListener('click', function () {
+      // Resume a partial track, but play a completed archive event from
+      // its first crossing rather than waiting for the next event.
+      if (self.userPaused && self.def.archiveLength && self.t >= self.E.dur) self.t = 0;
+      self.userPaused = !self.userPaused;
+      self.setPlayLabel();
+      self.sync();
+    });
     this.btnNext.addEventListener('click', function () {
       self.nextEvent();
       if (self.userPaused) self.showStill();
@@ -353,6 +360,9 @@
     this.labelsEl.replaceChildren();
     this.labelsEl.style.visibility = '';
     if (this.sceneControls) this.sceneControls.remove();
+    // Restore the hardware controls on retry after a lost projection view.
+    this.toolbar.querySelector('.evd-tray').style.display = '';
+    this.toolbar.querySelector('.evd-view').style.display = '';
     if (this.btnExample) this.btnExample.innerHTML = bi({ en: 'Show a hit', zh: '查看击中示例' });
     // A lost context belongs to its canvas. Keep an unused one for the retry.
     var fresh = this.canvas.cloneNode(false);
@@ -563,7 +573,21 @@
     }
   };
 
+  // Play the same archived event once. The measured coordinates, fit and
+  // user's camera are preserved, including an open fit table.
+  Display.prototype.replayEvent = function () {
+    this.singleEvent = true;
+    this.t = 0;
+    this.applyTime(0);
+    this.updateHud(true);
+    this.render();
+    this.userPaused = false;
+    this.setPlayLabel();
+    this.sync();
+  };
+
   Display.prototype.inspectResult = function () {
+    this.singleEvent = false;
     this.userPaused = true;
     this.setPlayLabel();
     this.sync();
@@ -572,6 +596,7 @@
   };
 
   Display.prototype.nextEvent = function (index) {
+    this.singleEvent = false;
     // Loop the demonstration until the learner explicitly returns to the sample.
     if (this.savedSample) {
       this.t = 0;
@@ -708,8 +733,9 @@
     this.pendingDraw = false;
     if (!cameraChanged) this.controls.update();
     if (this.state.orient) this.state.orient(this.camera);
-    this.renderer.render(this.scene, this.camera);
-    var w = this.stageWidth, h = this.stageHeight, cam = this.camera;
+    var cam = this.state.projection || this.camera;
+    this.renderer.render(this.scene, cam);
+    var w = this.stageWidth, h = this.stageHeight;
     if (!w || !h || !(this.cameraMoved || this.labelsChanged)) return;
     this.cameraMoved = false;
     // Batch the layout reads only when the stage or label content changes.
@@ -821,6 +847,7 @@
     var dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.t += dt * (this.def.speed || 1);
+    if (this.singleEvent && this.t >= this.E.dur) { this.inspectResult(); return; }
     if (this.t > this.E.dur + this.E.hold) this.nextEvent();
     this.applyTime(this.t);
     this.updateHud(false);

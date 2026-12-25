@@ -320,7 +320,7 @@ for k, (lab, en, zh) in enumerate(layers):
     x = 14 + (k % 5) * 160 if k < 5 else 94 + (k - 5) * 160
     y = 30 if k < 5 else 130
     b.append(R(x, y, 150, 52, "s-neg" if k == 0 else "s-fg", "none", 1.3))
-    b.append(T(x + 10, y + 22, lab, None, "", size=13)); b.append(T(x + 10, y + 40, en, zh, "m", size=9.6))
+    b.append(T(x + 10, y + 22, lab, None, "", size=13)); b.append(T(x + 10, y + 40, en, zh, "m", size=11.5))
     if k < 4: b.append(L(x + 151, y + 26, x + 159, y + 26, "s-m", 1.2, arrow=True))
     if 5 <= k < 8: b.append(L(x + 151, y + 26, x + 159, y + 26, "s-m", 1.2, arrow=True))
 b.append(P("M720 82 Q730 110 170 110 Q110 112 110 128", "s-m", 1.2, arrow=True))
@@ -336,7 +336,7 @@ wf = [("question", "问题", "1 sentence"), ("proposal", "提案", "criterion"),
 for k, (en, zh, sub) in enumerate(wf):
     x = 14 + k * 115
     b.append(R(x, 50, 100, 60, "s-fg" if k not in (5,) else "s-neu", "none", 1.3 if k != 5 else 1.9))
-    b.append(T(x + 50, 76, en, zh, "", "middle", 12)); b.append(T(x + 50, 96, sub, None, "m", "middle", 9.5))
+    b.append(T(x + 50, 76, en, zh, "", "middle", 12)); b.append(T(x + 50, 96, sub, None, "m", "middle", 11))
     if k < 6: b.append(L(x + 101, 80, x + 113, 80, "s-m", 1.2, arrow=True))
 b.append(P("M704 112 Q520 170 300 116", "s-m", 1.2, arrow=True, dash="4 3"))
 b.append(T(500, 166, "disagreement → back to the model or the question", "不一致 → 回到模型或问题", "m", "middle", 10.5))

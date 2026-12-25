@@ -255,11 +255,29 @@ python3 tools/make_week10_gif.py <run directory with data/tf_10mT.root>
 
 Each script's docstring says which run output it reads. Weeks 1, 11 and 12 need no simulation output.
 
+### Check the independent study path
+
+Start with `python3 tools/check_course.py` for links, listings and ZIP contents.
+For the browser checks, install Playwright and Chromium and supply the Chromium
+executable path below. The lab check also requires Bash, Git, CMake, NumPy and uproot.
+
+```bash
+python3 tools/check_labs.py --chromium /path/to/chromium
+python3 tools/check_quiz.py --chromium /path/to/chromium
+python3 tools/check_reading.py --chromium /path/to/chromium
+python3 tools/check_spectrometer.py --chromium /path/to/chromium
+```
+
+- The lab check extracts both download layouts into temporary directories. It uses a small CMake project for Week 2, synthetic ROOT histograms with the Week 11 validator, and a disposable Git repository for the capstone. It also tests the planner near 100% efficiency and changes the projected area. A full Geant4 build and real data validation are separate checks.
+- The quiz check exercises two tabs, simultaneous answers, retries, reset and undo, stored answers from earlier versions and browsers that block storage.
+- The reading check measures the English page and the switch to Chinese, chart labels at twice the base text size, diagnostic hints and completion links. Rebuild all three Noto Sans SC subsets with `tools/subset_course_cjk.py` after changing Chinese text. The script identifies the pinned upstream font and its checksum.
+- The spectrometer check needs WebGL. It tests all 30 events in the x–z projection, then checks the selected event, fit and camera after replay.
+
 ### Edit a figure or an event display
 
 - **SVG figures:** edit `tools/svgfigs.py`, then run `python3 tools/figures.py`. It replaces everything between the `<!-- fig:NAME -->` markers on each page and can be run any number of times. Where each figure goes is set by `PLAN` in `figures.py`.
 - **Event displays:** each scene is one `EVD.scene('name', {...})` block in `assets/evd-scenes.js`. A scene has a `build()` that draws the detector and an `event(i)` that returns tracks (point lists with start and end times) and hits (position and time). The engine in `assets/evdisplay.js` handles the timeline, localized hit flashes, HUD, controls and fallbacks. Captions, with each scene's stated approximations, live in the `EVD` dictionary in `tools/figures.py`.
-- **Event checks**. Run `node tools/check_events.js` to replay the seeded telescope, muography and coincidence displays and check the readouts against the simulated tracks and pulse shapes.
+- **Event checks**. Run `node tools/check_events.js` to replay the seeded event displays. The suite compares hits with trajectories, checks pulse timing and tests each 0.1 µs spin bin against an independent numerical integral.
 - **Mobile checks**. Run `python3 tools/check_ui.py` with Playwright and Chromium to test the bilingual course at 320 px with doubled text. The script checks progress, quiz feedback, assistant settings and retrying an interrupted 3D download. Use `--chromium /path/to/chromium` to select a browser.
 - **Fallback GIFs** (`media/evd-*.gif`) were recorded from the live displays in headless Chromium, 60 frames per scene. Run `python3 tools/record_events.py --all` with Playwright, Chromium and FFmpeg to regenerate all eight recordings, including silent videos and final-frame posters. Pass scene names such as `w07 w10` for a partial rebuild. Check the printed readouts against the bilingual results next to the zero-based event indices in `G.eventRecordings` in `assets/course.js`.
 - **Recording previews**. After replacing any course GIF, run `python3 tools/prepare_recordings.py` with FFmpeg (libx264 and libwebp) to rebuild the silent MP4 clips and static event posters.

@@ -417,10 +417,11 @@
     geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     geo.computeVertexNormals();
     var finish = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x475869, shininess: 24 });
-    A.add(new T.Mesh(geo, finish));
+    var hardware = A.add(new T.Mesh(geo, finish));
     A.add(new T.HemisphereLight(0xe6f6ff, 0x61768c, 0.58));
     A.add(new T.DirectionalLight(0xfff6e9, 0.76)).position.set(-3, 5, 3);
     A.add(new T.DirectionalLight(0xb9ecff, 0.64)).position.set(4, 2, -4);
+    return hardware;
   }
 
   // A broad reflection across a translucent face keeps the far edge distinct
@@ -1035,6 +1036,56 @@
   (function () {
     var KEYS = ['01', '02', '05', '10', '20'], ZM = 0.5, B = 1.5;
     function fitDetails(display) {
+      var row = document.createElement('div');
+      row.className = 'evd-spin';
+      row.innerHTML =
+        '<button type="button" class="evd-projection">' + bi({ en: 'x–z projection', zh: 'x–z 投影' }) + '</button>' +
+        '<button type="button" class="evd-replay-event">' + bi({ en: 'Replay this event', zh: '回放本次事例' }) + '</button>';
+      var view = row.querySelector('.evd-projection');
+      var state = display.state;
+      // Keep the 3D camera and OrbitControls intact while looking down +y
+      // toward the origin. This gives the usual x-up, z-right bending plane.
+      var plan = new display.A.THREE.OrthographicCamera(-1.35, 1.35, 1, -1, 0.01, 10);
+      plan.position.set(0, 3, 0);
+      plan.up.set(1, 0, 0);
+      plan.lookAt(0, 0, 0);
+      state.orient = function (camera) {
+        if (!state.projection || plan.top === 1.35 / camera.aspect) return;
+        plan.top = 1.35 / camera.aspect;
+        plan.bottom = -plan.top;
+        plan.updateProjectionMatrix();
+      };
+      var key = document.createElement('span');
+      key.className = 'lbl';
+      key.innerHTML = 'x ↑ &nbsp; B<sub>y</sub> = +1.5 T &nbsp; z →';
+      key.style.cssText = 'top:6px;left:50%;transform:translateX(-50%);visibility:visible;white-space:nowrap';
+      view.onclick = function () {
+        var flat = !state.projection;
+        state.projection = flat ? plan : null;
+        display.controls.enabled = !flat && display.rotOn;
+        display.canvas.style.touchAction = flat ? 'pan-y' : display.rotOn ? 'none' : 'pan-y';
+        display.toolbar.querySelector('.evd-tray').style.display = flat ? 'none' : '';
+        display.toolbar.querySelector('.evd-view').style.display = flat ? 'none' : '';
+        display.labelsEl.style.visibility = flat ? 'hidden' : '';
+        if (flat) display.labelsEl.append(key);
+        else key.remove();
+        // All supports and pole windings share one batched mesh. Each layer
+        // remains visible but must not write to the depth buffer in plan view.
+        var m = state.hardware.material;
+        m.transparent = flat;
+        m.opacity = flat ? 0.015 : 1;
+        m.depthWrite = !flat;
+        state.arrows.forEach(function (arrow) { arrow.visible = !flat; });
+        view.innerHTML = bi(flat ? { en: 'Back to 3D', zh: '返回三维视图' } : { en: 'x–z projection', zh: 'x–z 投影' });
+        display.cameraMoved = true;
+        display.render();
+        // The expanded camera tray can push the bend behind a phone's sticky header.
+        display.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      };
+      row.querySelector('.evd-replay-event').onclick = function () {
+        display.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        display.replayEvent();
+      };
       var details = document.createElement('details');
       details.className = 'evd-fit';
       details.innerHTML = '<summary>' + bi({ en: 'Inspect the six crossings and fit', zh: '查看六个穿越点与拟合结果' }) + '</summary>' +
@@ -1043,7 +1094,8 @@
         if (details.open && !display.userPaused) display.btnPlay.click();
       });
       display.state.fitPanel = details.lastElementChild;
-      return details;
+      row.append(details);
+      return row;
     }
 
     function showFit(panel, key, index, row, incoming, outgoing, s1, s2, momentum) {
@@ -1071,8 +1123,8 @@
       tag: DATA, camera: { pos: [3.225, 1.5, -0.014], target: [0, 0, 0], fov: 36, fitWidth: 2.9 },
       archiveLength: function () { return KEYS.length * window.EVD_DATA.w07[KEYS[0]].length; },
       controls: fitDetails,
-      build: function (A) {
-        instrument(A, function (part) {
+      build: function (A, S) {
+        S.hardware = instrument(A, function (part) {
           [-1, -0.8, -0.6, 0.6, 0.8, 1].forEach(function (z) {
             A.box([0, 0, z], [1, 1, 0.006], { color: 0x95dbd5, opacity: 0.72, fillOpacity: 0.18 });
             [-1, 1].forEach(function (s) {
@@ -1083,8 +1135,8 @@
               }
             });
           });
-          // Pole faces above and below the field leave a clear sightline
-          // through all six crossings. The field itself spans exactly 1 m.
+          // The pole faces frame the 1 m field region in the default view.
+          // The x–z projection makes a tilted view's occluded bend readable.
           [-1, 1].forEach(function (s) {
             part(0, s * 0.518, 0, 1, 0.036, 1, steel);
             part(0, s * 0.58, 0, 0.94, 0.09, 0.94, gasket);
@@ -1096,7 +1148,9 @@
           });
         });
         A.box([0, 0, 0], [1, 1, 1], { color: C.pos, opacity: 0.24, fillOpacity: 0.045 });
-        for (var z = -0.3; z <= 0.31; z += 0.3) A.arrow([0, -0.35, z], [0, 1, 0], 0.65, { color: C.pos, opacity: 0.64 });
+        S.arrows = [-0.3, 0, 0.3].map(function (z) {
+          return A.arrow([0, -0.35, z], [0, 1, 0], 0.65, { color: C.pos, opacity: 0.64 });
+        });
         A.label([0, 1.02, 0], { en: 'magnet 1 m, B = 1.5 T ↑', zh: '磁铁 1 m，B = 1.5 T ↑' }, 'pos');
         A.label([0, 0.82, -0.88], { en: 'tracker 1', zh: '径迹室 1' }, '', [0, 0.55, -0.8]);
         A.label([0, 0.82, 0.88], { en: 'tracker 2', zh: '径迹室 2' }, '', [0, 0.55, 0.8]);
@@ -1139,42 +1193,50 @@
   (function () {
     var TAU = 2.197, F = 1.3554, US = 1.1;   // animation seconds per microsecond
     function inBox(p, c, h) { return Math.abs(p[0] - c[0]) < h[0] && Math.abs(p[1] - c[1]) < h[1] && Math.abs(p[2] - c[2]) < h[2]; }
-    // The dashed prediction is independent of the running detector counts.
-    // A bin with no observations has no asymmetry, even when the curve crosses zero.
-    var reference = '';
-    for (var x = 0; x <= 176; x++) {
-      var time = x / 11 * 0.4;
-      var y = 44 - 32 * 0.26 * Math.sin(2 * Math.PI * F * time);
-      reference += (x ? ' L' : 'M') + (x + 24) + ' ' + y.toFixed(1);
+    var WIDTH = 0.1, BINS = 60, WINDOW = WIDTH * BINS;
+    var CDF = -Math.expm1(-WINDOW / TAU);
+    // Mean of 0.26 sin(ωt) in [a, b), weighted by the decay-time density.
+    // An independent illustrative reference, not a fit to the counter hits.
+    function binMean(a, b) {
+      var k = 1 / TAU, w = 2 * Math.PI * F;
+      function primitive(t) {
+        return -Math.exp(-k * t) * (k * Math.sin(w * t) + w * Math.cos(w * t)) / (k * k + w * w);
+      }
+      return 0.26 * (primitive(b) - primitive(a)) / (TAU * (Math.exp(-k * a) - Math.exp(-k * b)));
+    }
+    var reference = '', pitch = 180 / BINS;
+    for (var j = 0; j < BINS; j++) {
+      var y = 44 - 32 * binMean(j * WIDTH, (j + 1) * WIDTH);
+      reference += 'M' + (24 + j * pitch + 0.2) + ' ' + y.toFixed(4) + 'h' + (pitch - 0.4);
     }
     function asymmetry(S) {
       var bars = '', values = [];
-      for (var bin = 0; bin < 16; bin++) {
+      for (var bin = 0; bin < BINS; bin++) {
         var total = S.hU[bin] + S.hD[bin];
         if (!total) continue;
         var value = (S.hD[bin] - S.hU[bin]) / total;
-        values.push(fmt(bin * 0.4, 1) + '–' + fmt((bin + 1) * 0.4, 1) + ' µs, U ' + S.hU[bin] +
+        values.push(fmt(bin * WIDTH, 1) + '–' + fmt((bin + 1) * WIDTH, 1) + ' µs, U ' + S.hU[bin] +
           ', D ' + S.hD[bin] + ', A ' + fmt(value, 3));
         var height = value ? Math.abs(value) * 32 : 1.5;
         var top = value ? 44 - Math.max(value, 0) * 32 : 44 - height / 2;
         var fill = value > 0 ? 'var(--display-neg)' : value < 0 ? 'var(--display-pos)' : 'currentColor';
-        bars += '<rect x="' + (25 + bin * 11) + '" y="' + top + '" width="9" height="' + height +
-          '" fill="' + fill + '" opacity="0.8"/>';
+        bars += '<rect x="' + (24.2 + bin * pitch) + '" y="' + top + '" width="' + (pitch - 0.4) +
+          '" height="' + height + '" fill="' + fill + '" opacity="0.85"/>';
       }
-      var description = G4C.t('Asymmetry in 0.4 µs bins from 0 to 6.4 µs. Undefined for empty bins.',
-        '不对称度，0 到 6.4 µs，每 0.4 µs 一个区间。无计数时不对称度未定义。');
+      var description = G4C.t('Asymmetry in 0.1 µs bins from 0 to 6 µs. Undefined for empty bins.',
+        '不对称度，0 到 6 µs，每 0.1 µs 一个区间。无计数时不对称度未定义。');
       if (values.length) description += ' ' + values.join('. ');
       var observed = bars ? { en: 'Bars · observed A(t)', zh: '柱形 · 观测 A(t)' }
         : { en: 'No counter hits yet', zh: '计数器尚未记录到信号' };
-      return '<svg class="evd-asymmetry" viewBox="0 0 204 100" role="img" aria-label="' + description + '">' +
-        '<path d="M24 12H200 M24 76H200" fill="none" stroke="var(--display-det)" stroke-width="0.8"/>' +
-        '<path d="M24 12V76 M24 44H200" fill="none" stroke="var(--display-muted)" stroke-width="1"/>' +
-        bars + '<path d="' + reference + '" fill="none" stroke="var(--display-neu)" stroke-width="1.6" stroke-dasharray="3 2"/>' +
+      return '<svg class="evd-asymmetry" viewBox="0 0 208 100" role="img" aria-label="' + description + '">' +
+        '<path d="M24 12H204 M24 76H204" fill="none" stroke="var(--display-det)" stroke-width="0.8"/>' +
+        '<path d="M24 12V76 M24 44H204" fill="none" stroke="var(--display-muted)" stroke-width="1"/>' +
+        bars + '<path d="' + reference + '" fill="none" stroke="var(--display-neu)" stroke-width="1.8"/>' +
         '<g fill="currentColor" font-size="12" text-anchor="end">' +
         '<text x="19" y="16">+1</text><text x="19" y="48">0</text><text x="19" y="80">−1</text>' +
-        '<text x="24" y="96" text-anchor="middle">0</text><text x="112" y="96" text-anchor="middle">3.2</text>' +
-        '<text x="200" y="96">6.4 µs</text></g></svg>' +
-        '<span class="evd-reference">' + bi({ en: 'Dashed · reference model', zh: '虚线 · 参考模型' }) +
+        '<text x="24" y="96" text-anchor="middle">0</text><text x="114" y="96" text-anchor="middle">3</text>' +
+        '<text x="204" y="96">6 µs</text></g></svg>' +
+        '<span class="evd-reference">' + bi({ en: 'Dashes · model per 0.1 µs bin', zh: '短线 · 每 0.1 µs 的模型均值' }) +
         '</span><br>' + bi(observed);
     }
 
@@ -1222,13 +1284,14 @@
         A.label([33, 25, -25], 'Cu', '', [15, 15, 0]);
         [-30, 30].forEach(function (y) { A.arrow([-60, y * 0.5, 30], [1, 0, 0], 30, { color: C.mute, opacity: 0.45 }); });
         A.label([-36, 22, 30], 'B = 10 mT');
-        S.U = 0; S.D = 0; S.hU = new Array(16).fill(0); S.hD = new Array(16).fill(0);
+        S.U = 0; S.D = 0; S.hU = new Array(BINS).fill(0); S.hD = new Array(BINS).fill(0);
         S.spin = A.arrow([0, 0, -2.8], [0, 0, -1], 22, { color: '#ffffff', opacity: 0.95, head: 6, headW: 4 });
         S.spin.visible = false;
       },
       event: function (i, A, S) {
         var R = S.random;
-        var td = -TAU * Math.log(1 - R() * 0.93), stopZ = -2.9;
+        // Invert the exponential CDF over exactly the window plotted below.
+        var td = -TAU * Math.log1p(-R() * CDF), stopZ = -2.9;
         var tStop = 0.9, tDec = tStop + td * US, w = 2 * Math.PI * F;
         var sy = -Math.sin(w * td), sz = -Math.cos(w * td), n;
         do { var cz = 2 * R() - 1, s = Math.sqrt(1 - cz * cz), ph = 2 * Math.PI * R(); n = [s * Math.cos(ph), s * Math.sin(ph), cz]; }
@@ -1241,7 +1304,7 @@
         var hits = [{ pos: o, t: tDec, color: '#ffffff', size: 5, steady: 0, decay: 3 }];
         if (hitU) hits.push({ pos: [0, 45, 0], box: [80.5, 6.5, 80.5], t: tDec + 0.5 * hitU.f, color: C.pos, steady: 0.05, decay: 2, fillMax: 0.35 });
         if (hitD) hits.push({ pos: [0, -45, 0], box: [80.5, 6.5, 80.5], t: tDec + 0.5 * hitD.f, color: C.neg, steady: 0.05, decay: 2, fillMax: 0.35 });
-        var counted = false, bin = Math.min(15, Math.floor(td / 0.4));
+        var counted = false, bin = Math.floor(td / WIDTH);
         function outcome(t) {
           if (t < tStop) return { en: 'μ⁺ approaching copper', zh: 'μ⁺ 射向铜靶' };
           if (t < tDec) return { en: 'Before decay', zh: '衰变前' };

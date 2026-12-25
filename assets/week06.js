@@ -56,12 +56,18 @@
   function fmtL(mm) { return mm >= 1 ? +mm.toPrecision(3) + ' mm' : +(mm * 1000).toPrecision(3) + ' µm'; }
 
   function drawSplit() {
-    var c = el('w6-split'), r = G.size(c), x = r[0], w = r[1], h = r[2]; if (!w) return;
     var p = params(), m = MAT[p.mat], th = TH[p.mat], tot = bethe(m);
-    var panel = G.css('--panel'), frame = G.css('--frame'), muted = G.css('--muted'), pos = G.css('--pos'), neg = G.css('--neg'), neu = G.css('--neu'), fg = G.css('--fg');
-    x.fillStyle = panel; x.fillRect(0, 0, w, h);
-    var Lp = 52, R = w - 12, Tp = 12, B = h - 32, ymax = tot * 1.6;
-    var X = function (cut) { return Lp + (Math.log10(cut) + 3) / 4 * (R - Lp); }, Y = function (v) { return B - v / ymax * (B - Tp); };
+    var keys = [[G.t('Total mean loss (Bethe)', '总平均损失（Bethe）'), 'dotted'],
+      [G.t('Continuous, below T_cut', '连续部分，低于 T_cut'), 'pos'],
+      [G.t('Carried by δ-ray tracks', '由 δ 电子径迹带走'), 'neg']];
+    if (p.mat === 'G4_Pb') keys.push([G.t('Geant4 Edep in Pb', 'Geant4 铅中 Edep'), 'point']);
+    var f = G.chart(el('w6-split'), {xlo: -3, xhi: 1, logX: true, ylo: 0, yhi: tot * 1.6,
+      xlabel: G.t('Range cut [mm] (/run/setCut)', '射程阈 [mm] (/run/setCut)'),
+      ylabel: G.t('MeV per 10 cm', 'MeV / 10 cm'), keys: keys});
+    if (!f) return;
+    var x = f.x, Tp = f.T, B = f.B, Y = f.Y;
+    function X(cut) { return f.X(Math.log10(cut)); }
+    var muted = G.css('--muted'), pos = G.css('--pos'), neg = G.css('--neg'), neu = G.css('--neu'), fg = G.css('--fg');
     function curve(fn, col, dash) {
       x.strokeStyle = col; x.lineWidth = 2; x.setLineDash(dash || []); x.beginPath();
       for (var i = 0; i <= 120; i++) { var cut = Math.pow(10, -3 + 4 * i / 120), v = fn(cut); if (i) x.lineTo(X(cut), Y(v)); else x.moveTo(X(cut), Y(v)); }
@@ -72,17 +78,7 @@
     curve(function (cut) { return tot - restricted(m, interp(th.e, cut)); }, neg);
     if (p.mat === 'G4_Pb') G4PB.forEach(function (q) { x.fillStyle = neu; x.beginPath(); x.arc(X(q[0]), Y(q[2]), 4, 0, 2 * Math.PI); x.fill(); });
     x.strokeStyle = muted; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(p.cut), Tp); x.lineTo(X(p.cut), B); x.stroke(); x.setLineDash([]);
-    x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(Lp + .5, Tp + .5, R - Lp - 1, B - Tp);
-    x.fillStyle = muted; x.font = G.plotFonts.tick; x.textAlign = 'center';
-    ['1 µm', '10 µm', '0.1 mm', '1 mm', '10 mm'].forEach(function (lab, i) { var xx = X(Math.pow(10, i - 3)); x.beginPath(); x.moveTo(xx, B); x.lineTo(xx, B - 8); x.stroke(); x.fillText(lab, xx, B + 14); });
-    var st = G.niceStep(ymax, 5); x.textAlign = 'right';
-    for (var v = st; v < ymax; v += st) { x.beginPath(); x.moveTo(Lp, Y(v)); x.lineTo(Lp + 7, Y(v)); x.stroke(); x.fillText(String(+v.toFixed(3)), Lp - 6, Y(v) + 4); }
-    x.fillText(G.t('range cut (/run/setCut)', '射程阈 (/run/setCut)'), R, h - 2);
-    x.save(); x.translate(12, Tp); x.rotate(-Math.PI / 2); x.fillText(G.t('MeV per 10 cm', 'MeV / 10 cm'), 0, 0); x.restore();
-    x.textAlign = 'left'; x.fillStyle = fg; x.fillText(G.t('- - total mean loss (Bethe)', '- - 总平均损失（Bethe）'), Lp + 8, Tp + 16);
-    x.fillStyle = pos; x.fillText(G.t('— continuous, below T_cut', '— 连续部分，低于 T_cut'), Lp + 8, Tp + 31);
-    x.fillStyle = neg; x.fillText(G.t('— carried by δ-ray tracks', '— 由 δ 电子径迹带走'), Lp + 8, Tp + 46);
-    if (p.mat === 'G4_Pb') { x.fillStyle = neu; x.fillText(G.t('● Geant4 Edep in Pb', '● Geant4 铅中 Edep'), Lp + 8, Tp + 61); }
+    f.axes();
   }
   function drawCount() {
     var p = params(), m = MAT[p.mat], th = TH[p.mat];

@@ -5,7 +5,7 @@
    not help. Cost: constant CPU time per generated event (default 0.34 ms, measured in our Week 10
    Geant4 run: 200 000 muons in 67 CPU-seconds), perfect scaling over cores, no queueing, no
    failed jobs, no analysis time. Grades: the Definition 12.2 weights.
-   Muography exposure estimate: N = Iv cos^2(theta) A dOmega T transmission, Iv = 70 m^-2 s^-1 sr^-1
+   Muography exposure estimate: N = Iv cos^2(theta) Aperp dOmega T transmission, Iv = 70 m^-2 s^-1 sr^-1
    (PDG, vertical, E > 1 GeV); significance = (dN/N) / sqrt(1/N + sys^2). An estimate, not a simulation. */
 (function () {
   'use strict';
@@ -19,13 +19,26 @@
       pts: +el('w12-pts').value, vars: +el('w12-vars').value, days: +el('w12-days').value };
   }
   function statRel(p, N) { return p.kind === 'eff' ? Math.sqrt((1 - p.eps) / (p.eps * N)) : p.r / Math.sqrt(N * p.eps); }
-  function solveN(p) {   // events per configuration so that sqrt(stat^2 + sys^2) = prec
-    if (p.sys >= p.prec) return Infinity;
-    var s = Math.sqrt(p.prec * p.prec - p.sys * p.sys);
-    return p.kind === 'eff' ? (1 - p.eps) / (p.eps * s * s) : (p.r * p.r) / (p.eps * s * s);
+  function enoughCounts(p, n) {
+    // Compare in tenths of a percent so the threshold includes exactly 10 expected misses.
+    var eps = Math.round(1000 * p.eps);
+    return p.kind !== 'eff' || n * Math.min(eps, 1000 - eps) >= 10000;
   }
-  function fmtN(n) { return !isFinite(n) ? '∞' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'G' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(0) + 'k' : String(Math.round(n)); }
-  function fmtT(h) { return !isFinite(h) ? '∞' : h < 1 ? (h * 60).toFixed(0) + '\u00a0min' : h < 48 ? h.toFixed(1) + '\u00a0h' : (h / 24).toFixed(1) + '\u00a0d'; }
+  function solveN(p) {
+    if (p.sys >= p.prec) return Infinity;
+    // Slider increments are integral in parts per thousand. Round up once, before costing.
+    var eps = Math.round(1000 * p.eps), r = Math.round(1000 * p.r);
+    var target = Math.round(1000 * p.prec), sys = Math.round(1000 * p.sys);
+    var numerator = p.kind === 'eff' ? (1000 - eps) * 1e6 : r * r * 1000;
+    var n = Math.ceil(numerator / (eps * (target * target - sys * sys)));
+    return enoughCounts(p, n) ? n : null;
+  }
+  function fmtT(h) {
+    if (!isFinite(h)) return '∞';
+    if (h * 3600 < 1) return '≤1 s';
+    if (h * 3600 < 60) return (h * 3600).toFixed(1) + ' s';
+    return h < 1 ? (h * 60).toFixed(1) + ' min' : h < 48 ? h.toFixed(1) + ' h' : (h / 24).toFixed(1) + ' d';
+  }
 
   function showReadout(id, rows, verdict, tone) {
     function column(language) {
@@ -35,7 +48,7 @@
     el(id).innerHTML = G.bi({ en: column('en'), zh: column('zh') });
   }
 
-  /* muography exposure estimate: N = Iv cos^2(theta) A dOmega T trans; significance with a floor */
+  /* muography exposure estimate: N = Iv cos^2(theta) Aperp dOmega T trans; significance with a floor */
   function runMu() {
     var th = +el('w12m-th').value, tr = Math.pow(10, +el('w12m-tr').value), A = +el('w12m-a').value,
       dw = +el('w12m-dw').value, d = +el('w12m-d').value, x = +el('w12m-x').value / 100, sy = +el('w12m-s').value / 100;
@@ -51,7 +64,7 @@
     var sig = x / Math.sqrt(stat * stat + sy * sy), sigInf = sy > 0 ? x / sy : Infinity;
     var nFloor = sy > 0 ? 1 / (sy * sy) : Infinity;
     var intensity = I.toFixed(1) + ' m⁻² s⁻¹ sr⁻¹';
-    var count = N >= 1e4 ? N.toExponential(2) : N.toFixed(0);
+    var count = N < 1 ? N.toPrecision(2) : Math.round(N).toLocaleString('en-US');
     var uncertainty = (stat * 100).toFixed(1) + '%';
     var limit = isFinite(sigInf) ? sigInf.toFixed(1) + ' σ' : '∞';
     var threshold = isFinite(nFloor) ? nFloor.toFixed(0) : '∞';
@@ -78,7 +91,7 @@
     var p = P();
     el('w12-prec-out').textContent = (p.prec * 100).toFixed(1) + '%';
     el('w12-sys-out').textContent = (p.sys * 100).toFixed(1) + '%';
-    el('w12-eps-out').textContent = (p.eps * 100).toFixed(p.eps < 0.1 ? 1 : 0) + '%';
+    el('w12-eps-out').textContent = (p.eps * 100).toFixed(1) + '%';
     el('w12-r-out').textContent = p.r.toFixed(2);
     el('w12-ms-out').textContent = p.ms.toFixed(2) + ' ms';
     el('w12-cores-out').textContent = String(p.cores);
@@ -86,11 +99,25 @@
     el('w12-vars-out').textContent = String(p.vars);
     el('w12-days-out').textContent = p.days + ' d';
     el('w12-r-row').style.display = p.kind === 'eff' ? 'none' : '';
-    var N = solveN(p), runs = p.pts * (1 + p.vars), cpuH = N * runs * p.ms / 3.6e6, wallH = cpuH / p.cores;
-    st = { p: p, N: N, runs: runs, cpuH: cpuH, wallH: wallH };
+    var N = solveN(p), runs = p.pts * (1 + p.vars);
+    st = { p: p, N: N };
     draw();
-    var ok = isFinite(wallH) && wallH <= p.days * 24 * 0.5;
     var verdict;
+    if (N === null) {
+      verdict = {
+        en: 'Too few expected misses for a symmetric uncertainty. Plan with an exact binomial interval before estimating cost.',
+        zh: '预计未通过的事例太少，无法可靠使用对称误差。请先用精确二项置信区间规划事例数，再估算耗时。'
+      };
+      var alternative = {
+        en: 'Separate example with no systematics. For 299 successes in 299 independent trials, the one-sided 95% lower limit is 0.05^(1/299) ≈ 99.003%. This does not establish the requested relative precision.',
+        zh: '另举一个忽略系统误差的例子。299 次独立试验全部通过，效率的 95% 单侧置信下限为 0.05^(1/299) ≈ 99.003%。这个下限不能证明已达到要求的相对精度。'
+      };
+      showReadout('w12-out', [verdict], alternative, '');
+      report(G.t(verdict.en, verdict.zh) + ' ' + G.t(alternative.en, alternative.zh));
+      return;
+    }
+    var cpuH = N * runs * p.ms / 3.6e6, wallH = cpuH / p.cores;
+    var ok = isFinite(wallH) && wallH <= p.days * 24 * 0.5;
     if (!isFinite(N)) {
       verdict = {
         en: 'Impossible: the systematic floor meets or exceeds the target. Reduce the systematic or loosen the target.',
@@ -109,7 +136,7 @@
     }
     var settings = p.pts + ' × (1 + ' + p.vars + ') = ' + runs;
     var rows = [
-      { en: 'Events per configuration   ' + fmtN(N), zh: '每个配置的事例数   ' + fmtN(N) },
+      { en: 'Events per configuration   ' + N.toLocaleString('en-US'), zh: '每个配置的事例数   ' + N.toLocaleString('en-US') },
       { en: 'Configurations   ' + settings, zh: '配置数   ' + settings },
       { en: 'CPU time   ' + fmtT(cpuH), zh: 'CPU 时间   ' + fmtT(cpuH) },
       { en: 'Wall time on ' + p.cores + ' cores   ' + fmtT(wallH), zh: '墙钟时间（' + p.cores + ' 核）   ' + fmtT(wallH) }
@@ -120,13 +147,21 @@
   }
 
   function draw() {
-    var c = el('w12-plot'), r = G.size(c), x = r[0], w = r[1], h = r[2];
-    if (!w) return;
-    var p = st.p, L = 54, R = w - 12, T = 12, B = h - 34;
-    x.fillStyle = G.css('--panel'); x.fillRect(0, 0, w, h);
-    var lx0 = 2, lx1 = 9, ly0 = -4, ly1 = 0;   // N from 1e2 to 1e9; rel. unc. 1e-4 .. 1
-    function X(n) { return L + (Math.log10(n) - lx0) / (lx1 - lx0) * (R - L); }
-    function Y(v) { return B - (Math.log10(Math.max(1e-4, Math.min(1, v))) - ly0) / (ly1 - ly0) * (B - T); }
+    var p = st.p, lx0 = 2, lx1 = 9;
+    if (Number.isFinite(st.N)) {
+      lx0 = Math.min(lx0, Math.floor(Math.log10(st.N)));
+      lx1 = Math.max(lx1, Math.ceil(Math.log10(st.N)));
+    }
+    var frame = G.chart(el('w12-plot'), {
+      xlo: lx0, xhi: lx1, logX: true, ylo: -4, yhi: 0, logY: true,
+      yFormat: function (e) { return Math.pow(10, e + 2) + '%'; },
+      xlabel: G.t('Events per configuration', '每个配置的事例数'),
+      ylabel: G.t('Relative uncertainty', '相对不确定度')
+    });
+    if (!frame) return;
+    var x = frame.x, L = frame.L, R = frame.R, B = frame.B, T = frame.T;
+    function X(n) { return frame.X(Math.log10(n)); }
+    function Y(v) { return frame.Y(Math.log10(v)); }
     x.save(); x.beginPath(); x.rect(L, T, R - L, B - T); x.clip();
     /* target band */
     x.fillStyle = G.css('--neu') + '22'; x.fillRect(L, Y(p.prec), R - L, B - Y(p.prec));
@@ -137,19 +172,15 @@
     /* statistical and total curves */
     [[function (n) { return statRel(p, n); }, G.css('--muted'), 1.2], [function (n) { var s = statRel(p, n); return Math.sqrt(s * s + p.sys * p.sys); }, G.css('--hist'), 2]].forEach(function (k) {
       x.strokeStyle = k[1]; x.lineWidth = k[2]; x.beginPath();
-      for (var i = 0; i <= 140; i++) { var n = Math.pow(10, lx0 + i / 140 * (lx1 - lx0)); if (i) x.lineTo(X(n), Y(k[0](n))); else x.moveTo(X(n), Y(k[0](n))); }
+      for (var i = 0; i <= 140; i++) {
+        var n = Math.pow(10, lx0 + i / 140 * (lx1 - lx0));
+        if (enoughCounts(p, n)) x.lineTo(X(n), Y(k[0](n)));
+      }
       x.stroke();
     });
-    if (isFinite(st.N) && st.N >= 100 && st.N <= 1e9) { x.fillStyle = G.css('--neg'); x.beginPath(); x.arc(X(st.N), Y(p.prec), 5, 0, 2 * Math.PI); x.fill(); }
+    if (Number.isFinite(st.N)) { x.fillStyle = G.css('--neg'); x.beginPath(); x.arc(X(st.N), Y(p.prec), 5, 0, 2 * Math.PI); x.fill(); }
     x.restore();
-    x.strokeStyle = G.css('--frame'); x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
-    x.fillStyle = G.css('--muted'); x.font = G.plotFonts.tick;
-    x.textAlign = 'center';
-    for (var e = lx0; e <= lx1; e++) { var tx = X(Math.pow(10, e)); x.beginPath(); x.moveTo(tx, B); x.lineTo(tx, B - 7); x.stroke(); x.fillText('1e' + e, tx, B + 14); }
-    x.textAlign = 'right';
-    [1, 0.1, 0.01, 0.001, 0.0001].forEach(function (v) { var ty = Y(v); x.beginPath(); x.moveTo(L, ty); x.lineTo(L + 7, ty); x.stroke(); x.fillText((v * 100) + '%', L - 5, ty + 4); });
-    x.fillText(G.t('events per configuration', '每个配置的事例数'), R, h - 2);
-    x.save(); x.translate(12, T); x.rotate(-Math.PI / 2); x.fillText(G.t('relative uncertainty', '相对不确定度'), 0, 0); x.restore();
+    frame.axes();
   }
 
   /* defence weights, Definition 12.2 */

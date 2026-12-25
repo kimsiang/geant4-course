@@ -173,40 +173,29 @@
     x.fillStyle = neutral; x.fillText(emission, stacked ? 10 : w - 10, h - 10);
   }
 
-  function frame(c) {
-    var r = G.size(c), x = r[0], w = r[1], h = r[2];
-    x.fillStyle = G.css('--panel'); x.fillRect(0, 0, w, h);
-    return { x: x, w: w, h: h, L: 50, R: w - 10, T: 10, B: h - 32 };
-  }
-  function axes(f, ylo, yhi, xlabel, ylabel) {
-    var x = f.x, muted = G.css('--muted'), frameC = G.css('--frame');
-    x.strokeStyle = frameC; x.lineWidth = 1; x.strokeRect(f.L + .5, f.T + .5, f.R - f.L - 1, f.B - f.T);
-    x.fillStyle = muted; x.font = G.plotFonts.tick; x.textAlign = 'center';
-    for (var v = 0; v <= TMAX; v += 1) { var tx = f.L + v / TMAX * (f.R - f.L); x.beginPath(); x.moveTo(tx, f.B); x.lineTo(tx, f.B - 6); x.stroke(); if (v % 2 === 0) x.fillText(String(v), tx, f.B + 14); }
-    var ys = G.niceStep(yhi - ylo, 4);
-    x.textAlign = 'right';
-    for (var y = Math.ceil(ylo / ys) * ys; y <= yhi + 1e-9; y += ys) { var ty = f.B - (y - ylo) / (yhi - ylo) * (f.B - f.T); x.beginPath(); x.moveTo(f.L, ty); x.lineTo(f.L + 6, ty); x.stroke(); x.fillText(String(+y.toFixed(3)), f.L - 5, ty + 4); }
-    x.fillText(xlabel, f.R, f.h - 2);
-    x.save(); x.translate(11, f.T); x.rotate(-Math.PI / 2); x.fillText(ylabel, 0, 0); x.restore();
-    x.textAlign = 'left';
-  }
   function drawCounts() {
-    var f = frame(el('w10-counts')); if (!f.w) return;
-    var S = st.S, max = 1.15 * Math.max(1, Math.max.apply(null, S.NU.concat(S.ND))), x = f.x;
+    var S = st.S, max = 1.15 * Math.max(1, Math.max.apply(null, S.NU.concat(S.ND)));
+    var su = S.NU.reduce(function (a, b) { return a + b; }, 0), sd = S.ND.reduce(function (a, b) { return a + b; }, 0);
+    var f = G.chart(el('w10-counts'), {
+      xlo: 0, xhi: TMAX, ylo: 0, yhi: max,
+      xlabel: G.t('Decay time [µs]', '衰变时间 [µs]'), ylabel: G.t('Positrons / 50 ns', '正电子数 / 50 ns'),
+      keys: [['U (ID 11)  ' + su, 'pos'], ['D (ID 1)  ' + sd, 'neg']]
+    });
+    if (!f) return;
+    var x = f.x;
     [[S.NU, G.css('--pos')], [S.ND, G.css('--neg')]].forEach(function (k) {
       x.strokeStyle = k[1]; x.lineWidth = 1.3; x.beginPath();
       for (var i = 0; i < NB; i++) { var y = f.B - k[0][i] / max * (f.B - f.T), x0 = f.L + i / NB * (f.R - f.L), x1 = f.L + (i + 1) / NB * (f.R - f.L); if (i) x.lineTo(x0, y); else x.moveTo(x0, y); x.lineTo(x1, y); }
       x.stroke();
     });
-    axes(f, 0, max, G.t('decay time [µs]', '衰变时间 [µs]'), G.t('positrons / 50 ns', '正电子数 / 50 ns'));
-    var su = S.NU.reduce(function (a, b) { return a + b; }, 0), sd = S.ND.reduce(function (a, b) { return a + b; }, 0);
-    G.statBox(x, f.R, f.T, 'N(t)', [['U (ID 11)', String(su)], ['D (ID 1)', String(sd)]]);
-    x.font = G.plotFonts.tick;
-    x.fillStyle = G.css('--pos'); x.fillText('— U', f.L + 10, f.T + 16); x.fillStyle = G.css('--neg'); x.fillText('— D', f.L + 50, f.T + 16);
+    f.axes();
   }
   function drawAsym() {
-    var f = frame(el('w10-asym')); if (!f.w) return;
-    var R = st.R, P = st.P, x = f.x, lo = -0.42, hi = 0.42;
+    var lo = -0.42, hi = 0.42;
+    var f = G.chart(el('w10-asym'), { xlo: 0, xhi: TMAX, ylo: lo, yhi: hi,
+      xlabel: G.t('Decay time [µs]', '衰变时间 [µs]'), ylabel: 'A(t) = (N_D − N_U)/(N_D + N_U)' });
+    if (!f) return;
+    var R = st.R, P = st.P, x = f.x;
     function Y(v) { return f.B - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (f.B - f.T); }
     function X(t) { return f.L + t / TMAX * (f.R - f.L); }
     x.strokeStyle = G.css('--rule'); x.beginPath(); x.moveTo(f.L, Y(0)); x.lineTo(f.R, Y(0)); x.stroke();
@@ -221,7 +210,7 @@
       for (var q = 0; q <= 600; q++) { var tt = q / 600 * TMAX; if (q) x.lineTo(X(tt), Y(model(R.F.p, tt))); else x.moveTo(X(tt), Y(model(R.F.p, tt))); }
       x.stroke();
     }
-    axes(f, lo, hi, G.t('decay time [µs]', '衰变时间 [µs]'), 'A(t) = (N_D − N_U)/(N_D + N_U)');
+    f.axes();
     var stats = '';
     if (R.F) {
       var p = R.F.p, e = R.F.e;

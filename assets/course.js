@@ -141,7 +141,17 @@
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(redraw, 80); });
   window.addEventListener('g4c:lang', redraw);
   if (window.matchMedia) { var mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', redraw); }
-  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  // Text zoom can change rem-sized plots without a window resize. Ignore
+  // updates to unrelated root variables such as the sticky header height.
+  function rootSize() { return parseFloat(getComputedStyle(document.documentElement).fontSize); }
+  var lastRem = rootSize();
+  new MutationObserver(function (records) {
+    var rem = rootSize();
+    if (rem !== lastRem || records.some(function (r) { return r.attributeName === 'data-theme'; })) {
+      lastRem = rem;
+      redraw();
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] });
 
   /* Share one localized readout between related plots. Announce settled results once,
      ignoring identical redraws from resizing, animation and theme changes. */
@@ -185,6 +195,9 @@
   G.plotFonts = {
     readout: '10px ' + G.css('--mono'),
     tick: '11px ' + G.css('--mono'),
+    get axisTick() {
+      return Math.max(12, rootSize() * .75) + 'px ' + G.css('--mono');
+    },
     label: '12px ' + G.css('--sans')
   };
   if (document.fonts) document.fonts.addEventListener('loadingdone', redraw);
@@ -195,36 +208,119 @@
   G.niceStep = niceStep;
   function decimals(step) { return Math.max(0, -Math.floor(Math.log10(step) + 1e-9)); }
 
-  /* ROOT-style stat box drawn on a canvas */
-  G.statBox = function (x, R, T, title, rows) {
-    var fg = G.css('--fg'), frame = G.css('--frame'), panel = G.css('--panel');
-    x.font = G.plotFonts.tick;
-    var bw = 26;
-    rows.forEach(function (r) { bw = Math.max(bw, x.measureText(r[0]).width + x.measureText(r[1]).width + 30); });
-    bw = Math.max(bw, x.measureText(title).width + 20);
-    var lh = 15, bh = lh * (rows.length + 1) + 6, bx = R - bw - 6, by = T + 6;
-    x.fillStyle = panel; x.fillRect(bx, by, bw, bh);
-    x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(bx + .5, by + .5, bw, bh);
-    x.beginPath(); x.moveTo(bx, by + lh + 3.5); x.lineTo(bx + bw, by + lh + 3.5); x.stroke();
-    x.fillStyle = fg; x.textAlign = 'center'; x.fillText(title, bx + bw / 2, by + 14);
-    rows.forEach(function (r, j) {
-      x.textAlign = 'left'; x.fillText(r[0], bx + 8, by + 14 + (j + 1) * lh + 3);
-      x.textAlign = 'right'; x.fillText(r[1], bx + bw - 8, by + 14 + (j + 1) * lh + 3);
-    });
-    x.textAlign = 'left';
+  // Keep the data rectangle clear of text. Axis titles and statistical
+  // summaries reflow in HTML; only the measured tick labels stay on canvas.
+  function plotText(canvas, yTitle, xTitle, keys, stats, name) {
+    function sibling(side, cls) {
+      var node = side === 'before' ? canvas.previousElementSibling : canvas.nextElementSibling;
+      if (!node || !node.classList.contains(cls)) {
+        node = document.createElement('div');
+        node.className = cls;
+        canvas[side](node);
+      }
+      return node;
+    }
+    var title = sibling('before', 'plot-y'), notes = sibling('after', 'plot-notes');
+    if (title.textContent !== yTitle) title.textContent = yTitle;
+    var signature = JSON.stringify([xTitle, keys, stats, name]);
+    if (notes.plotSignature === signature) return;
+    notes.plotSignature = signature;
+    notes.replaceChildren();
+    function add(text, cls) {
+      var item = document.createElement('span');
+      item.className = cls;
+      item.textContent = text;
+      notes.appendChild(item);
+    }
+    add(xTitle, 'plot-x');
+    (keys || []).forEach(function (key) { add(key[0], 'plot-key ' + key[1]); });
+    if (stats) {
+      add(name, 'plot-name');
+      stats.forEach(function (row) { add(row.join(' '), 'plot-value'); });
+    }
+  }
+  // Domain and ticks are both expressed in decades for logarithmic axes.
+  G.chart = function (c, o) {
+    plotText(c, o.ylabel, o.xlabel, o.keys, o.stats, o.name);
+    var r = G.size(c), x = r[0], w = r[1], h = r[2];
+    if (!w) return null;
+    x.font = G.plotFonts.axisTick;
+    var size = parseFloat(x.font);
+    function ticks(lo, hi, log, target, format) {
+      var step = log ? 1 : niceStep(hi - lo, target);
+      var result = [];
+      for (var i = Math.ceil(lo / step - 1e-9); i <= Math.floor(hi / step + 1e-9); i++) {
+        var v = i * step, label = format ? format(v) : log ? '10' + sup(i) : v.toFixed(decimals(step));
+        result.push({ value: v, label: label, width: x.measureText(label).width });
+      }
+      return result;
+    }
+    var yt = ticks(o.ylo, o.yhi, o.logY, 5, o.yFormat);
+    var L = Math.ceil(Math.max.apply(null, yt.map(function (t) { return t.width; }))) + 9;
+    var R = w - 6, T = Math.ceil(size * .75) + 2, B = h - Math.ceil(size * 1.8) - 2;
+    var xt = ticks(o.xlo, o.xhi, o.logX, Math.max(3, Math.floor((R - L) / (4 * size))));
+    // Reserve room at the high end for the label of the final tick.
+    var last = xt[xt.length - 1];
+    if (last && last.value >= o.xhi - 1e-9) R = Math.min(R, w - Math.ceil(last.width / 2) - 2);
+    function X(v) { return L + (v - o.xlo) / (o.xhi - o.xlo) * (R - L); }
+    function Y(v) { return B - (v - o.ylo) / (o.yhi - o.ylo) * (B - T); }
+    x.fillStyle = G.css('--panel'); x.fillRect(0, 0, w, h);
+    function axes() {
+      x.save();
+      x.strokeStyle = G.css('--frame'); x.lineWidth = 1;
+      x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
+      x.fillStyle = G.css('--muted'); x.font = G.plotFonts.axisTick;
+      x.textBaseline = 'middle'; x.textAlign = 'right';
+      // Preserve the familiar minor ticks when there is room for a decade.
+      function minor(lo, hi, project, vertical) {
+        if (Math.abs(project(lo + 1) - project(lo)) < 50) return;
+        x.beginPath();
+        for (var k = Math.floor(lo); k < hi; k++) {
+          for (var m = 2; m < 10; m++) {
+            var v = k + Math.log10(m), pos = project(v);
+            if (v <= lo || v >= hi) continue;
+            if (vertical) { x.moveTo(L, pos); x.lineTo(L + 3, pos); }
+            else { x.moveTo(pos, B); x.lineTo(pos, B - 3); }
+          }
+        }
+        x.stroke();
+      }
+      if (o.logX) minor(o.xlo, o.xhi, X, false);
+      if (o.logY) minor(o.ylo, o.yhi, Y, true);
+      var lastY = Infinity, right = -Infinity;
+      yt.forEach(function (t) {
+        var y = Y(t.value);
+        x.beginPath(); x.moveTo(L, y); x.lineTo(L + 6, y); x.stroke();
+        if (lastY - y < size * 1.4) return;
+        x.fillText(t.label, L - 6, y); lastY = y;
+      });
+      x.textAlign = 'center';
+      var end = last ? Math.min(w - last.width / 2 - 2, X(last.value)) - last.width / 2 : w;
+      xt.forEach(function (t) {
+        var tx = X(t.value), half = t.width / 2;
+        x.beginPath(); x.moveTo(tx, B); x.lineTo(tx, B - 7); x.stroke();
+        var centre = Math.min(w - half - 2, Math.max(half + 2, tx));
+        if (centre - half < right + 6) return;
+        if (t !== last && t !== xt[0] && centre + half + 6 > end) return;
+        x.fillText(t.label, centre, B + size * 1.12); right = centre + half;
+      });
+      x.restore();
+    }
+    return {x: x, X: X, Y: Y, L: L, R: R, T: T, B: B, axes: axes};
   };
 
-  /* ROOT-style 1D histogram (step line, inward ticks, stat box).
+  /* ROOT-style 1D histogram (step line, inward ticks, statistics below).
      o: {bins:[], lo, hi, xlabel, ylabel, name, stats:[[k,v]...], curve: fn(xc)->expected count, curveLabel} */
   G.hist = function (c, o) {
-    var r = G.size(c), x = r[0], w = r[1], h = r[2];
-    if (!w) return;
-    var muted = G.css('--muted'), frame = G.css('--frame'), col = G.css('--hist'), panel = G.css('--panel'), neu = G.css('--neu');
-    x.fillStyle = panel; x.fillRect(0, 0, w, h);
-    var L = 46, R = w - 10, T = 10, B = h - 32, nb = o.bins.length;
+    var nb = o.bins.length, col = G.css('--hist'), neu = G.css('--neu');
     var max = Math.max(1, Math.max.apply(null, o.bins));
     if (o.curve) for (var q = 0; q < nb; q++) max = Math.max(max, o.curve(o.lo + (q + 0.5) * (o.hi - o.lo) / nb));
     max *= 1.18;
+    var f = G.chart(c, {xlo: o.lo, xhi: o.hi, ylo: 0, yhi: max,
+      xlabel: o.xlabel, ylabel: o.ylabel, name: o.name, stats: o.stats,
+      keys: o.curve && o.curveLabel ? [[o.curveLabel, 'model']] : []});
+    if (!f) return;
+    var x = f.x, L = f.L, R = f.R, B = f.B, T = f.T;
     var bw = (R - L) / nb;
     x.lineWidth = 1.4; x.strokeStyle = col; x.fillStyle = col + '22';
     x.beginPath(); x.moveTo(L, B);
@@ -235,46 +331,24 @@
       for (var p = 0; p <= 120; p++) { var xv = o.lo + p / 120 * (o.hi - o.lo), yv = B - o.curve(xv) / max * (B - T); if (p) x.lineTo(L + p / 120 * (R - L), yv); else x.moveTo(L, yv); }
       x.stroke(); x.restore();
     }
-    x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
-    x.fillStyle = muted; x.font = G.plotFonts.tick; x.textAlign = 'center';
-    var st = niceStep(o.hi - o.lo, Math.max(3, Math.floor((R - L) / 80))), dg = decimals(st);
-    for (var v = Math.ceil(o.lo / st) * st; v <= o.hi + 1e-12; v += st) {
-      var tx = L + (v - o.lo) / (o.hi - o.lo) * (R - L);
-      x.beginPath(); x.moveTo(tx, B); x.lineTo(tx, B - 8); x.stroke();
-      x.fillText(v.toFixed(dg), tx, B + 14);
-      var hx = tx + (st / 2) / (o.hi - o.lo) * (R - L);
-      if (hx < R) { x.beginPath(); x.moveTo(hx, B); x.lineTo(hx, B - 4); x.stroke(); }
-    }
-    var ys = niceStep(max, 4);
-    x.textAlign = 'right';
-    for (var cc = ys; cc < max; cc += ys) {
-      var ty = B - cc / max * (B - T);
-      x.beginPath(); x.moveTo(L, ty); x.lineTo(L + 7, ty); x.stroke();
-      x.fillText(String(+cc.toFixed(6)), L - 6, ty + 4);
-    }
-    x.font = G.plotFonts.label;
-    x.fillText(o.xlabel || '', R, h - 2);
-    if (o.ylabel) { x.save(); x.translate(11, T); x.rotate(-Math.PI / 2); x.textAlign = 'right'; x.fillText(o.ylabel, 0, 0); x.restore(); }
-    if (o.stats) G.statBox(x, R, T, o.name || 'h1', o.stats);
-    if (o.curve && o.curveLabel) { x.font = G.plotFonts.label; x.fillStyle = neu; x.textAlign = 'left'; x.fillText('- - ' + o.curveLabel, L + 8, T + 16); }
-    x.textAlign = 'left';
+    f.axes();
   };
 
   /* ROOT TGraph-style log–log plot: points + optional theory line.
      o: {xlo, xhi, ylo, yhi, pts:[[x,y]], line: fn(x)->y, xlabel, ylabel, lineLabel} */
   G.loglog = function (c, o) {
-    var r = G.size(c), x = r[0], w = r[1], h = r[2];
-    if (!w) return;
-    var muted = G.css('--muted'), frame = G.css('--frame'), col = G.css('--neg'), panel = G.css('--panel'), neu = G.css('--neu'), fg = G.css('--fg');
-    x.fillStyle = panel; x.fillRect(0, 0, w, h);
-    var L = 50, R = w - 12, T = 10, B = h - 32;
-    var lx0 = Math.log10(o.xlo), lx1 = Math.log10(o.xhi), ly0 = Math.log10(o.ylo), ly1 = Math.log10(o.yhi);
-    function X(v) { return L + (Math.log10(v) - lx0) / (lx1 - lx0) * (R - L); }
-    function Y(v) { return B - (Math.log10(v) - ly0) / (ly1 - ly0) * (B - T); }
+    var col = G.css('--neg'), neu = G.css('--neu'), fg = G.css('--fg');
+    var f = G.chart(c, {xlo: Math.log10(o.xlo), xhi: Math.log10(o.xhi), logX: true,
+      ylo: Math.log10(o.ylo), yhi: Math.log10(o.yhi), logY: true,
+      xlabel: o.xlabel, ylabel: o.ylabel, keys: o.lineLabel ? [[o.lineLabel, 'model']] : []});
+    if (!f) return;
+    var x = f.x, L = f.L, R = f.R, B = f.B, T = f.T;
+    function X(v) { return f.X(Math.log10(v)); }
+    function Y(v) { return f.Y(Math.log10(v)); }
     x.save(); x.beginPath(); x.rect(L, T, R - L, B - T); x.clip();
     if (o.line) {
       x.strokeStyle = neu; x.setLineDash([5, 4]); x.lineWidth = 1.4; x.beginPath();
-      for (var p = 0; p <= 60; p++) { var xv = Math.pow(10, lx0 + p / 60 * (lx1 - lx0)), yv = o.line(xv); if (p) x.lineTo(X(xv), Y(yv)); else x.moveTo(X(xv), Y(yv)); }
+      for (var p = 0; p <= 60; p++) { var xv = o.xlo * Math.pow(o.xhi / o.xlo, p / 60), yv = o.line(xv); if (p) x.lineTo(X(xv), Y(yv)); else x.moveTo(X(xv), Y(yv)); }
       x.stroke(); x.setLineDash([]);
     }
     o.pts.forEach(function (pt, i) {
@@ -283,32 +357,62 @@
       x.fillStyle = i === o.pts.length - 1 ? col : fg; x.beginPath(); x.arc(px, py, i === o.pts.length - 1 ? 4 : 3, 0, 2 * Math.PI); x.fill();
     });
     x.restore();
-    x.strokeStyle = frame; x.lineWidth = 1; x.strokeRect(L + .5, T + .5, R - L - 1, B - T);
-    x.fillStyle = muted; x.font = G.plotFonts.tick;
-    for (var e = Math.ceil(lx0); e <= Math.floor(lx1); e++) {
-      var tx = X(Math.pow(10, e));
-      x.beginPath(); x.moveTo(tx, B); x.lineTo(tx, B - 8); x.stroke();
-      x.textAlign = 'center'; x.fillText('10' + sup(e), tx, B + 14);
-      for (var m = 2; m < 10; m++) { var mx = X(m * Math.pow(10, e)); if (mx < R) { x.beginPath(); x.moveTo(mx, B); x.lineTo(mx, B - 4); x.stroke(); } }
-    }
-    for (var f = Math.ceil(ly0); f <= Math.floor(ly1); f++) {
-      var ty = Y(Math.pow(10, f));
-      x.beginPath(); x.moveTo(L, ty); x.lineTo(L + 8, ty); x.stroke();
-      x.textAlign = 'right'; x.fillText('10' + sup(f), L - 6, ty + 4);
-      for (var n = 2; n < 10; n++) { var ny = Y(n * Math.pow(10, f)); if (ny > T) { x.beginPath(); x.moveTo(L, ny); x.lineTo(L + 4, ny); x.stroke(); } }
-    }
-    x.font = G.plotFonts.label;
-    x.textAlign = 'right'; x.fillText(o.xlabel || '', R, h - 2);
-    if (o.ylabel) { x.save(); x.translate(11, T); x.rotate(-Math.PI / 2); x.textAlign = 'right'; x.fillText(o.ylabel, 0, 0); x.restore(); }
-    if (o.lineLabel) { x.fillStyle = neu; x.textAlign = 'right'; x.fillText('- - ' + o.lineLabel, R - 8, T + 16); }
-    x.textAlign = 'left';
+    f.axes();
+    return {x: x, X: X, Y: Y};
   };
   function sup(e) { var m = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' }; return String(e).split('').map(function (ch) { return m[ch]; }).join(''); }
 
   /* ---------------- quiz engine ----------------
      qs: [{prompt:{en,zh}, opts:[{en,zh}], a: index, why:{en,zh}}] */
   G.quiz = function (root, key, qs) {
-    var saved = G.load('quiz.' + key, {});
+    // Separate question keys keep simultaneous answers from overwriting one another.
+    // A single write starts a fresh attempt, including the starting answers for Undo.
+    // The original R8 map is a starting point until the first reset.
+    var name = 'quiz.' + key, saved = {}, attempt, controls = [];
+    function questionKey(id, i) { return name + '.' + id + '.' + i; }
+    function refresh() {
+      var start = G.load(name + '.attempt', null);
+      var id = start ? start.id : 'initial';
+      var base = (start ? start.answers : G.load(name, {})) || {};
+      var answers = {}, changed = id !== attempt;
+      qs.forEach(function (q, i) {
+        // Null explicitly clears an answer on retry, even if the starting map had one.
+        var pick = G.load(questionKey(id, i), base[i]);
+        if (Number.isInteger(pick) && pick >= 0 && pick < q.opts.length) answers[i] = pick;
+        if (saved[i] !== answers[i]) changed = true;
+      });
+      if (!changed) return;
+      var undo = root.querySelector('.q-undo');
+      if (undo) undo.remove();
+      var previous = saved;
+      saved = answers;
+      attempt = id;
+      controls.forEach(function (control, i) {
+        if (previous[i] === saved[i]) return; // Keep the other questions and focus intact.
+        clear(control.ops, control.fb);
+        if (saved[i] !== undefined) show(i, control.ops, control.fb);
+      });
+      tally();
+    }
+    function choose(i, value) {
+      var id = attempt, before = saved[i];
+      refresh(); // A background tab may still have storage events queued.
+      if (id !== attempt || before !== saved[i]) return false;
+      G.save(questionKey(id, i), value);
+      refresh();
+      return true;
+    }
+    function restart(answers) {
+      var old = attempt;
+      G.save(name + '.attempt', { id: Date.now() + '-' + Math.random(), answers: answers });
+      refresh();
+      if (name + '.attempt' in memory) return; // Preserve persisted answers after a quota error.
+      qs.forEach(function (_, i) {
+        var k = questionKey(old, i);
+        delete memory[k];
+        try { localStorage.removeItem('g4c.' + k); } catch (err) { /* storage disabled */ }
+      });
+    }
     /* options are shown in a fixed shuffled order per question (seeded by page and question),
        so the right answer is not always in the same place; answers are stored by original index */
     var h = 2166136261; key.split('').forEach(function (c) { h = Math.imul(h ^ c.charCodeAt(0), 16777619); });
@@ -345,20 +449,26 @@
           var b = document.createElement('button'); b.type = 'button'; b.id = 'q-' + key + '-' + qi + '-' + oi;
           b.innerHTML = '<span class="o">' + 'abcdef'[pos] + '</span>' + G.bi(op);
           b.addEventListener('click', function () {
-            var undo = root.querySelector('.q-undo');
-            if (undo) undo.remove();
-            saved[qi] = oi;
-            G.save('quiz.' + key, saved);
-            show(qi, ops, fb);
-            tally();
-            fb.focus();
+            if (choose(qi, oi)) fb.focus();
           });
           ops.appendChild(b);
         });
         d.appendChild(ops); d.appendChild(fb); box.appendChild(d);
-        if (saved[qi] !== undefined) show(qi, ops, fb);
+        controls.push({ ops: ops, fb: fb });
       });
-      root.appendChild(box); root.appendChild(scoreEl); tally();
+      root.appendChild(box); root.appendChild(scoreEl); refresh();
+    }
+    function clear(ops, fb) {
+      Array.prototype.forEach.call(ops.children, function (option) {
+        option.disabled = false;
+        option.classList.remove('right', 'wrong');
+        option.removeAttribute('aria-pressed');
+        var result = option.querySelector('.q-result');
+        if (result) result.remove();
+      });
+      fb.replaceChildren();
+      var retry = fb.parentNode.querySelector('.q-retry');
+      if (retry) retry.remove();
     }
     function show(qi, ops, fb) {
       var q = qs[qi], pick = saved[qi], ok = pick === q.a;
@@ -378,25 +488,15 @@
       retry.className = 'btn q-retry';
       retry.innerHTML = G.bi({ en: 'Retry question ' + (qi + 1), zh: '重新作答第 ' + (qi + 1) + ' 题' });
       retry.addEventListener('click', function () {
-        delete saved[qi];
-        G.save('quiz.' + key, saved);
-        Array.prototype.forEach.call(ops.children, function (option) {
-          option.disabled = false;
-          option.classList.remove('right', 'wrong');
-          option.removeAttribute('aria-pressed');
-          var result = option.querySelector('.q-result');
-          if (result) result.remove();
-        });
-        fb.replaceChildren();
-        retry.remove();
-        tally();
-        resumeQuestion(ops);
+        if (choose(qi, null)) resumeQuestion(ops);
       });
       fb.after(retry);
     }
     function tally() {
       var n = 0, right = 0;
       qs.forEach(function (q, i) { if (saved[i] !== undefined) { n++; if (saved[i] === q.a) right++; } });
+      // Keep existing progress readers and older course versions compatible.
+      G.save(name, saved);
       G.save('quizsum.' + key, [right, n, qs.length]);
       window.dispatchEvent(new CustomEvent('g4c:quiz', { detail: { key: key, right: right, n: n, total: qs.length } }));
       scoreEl.innerHTML = '<span>' + G.bi({ en: 'Answered <b>' + n + '/' + qs.length + '</b> · correct <b>' + right + '</b>', zh: '已答 <b>' + n + '/' + qs.length + '</b> · 答对 <b>' + right + '</b>' }) + '</span>';
@@ -404,18 +504,18 @@
       rb.innerHTML = G.bi({ en: 'Try again (all questions)', zh: '重新作答全部题目' });
       rb.disabled = !n;
       rb.addEventListener('click', function () {
+        refresh();
+        if (!rb.isConnected) return; // The reset control referred to an older score.
         var previous = saved;
-        saved = {};
-        G.save('quiz.' + key, saved);
-        render();
+        restart({});
         var undo = document.createElement('button');
         undo.type = 'button';
         undo.className = 'btn q-undo';
         undo.innerHTML = G.bi({ en: 'Undo reset · Restore ' + n + '/' + qs.length, zh: '撤销重置 · 恢复 ' + n + '/' + qs.length });
         undo.addEventListener('click', function () {
-          saved = previous;
-          G.save('quiz.' + key, saved);
-          render();
+          refresh();
+          if (!undo.isConnected) return;
+          restart(previous);
           scoreEl.querySelector('button').focus();
         });
         root.prepend(undo);
@@ -425,6 +525,10 @@
       scoreEl.appendChild(rb);
     }
     render();
+    window.addEventListener('storage', function (event) {
+      if (event.key === null || event.key.indexOf('g4c.' + name + '.') === 0) refresh();
+    });
+    window.addEventListener('pageshow', refresh);
   };
 
   /* Give repeated copy controls a file or step name, including in Chinese. */

@@ -515,10 +515,10 @@ void ActionInitialization::Build() const
         </li>
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Build</span><span lang="zh-Hans">编译</span></h3><label class="done" for="w02-s2"><input type="checkbox" id="w02-s2" data-progress="w02"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
+          <p lang="en">Start in the folder that contains <code>week02</code>. If you just finished Setup in <code>week02</code>, run <code>cd ..</code> first. CMake reuses the existing build directory. The last command takes you into it for the next step.</p>
+          <p lang="zh-Hans">从包含 <code>week02</code> 的目录开始。如果刚完成环境配置，仍在 <code>week02</code> 里，先执行 <code>cd ..</code>。CMake 会复用已有的编译目录。最后一条命令会进入该目录，方便执行下一步。</p>
           <div class="code"><div class="code-head"><span class="l"><b>terminal</b><span class="tag geant4">GEANT4</span></span><button class="copy" type="button" data-copy="c-build">copy</button></div>
-<pre id="c-build">cd week02 &amp;&amp; mkdir build &amp;&amp; cd build
-cmake ..
-make -j4</pre></div>
+<pre id="c-build">cd week02 &amp;&amp; cmake -S . -B build &amp;&amp; cmake --build build -j4 &amp;&amp; cd build</pre></div>
           <div class="code out"><div class="code-head"><span class="l"><b><span lang="en">expected, last line</span><span lang="zh-Hans">预期（最后一行）</span></b></span></div>
 <pre>[100%] Built target week02</pre></div>
           <p lang="en">If <code>cmake</code> cannot find Geant4, source your Geant4 environment script first, or pass <code>-DGeant4_DIR=&lt;install&gt;/lib/cmake/Geant4</code>.</p>
@@ -541,8 +541,8 @@ Step#    X(mm)    Y(mm)    Z(mm) KinE(MeV)  dE(MeV) StepLeng TrackLeng  NextVolu
         </li>
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Lab 2, the C++ way: edit, rebuild, rerun</span><span lang="zh-Hans">实验 2 的 C++ 做法：改代码、重编译、再运行</span></h3><label class="done" for="w02-s4"><input type="checkbox" id="w02-s4" data-progress="w02"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
-          <p lang="en">In <code>PrimaryGeneratorAction.cc</code> change <code>1. * GeV</code> to <code>10. * GeV</code>, run <code>make</code>, and run <code>./week02 run1.mac</code> again. Only the KinE column changes:</p>
-          <p lang="zh-Hans">在 <code>PrimaryGeneratorAction.cc</code> 中把 <code>1. * GeV</code> 改成 <code>10. * GeV</code>，执行 <code>make</code>，再运行 <code>./week02 run1.mac</code>。只有 KinE 列改变：</p>
+          <p lang="en">In <code>PrimaryGeneratorAction.cc</code> change <code>1. * GeV</code> to <code>10. * GeV</code>, run <code>cmake --build . -j4</code>, and run <code>./week02 run1.mac</code> again. Only the KinE column changes:</p>
+          <p lang="zh-Hans">在 <code>PrimaryGeneratorAction.cc</code> 中把 <code>1. * GeV</code> 改成 <code>10. * GeV</code>，执行 <code>cmake --build . -j4</code>，再运行 <code>./week02 run1.mac</code>。只有 KinE 列改变：</p>
           <div class="code out verbose"><div class="code-head"><span class="l"><b><span lang="en">expected</span><span lang="zh-Hans">预期</span></b></span></div>
 <pre>Step#    X(mm)    Y(mm)    Z(mm) KinE(MeV)  dE(MeV) StepLeng TrackLeng  NextVolume ProcName
     0        0        0   -1e+03     1e+04        0        0         0       World initStep
