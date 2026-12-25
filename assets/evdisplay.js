@@ -21,6 +21,12 @@
   /* three.js r128 and its example add-ons, self-hosted under assets/vendor/three/ (MIT licence)
      so the displays work where public CDNs are slow or blocked */
   var VENDOR = 'assets/vendor/three/';
+  // Update the renderer and both classic add-ons together (Three.js r128).
+  var integrity = {
+    'three.min.js': 'sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu',
+    'OrbitControls.js': 'sha384-OCg3xQmFT7qP/dJKpqqKX9ZAqs3OL0fsXm/k8D0lKdWHMB6V9uX1z9bTrbUli5cX',
+    'GLTFLoader.js': 'sha384-fljlqkjWlmSFjkESkQvm77heIZpoWmXEOzlCA7kOpGUH+95Zk0yGfQieWM2q136E'
+  };
   // Share successful files across all three viewers. A failed add-on can
   // be requested again without re-running Three.js or the earlier add-ons.
   var scripts = new Map();
@@ -30,6 +36,7 @@
     var symbol = file === 'three.min.js' ? 'WebGLRenderer' : file.replace(/\.js$/, '');
     var request = new Promise(function (resolve, reject) {
       script.src = VENDOR + file;
+      script.integrity = integrity[file];
       script.async = false;
       script.crossOrigin = 'anonymous';
       script.onerror = function () { reject(new Error('Could not load ' + file)); };
@@ -117,6 +124,26 @@
     this.btnPlay = el.querySelector('.evd-play');
     this.btnNext = el.querySelector('.evd-next');
     this.btnRot = el.querySelector('.evd-rot');
+    if (this.def && this.def.archiveLength) {
+      var previous = document.createElement('button');
+      previous.type = 'button';
+      previous.disabled = true;
+      previous.className = 'evd-previous';
+      previous.innerHTML = bi({ en: 'Previous event', zh: '上一事例' });
+      previous.addEventListener('click', function () {
+        var n = self.def.archiveLength();
+        self.nextEvent((self.evIndex + n - 1) % n);
+        self.inspectResult();
+      });
+      this.btnNext.before(previous);
+      var reveal = document.createElement('button');
+      reveal.type = 'button';
+      reveal.disabled = true;
+      reveal.className = 'evd-reveal';
+      reveal.innerHTML = bi({ en: 'Show result', zh: '显示结果' });
+      reveal.addEventListener('click', function () { self.inspectResult(); });
+      this.btnNext.after(reveal);
+    }
     if (this.def && this.def.example) {
       this.btnExample = document.createElement('button');
       this.btnExample.type = 'button';
@@ -160,6 +187,12 @@
       view.button.click();
     });
     el.querySelector('.evd-tag').innerHTML = this.def ? this.def.tag : '';
+    if (this.def && this.def.glossary) {
+      var terms = document.createElement('div');
+      terms.className = 'evd-glossary';
+      terms.innerHTML = this.def.glossary;
+      this.info.append(terms);
+    }
     el.setAttribute('role', 'group');
     function localize() {
       var entry = G4C.eventRecordings[self.name];
@@ -305,7 +338,6 @@
   Display.prototype.init = function (context) {
     var self = this, def = this.def;
     var renderer = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, context: context });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     var bg = getComputedStyle(document.documentElement).getPropertyValue('--display-bg').trim() || '#10161B';
     renderer.setClearColor(new THREE.Color(bg), 1);
     var scene = new THREE.Scene();
@@ -348,6 +380,8 @@
     if (!w || !h) return;
     this.stageWidth = w;
     this.stageHeight = h;
+    var ratio = Math.min(window.devicePixelRatio || 1, coarse || w < 520 ? 1.25 : 1.75);
+    if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     if (this.def.camera && this.def.camera.fitWidth) {   // keep a given horizontal extent on narrow screens
@@ -361,7 +395,8 @@
 
   Display.prototype.measureLabels = function () {
     this.labelsChanged = true;
-    if (!this.running) this.render();
+    this.pendingDraw = true;
+    if (this.ready && !this.running) this.render();
   };
 
   /* ---------------------------------------------------------------- helper API for scenes */
@@ -499,7 +534,15 @@
     }
   };
 
-  Display.prototype.nextEvent = function () {
+  Display.prototype.inspectResult = function () {
+    this.userPaused = true;
+    this.setPlayLabel();
+    this.sync();
+    this.showStill();
+    this.status.innerHTML = this.hudEl.innerHTML;
+  };
+
+  Display.prototype.nextEvent = function (index) {
     // Loop the demonstration until the learner explicitly returns to the sample.
     if (this.savedSample) {
       this.t = 0;
@@ -508,7 +551,7 @@
     var self = this;
     if (this.evGroup) this.discardGroup();
     this.labels = this.labels.filter(function (L) { if (L.owner === 'event') { L.el.remove(); if (L.leader) L.leader.remove(); return false; } return true; });
-    this.evIndex++;
+    this.evIndex = index == null ? this.evIndex + 1 : index;
     this.evGroup = new THREE.Group(); this.scene.add(this.evGroup);
     var Ae = Object.assign({}, this.A), g = this.evGroup;
     ['box', 'line', 'segments', 'sphere', 'cylinder', 'arrow', 'sprite'].forEach(function (k) {
@@ -625,7 +668,11 @@
   };
 
   Display.prototype.render = function (cameraChanged) {
-    if (!this.renderer) return;
+    if (!this.canDraw()) {
+      this.pendingDraw = true;
+      return;
+    }
+    this.pendingDraw = false;
     if (!cameraChanged) this.controls.update();
     this.renderer.render(this.scene, this.camera);
     var w = this.stageWidth, h = this.stageHeight, cam = this.camera;
@@ -699,8 +746,13 @@
     });
   };
 
+  Display.prototype.canDraw = function () {
+    return this.ready && this.visible && !document.hidden && !G4C.modelOpen;
+  };
+
   Display.prototype.sync = function () {
-    var want = this.ready && this.visible && !document.hidden && !this.userPaused;
+    var want = this.canDraw() && !this.userPaused;
+    if (this.userPaused && this.pendingDraw && this.canDraw()) this.render();
     if (want === this.running) return;
     this.running = want;
     if (want) {
@@ -712,17 +764,20 @@
     }
   };
 
-  Display.prototype.loop = function () {
+  Display.prototype.loop = function (now) {
     this.frame = null;
     if (!this.running) return;
-    var now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000);
+    this.frame = requestAnimationFrame(this.tick);
+    // Leave time for the course UI on high-refresh screens. Count elapsed
+    // time, not frames, so hit times are independent of the refresh rate.
+    if (now - this.last < 1000 / 30 - 1) return;
+    var dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.t += dt * (this.def.speed || 1);
     if (this.t > this.E.dur + this.E.hold) this.nextEvent();
     this.applyTime(this.t);
     this.updateHud(false);
     this.render();
-    if (this.running && this.frame === null) this.frame = requestAnimationFrame(this.tick);
   };
 
   function boot() {
@@ -730,24 +785,47 @@
     if (!els.length) return;
     var displays = els.map(function (el) { return new Display(el); });
     if (reduce) displays.forEach(function (d) { d.userPaused = true; d.setPlayLabel(); });   // still frame until the reader presses play
+    function syncAll() { displays.forEach(function (d) { d.sync(); }); }
     if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (entries) {
+      var stages = new Map(displays.map(function (d) { return [d.stage, d]; }));
+      var preload = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
-          var d = displays[els.indexOf(en.target)];
-          d.visible = en.isIntersecting;
-          if (en.isIntersecting && !d.started) d.start();
-          d.sync();
+          if (!en.isIntersecting) return;
+          preload.unobserve(en.target);
+          var d = stages.get(en.target);
+          if (!d.started) d.start();
         });
       }, { rootMargin: '200px 0px' });
-      els.forEach(function (el) { io.observe(el); });
-    } else displays.forEach(function (d) { d.visible = true; d.start(); });
-    document.addEventListener('visibilitychange', function () { displays.forEach(function (d) { d.sync(); }); });
+      // The controls and captions can remain visible long after the canvas
+      // has scrolled away. Only the stage earns a playback frame.
+      var viewport = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          var d = stages.get(en.target);
+          d.visible = en.isIntersecting && en.intersectionRatio > 0;
+          d.sync();
+        });
+      }, { threshold: [0, 0.00001] });
+      displays.forEach(function (d) { preload.observe(d.stage); viewport.observe(d.stage); });
+    } else {
+      var checkStages = function () {
+        displays.forEach(function (d) {
+          var r = d.stage.getBoundingClientRect();
+          d.visible = r.bottom > 0 && r.top < innerHeight && r.left < innerWidth && r.right > 0;
+          if (!d.started && r.bottom > -200 && r.top < innerHeight + 200) d.start();
+          d.sync();
+        });
+      };
+      window.addEventListener('scroll', checkStages, { passive: true });
+      window.addEventListener('resize', checkStages);
+      checkStages();
+    }
+    document.addEventListener('visibilitychange', syncAll);
+    window.addEventListener('g4c:model', syncAll);
     if (motion && motion.addEventListener) motion.addEventListener('change', function () {
       reduce = motion.matches;
       if (!reduce) return;
       displays.forEach(function (d) {
         d.userPaused = true;
-        if (d.controls) d.controls.autoRotate = false;
         d.setPlayLabel();
         d.sync();
       });

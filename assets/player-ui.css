@@ -2,6 +2,10 @@
 html.has-player {
   --midnight: #050b16;
   --mint: #61f4da;
+  --mint-hover: #a2ffed;
+  --night-button: #0d192a;
+  --night-button-border: #657589;
+  --night-button-text: white;
   --night-line: #253142;
   --night-muted: #b4c2d5;
   --reader-teal: light-dark(#056358, var(--mint));
@@ -287,8 +291,12 @@ html[data-lang="both"] .player .hero h1 [lang="zh-Hans"] { color: #c4dfef; margi
 }
 .player .hero-cta a { min-height: 44px; border-radius: 6px; }
 .player .hero-cta .btn-p { color: var(--midnight); background: var(--mint); }
-.player .hero-cta .btn-p:hover { background: #a2ffed; }
-.player .hero-cta .btn-s { background: #0d192a; color: white; border-color: #657589; }
+.player .hero-cta .btn-p:hover { background: var(--mint-hover); }
+.player .hero-cta .btn-s {
+  background: var(--night-button);
+  color: var(--night-button-text);
+  border-color: var(--night-button-border);
+}
 .player .hero-cta .btn-s:hover { border-color: var(--mint); }
 .player .hero-sum { font: 450 .85rem/1.4 var(--sans); color: var(--night-muted); background: var(--midnight); }
 .player .hero .lede {
@@ -591,6 +599,7 @@ html[data-lang="both"] :is(.project-plan a, .setup-help a) [lang="zh-Hans"] { di
 .player .copy-hint a { color: var(--reader-blue); padding: 8px 0; text-underline-offset: 3px; }
 html[data-lang="both"] .player :is(.code-head b, .copy-hint a) [lang="zh-Hans"]::before { content: " / "; }
 @media (pointer: coarse) {
+  .player .code-tools button { min-width: 44px; }
   .player .code-tools button, .player .file .copy, .player .copy-hint a { min-height: 44px; }
   .player .files summary { min-height: 58px; }
 }

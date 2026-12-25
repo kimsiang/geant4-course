@@ -257,9 +257,11 @@
 				scope.domElement.removeEventListener( 'wheel', onMouseWheel );
 				scope.domElement.removeEventListener( 'touchstart', onTouchStart );
 				scope.domElement.removeEventListener( 'touchend', onTouchEnd );
+				scope.domElement.removeEventListener( 'touchcancel', onTouchEnd );
 				scope.domElement.removeEventListener( 'touchmove', onTouchMove );
-				scope.domElement.ownerDocument.removeEventListener( 'pointermove', onPointerMove );
-				scope.domElement.ownerDocument.removeEventListener( 'pointerup', onPointerUp );
+				clearPointer();
+				scope.domElement.ownerDocument.removeEventListener( 'visibilitychange', cancelGesture );
+				window.removeEventListener( 'blur', cancelGesture );
 
 				if ( scope._domElementKeyEvents !== null ) {
 
@@ -284,6 +286,7 @@
 				TOUCH_DOLLY_ROTATE: 6
 			};
 			let state = STATE.NONE;
+			let activePointer = null;
 			const EPS = 0.000001; // current position in spherical coordinates
 
 			const spherical = new THREE.Spherical();
@@ -711,6 +714,8 @@
 
 			function onPointerMove( event ) {
 
+				if ( event.pointerId !== activePointer ) return;
+				if ( event.buttons === 0 ) return onPointerUp( event );
 				if ( scope.enabled === false ) return;
 
 				switch ( event.pointerType ) {
@@ -727,15 +732,26 @@
 
 			function onPointerUp( event ) {
 
-				switch ( event.pointerType ) {
+				if ( event.pointerId === activePointer ) onMouseUp( event );
 
-					case 'mouse':
-					case 'pen':
-						onMouseUp( event );
-						break;
-        // TODO touch
+			}
 
-				}
+			// Local r128 fix: end interrupted gestures without synthesising a page-wide pointerup.
+			function clearPointer() {
+
+				activePointer = null;
+				const doc = scope.domElement.ownerDocument;
+				doc.removeEventListener( 'pointermove', onPointerMove );
+				doc.removeEventListener( 'pointerup', onPointerUp );
+				doc.removeEventListener( 'pointercancel', onPointerUp, true );
+				doc.removeEventListener( 'lostpointercapture', onPointerUp, true );
+
+			}
+
+			function cancelGesture( event ) {
+
+				if ( activePointer !== null ) onMouseUp( event );
+				else if ( state !== STATE.NONE ) onTouchEnd( event );
 
 			}
 
@@ -816,8 +832,12 @@
 
 				if ( state !== STATE.NONE ) {
 
-					scope.domElement.ownerDocument.addEventListener( 'pointermove', onPointerMove );
-					scope.domElement.ownerDocument.addEventListener( 'pointerup', onPointerUp );
+					activePointer = event.pointerId;
+					const doc = scope.domElement.ownerDocument;
+					doc.addEventListener( 'pointermove', onPointerMove );
+					doc.addEventListener( 'pointerup', onPointerUp );
+					doc.addEventListener( 'pointercancel', onPointerUp, true );
+					doc.addEventListener( 'lostpointercapture', onPointerUp, true );
 					scope.dispatchEvent( _startEvent );
 
 				}
@@ -852,9 +872,7 @@
 
 			function onMouseUp( event ) {
 
-				scope.domElement.ownerDocument.removeEventListener( 'pointermove', onPointerMove );
-				scope.domElement.ownerDocument.removeEventListener( 'pointerup', onPointerUp );
-				if ( scope.enabled === false ) return;
+				clearPointer();
 				handleMouseUp( event );
 				scope.dispatchEvent( _endEvent );
 				state = STATE.NONE;
@@ -982,7 +1000,7 @@
 
 			function onTouchEnd( event ) {
 
-				if ( scope.enabled === false ) return;
+				if ( state < STATE.TOUCH_ROTATE ) return;
 				handleTouchEnd( event );
 				scope.dispatchEvent( _endEvent );
 				state = STATE.NONE;
@@ -1006,6 +1024,9 @@
 				passive: false
 			} );
 			scope.domElement.addEventListener( 'touchend', onTouchEnd );
+			scope.domElement.addEventListener( 'touchcancel', onTouchEnd );
+			scope.domElement.ownerDocument.addEventListener( 'visibilitychange', cancelGesture );
+			window.addEventListener( 'blur', cancelGesture );
 			scope.domElement.addEventListener( 'touchmove', onTouchMove, {
 				passive: false
 			} ); // force an update at start

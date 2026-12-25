@@ -32,8 +32,8 @@ EVD = {
     "shower": (
         ("Where your muons were born.", "你的缪子诞生在哪里。"),
         "3D animation: a cosmic proton hits the atmosphere at about 15 km, produces pions that decay into muons which reach the ground",
-        ("<b>TOY MODEL.</b> Heights to scale in kilometres; sideways spread exaggerated about ten times; a real shower contains far more particles than drawn. Charged pions (blue π⁺, red π⁻) decay into muons and neutrinos (green dashed); neutral pions decay at once into two photons that start a short electromagnetic cascade, drawn schematically. Most muons are produced around 15 km and reach the ground with a mean energy of about 4 GeV (PDG).",
-         "<b>玩具模型。</b>高度按公里等比例绘制；横向展开放大约十倍；真实簇射中的粒子远比图中多。带电 π 介子（蓝色 π⁺、红色 π⁻）衰变为缪子和中微子（绿色虚线）；中性 π 介子立即衰变为两个光子，引发一段短暂的电磁级联，仅作示意。大多数缪子产生于约 15 km 高度，到达地面时平均能量约 4 GeV（PDG）。"),
+        ("<b>TOY MODEL.</b> The first collision occurs at 13–15 km. The height scale stays fixed. Switch from the ≈10× horizontal spread to true scale and compare the same shower. A real shower contains far more particles. Charged pions (blue π⁺, red π⁻) decay into muons and neutrinos (green dashed); neutral pions decay at once into two photons that start a short electromagnetic cascade, drawn schematically. Most muons are produced around 15 km and reach the ground with a mean energy of about 4 GeV (PDG).",
+         "<b>玩具模型。</b>首次碰撞发生在 13–15 km 高度。高度比例固定，横向默认放大约 10 倍。切换到真实比例，对比同一次簇射。真实簇射中的粒子远比图中多。带电 π 介子（蓝色 π⁺、红色 π⁻）衰变为缪子和中微子（绿色虚线）；中性 π 介子立即衰变为两个光子，引发一段短暂的电磁级联，仅作示意。大多数缪子产生于约 15 km 高度，到达地面时平均能量约 4 GeV（PDG）。"),
     ),
     "w01": (
         ("Your Monte Carlo, drawn ray by ray.", "把你的蒙特卡罗一条一条画出来。"),
@@ -43,9 +43,9 @@ EVD = {
     ),
     "w02": (
         ("Replay your own Geant4 events.", "回放你自己的 Geant4 事例。"),
-        "3D replay of Geant4 events: 100 MeV negative pions from a gun at z equals minus 1 metre, some decaying into a muon and a neutrino",
-        ("<b>GEANT4 11.4 DATA.</b> Sixteen events from our run of pion.mac (100 MeV π⁻, gun at z = −1 m, empty 3 m world): only the track end points Geant4 printed are drawn. Red: negative; green dashed: the neutrino, which no detector would see. We picked 12 decays and 4 pions that leave the world. In the full run of 1000, 198 pions decayed (19.8%), close to the 20.5% expected from a mean decay length of 10.9 m over 2.5 m.",
-         "<b>GEANT4 11.4 数据。</b>取自我们运行 pion.mac（100 MeV π⁻，粒子枪位于 z = −1 m，3 m 空 world）的 16 个事例：只画出 Geant4 打印的径迹端点。红色：负电荷；绿色虚线：中微子，任何探测器都看不到它。我们挑了 12 个衰变事例和 4 个飞出 world 的事例。在完整的 1000 个事例中，有 198 个 π 介子衰变（19.8%），与平均衰变长度 10.9 m、飞行 2.5 m 时预期的 20.5% 接近。"),
+        "3D replay of Geant4 events: 100 MeV negative pions from a gun at z equals minus 1 metre, some decaying into a muon and a muon antineutrino",
+        ("<b>GEANT4 11.4 DATA.</b> Sixteen events from our run of pion.mac (100 MeV π⁻, gun at z = −1 m, empty 3 m world): only the track end points Geant4 printed are drawn. Red tracks carry negative charge. The dashed green track shows the muon antineutrino leaving this empty simulated world without producing a hit. We picked 12 decays and 4 pions that leave the world. In the full run of 1000, 198 pions decayed (19.8%), close to the 20.5% expected from a mean decay length of 10.9 m over 2.5 m.",
+         "<b>GEANT4 11.4 数据。</b>取自我们运行 pion.mac（100 MeV π⁻，粒子枪位于 z = −1 m，3 m 空 world）的 16 个事例：只画出 Geant4 打印的径迹端点。红色径迹表示带负电粒子。绿色虚线表示缪子反中微子飞出这个空的模拟世界，未产生击中。我们挑了 12 个衰变事例和 4 个飞出 world 的事例。在完整的 1000 个事例中，有 198 个 π 介子衰变（19.8%），与平均衰变长度 10.9 m、飞行 2.5 m 时预期的 20.5% 接近。"),
     ),
     "w03": (
         ("Which steps belong to the lead?", "哪些步发生在铅块内？"),
@@ -62,14 +62,14 @@ EVD = {
     "w07": (
         ("Six points, one bend, one momentum.", "六个点、一次弯折、一个动量。"),
         "3D replay of Geant4 spectrometer events: a muon crosses three silicon planes, bends in a 1.5 tesla magnet, crosses three more planes; the momentum is reconstructed from the six crossing points",
-        ("<b>GEANT4 11.4 DATA.</b> The gun sets the kinetic energy T to 1, 2, 5, 10 or 20 GeV. The first run starts at p = 1.10 GeV/c. Six gold points mark measured crossings. The dashed curve between them is interpolated. Each 300 µm silicon plane is shown 20× thicker for visibility. Use the two-line fit in Eq. (7.1) to reconstruct momentum.",
-         "<b>GEANT4 11.4 数据。</b>粒子枪设置的动能 T 为 1、2、5、10 或 20 GeV。第一组的初始动量 p 为 1.10 GeV/c。六个金色点是记录的穿越点，点之间的虚线由插值得到。每层硅实际厚 300 µm，图中厚度放大 20 倍。用式 (7.1) 的两直线法重建动量。"),
+        ("<b>GEANT4 11.4 DATA.</b> The gun sets the kinetic energy T to 1, 2, 5, 10 or 20 GeV. The first run starts at p = 1.101 GeV/c. Six gold points mark measured crossings. The dashed curve between them is interpolated. Each 300 µm silicon plane is shown 20× thicker for visibility. Use the two-line fit in Eq. (7.1) to reconstruct momentum.",
+         "<b>GEANT4 11.4 数据。</b>粒子枪设置的动能 T 为 1、2、5、10 或 20 GeV。第一组的初始动量 p 为 1.101 GeV/c。六个金色点是记录的穿越点，点之间的虚线由插值得到。每层硅实际厚 300 µm，图中厚度放大 20 倍。用式 (7.1) 的两直线法重建动量。"),
     ),
     "w10": (
         ("Watch the spin turn, then see where the positron goes.", "看自旋转动，再看正电子飞向哪里。"),
-        "3D animation of transverse-field muon spin rotation: a positive muon stops in a copper target, its spin arrow precesses, it decays and the positron hits the upper or lower counter; an asymmetry histogram builds up",
-        ("<b>TOY MODEL.</b> The tf_musr.mac geometry: copper target, counters 45 mm above and below, B = 10 mT along x. Time is slowed: one microsecond of muon time lasts 1.1 s; decay times are cut at about 6 µs to keep the loop short. The positron direction is drawn from 1 + (1/3) S·n with no energy threshold and no material, on a straight path (in 10 mT a 30 MeV positron curves with a radius of about 10 m). The bars collect A(t) = (D − U)/(D + U); the dashed curve is the oscillation at 1.355 MHz. Real numbers: Week 10's Geant4 run.",
-         "<b>玩具模型。</b>tf_musr.mac 的几何：铜靶，上下 45 mm 处各一块计数器，B = 10 mT 沿 x 方向。时间被放慢：缪子时间的 1 微秒在动画中持续 1.1 秒；为让循环不太长，衰变时间截断在约 6 µs。正电子方向按 1 + (1/3) S·n 抽样，无能量阈、无材料，沿直线飞行（10 mT 中 30 MeV 正电子的曲率半径约 10 m）。柱状图累计 A(t) = (D − U)/(D + U)；虚线是 1.355 MHz 的振荡。真实数值见第 10 周的 Geant4 运行。"),
+        "Muon spin in copper and the path of the decay positron",
+        ("<b>TOY MODEL.</b> Step to just before decay to read the time and spin angle. The faint arrow marks that direction as the positron leaves. Replaying the same event adds no counts. The tf_musr.mac geometry places counters 45 mm above and below the copper target, with B = 10 mT along x. Time is slowed: one microsecond of muon time lasts 1.1 s; decay times are cut at about 6 µs to keep the loop short. The positron direction is drawn from 1 + (1/3) S·n with no energy threshold and no material, on a straight path (in 10 mT a 30 MeV positron curves with a radius of about 10 m). Bars show A(t) = (D − U)/(D + U) for bins with hits. The dashed curve shows a 1.355 MHz reference model even before the first hit. Real numbers: Week 10's Geant4 run.",
+         "<b>玩具模型。</b>跳至衰变前一刻，读取时间和自旋转角。正电子飞出时，淡色箭头标出衰变前的自旋方向。回放同一事例不会重复计数。按 tf_musr.mac 的设置，铜靶上下 45 mm 处各有一块计数器，B = 10 mT 沿 x 方向。时间被放慢：缪子时间的 1 微秒在动画中持续 1.1 秒；为让循环不太长，衰变时间截断在约 6 µs。正电子方向按 1 + (1/3) S·n 抽样，无能量阈、无材料，沿直线飞行（10 mT 中 30 MeV 正电子的曲率半径约 10 m）。有计数的时间区间以柱形显示 A(t) = (D − U)/(D + U)。虚线显示 1.355 MHz 的参考模型，在首次击中前就可见。真实数值见第 10 周的 Geant4 运行。"),
     ),
 }
 

@@ -87,9 +87,9 @@ html[data-lang="both"] .model-inspector span[lang] + span[lang] { margin-left: .
   aspect-ratio: auto;
   object-fit: contain;
 }
+.model-stage :is(canvas, img) { width: calc(100% - var(--gauge-width)); }
 .model-stage canvas {
   display: block;
-  width: calc(100% - var(--gauge-width));
   touch-action: none;
   cursor: grab;
 }
@@ -119,7 +119,8 @@ html[data-lang="both"] .model-inspector span[lang] + span[lang] { margin-left: .
 }
 .model-gauge strong { color: #ffd477; }
 html[data-lang="both"] .model-gauge span[lang] + span[lang] { display: block; margin-left: 0; }
-.model-inspector:not([data-state="ready"]) :is(canvas, .model-tools, .model-gauge),
+.model-inspector:not([data-state="ready"]) :is(canvas, .model-actions, .model-drag),
+.model-inspector[data-state="loading"] :is(.model-tools, .model-gauge),
 .model-inspector[data-state="ready"] .model-recovery { display: none; }
 .model-inspector[data-state="poster"] { background: #050b16; }
 .model-tools, .model-recovery {

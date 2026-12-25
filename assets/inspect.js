@@ -164,6 +164,21 @@
       new THREE.GLTFLoader().loadAsync('media/brand/telescope.glb'),
       EVD.loadOrbit()
     ]);
+    // r128 loads emissiveFactor but leaves Blender's strength extension unhandled.
+    // The parser maps each shared material once, even across all four stations.
+    const { associations, json } = gltf.parser;
+    for (const [material, source] of associations) {
+      if (source.type !== 'materials') continue;
+      const strength = json.materials[source.index].extensions?.KHR_materials_emissive_strength?.emissiveStrength;
+      if (Number.isFinite(strength)) material.emissiveIntensity = strength;
+
+      // Blend the front faces of the strips once, keeping the exported tint and alpha.
+      if (material.transparent) {
+        material.side = THREE.FrontSide;
+        material.depthWrite = false;
+        material.envMapIntensity = 0.25;
+      }
+    }
     return gltf.scene;
   }
 
@@ -221,8 +236,9 @@
     };
   }
 
+  const trackSlope = 0.38;
   function addTrack(scene, levels) {
-    const direction = new THREE.Vector3(0.38, 1, 0.07);
+    const direction = new THREE.Vector3(trackSlope, 1, 0.07);
     const updateGauge = sideView(levels, direction);
     // Let the opaque rails occlude the beam. A dashed trace marks hidden segments.
     const ray = new THREE.Group();
@@ -287,17 +303,6 @@
     const rim = new THREE.DirectionalLight(0x469aff, 1.2);
     rim.position.set(-6, 2, -3);
     scene.add(model, key, rim, new THREE.HemisphereLight(0xbcdfff, 0x4284d0, 0.48));
-    // Blend just the front face of each strip to avoid doubling the opacity.
-    model.traverse(part => {
-      if (!part.isMesh || !part.material.transparent) return;
-      const material = part.material;
-      material.side = THREE.FrontSide;
-      material.depthWrite = false;
-      material.color.setRGB(0.002, 0.065, 0.13);
-      material.emissive.setRGB(0.001, 0.028, 0.05);
-      material.roughness = 0.46;
-      material.envMapIntensity = 0.25;
-    });
 
     // Match the orthographic poster so that the apparent spacing is consistent at every layer.
     const camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 50);
@@ -411,6 +416,29 @@
   let telescope;
   let view;
   let attempt = 0;
+  // A static Cycles image stays at 1×. Reuse the calibrated side view even
+  // when the GLB or WebGL cannot load (levels from tools/blender/telescope.py).
+  const posterLevels = [-1.68, -0.72, 0.72, 1.68];
+  const posterGauge = sideView(posterLevels, { x: trackSlope });
+  function updatePoster() {
+    if (dialog.dataset.state !== 'poster') return;
+    const spacing = range.valueAsNumber / 100;
+    output.value = spacing.toFixed(2) + '×';
+    posterGauge(posterLevels.map(level => {
+      const y = level * spacing;
+      return { position: { x: y * trackSlope, y } };
+    }));
+  }
+  range.addEventListener('input', updatePoster);
+  reset.addEventListener('click', () => {
+    if (dialog.dataset.state !== 'poster') return;
+    range.value = range.defaultValue;
+    choices.forEach(button => button.setAttribute('aria-pressed', 'false'));
+    compareHits();
+    updatePoster();
+  });
+  const recovery = dialog.querySelector('.model-recovery');
+  const tools = dialog.querySelector('.model-tools');
   function fallback() {
     const moveFocus = document.activeElement === document.body ||
       document.activeElement.closest('.model-stage, .model-tools');
@@ -418,13 +446,17 @@
     image.src = poster;
     image.hidden = false;
     retry.hidden = false;
-    status.innerHTML = bi('Interactive view unavailable', '暂时无法显示三维模型');
+    status.innerHTML = bi('The image shows 1×. Adjust the side view with the slider.',
+      '图片显示原始间距。拖动滑块可调整侧视图。');
+    tools.append(recovery);
+    updatePoster();
     if (moveFocus) retry.focus();
   }
   async function showView() {
     const request = ++attempt;
     if (document.activeElement === retry) close.focus({ preventScroll: true });
     retry.hidden = true;
+    tools.before(recovery);
     dialog.dataset.state = 'loading';
     status.innerHTML = bi('Loading model…', '正在加载模型…');
     try {
@@ -454,7 +486,8 @@
     dialog.showModal();
     dialog.scrollTop = 0;
     window.dispatchEvent(new CustomEvent('g4c:model', { detail: true }));
-    showView();
+    if (opener.dataset.view === 'poster' && !view) fallback();
+    else showView();
   });
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {

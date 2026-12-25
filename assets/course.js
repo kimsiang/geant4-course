@@ -1273,8 +1273,8 @@
       "page": "week07.html", "events": [0],
       "title": {"en": "Magnetic spectrometer", "zh": "磁谱仪"},
       "result": {
-        "en": "At 1 GeV kinetic energy, six crossings give a reconstructed momentum of 1.10 GeV/c, 0.3% above the true momentum.",
-        "zh": "缪子初始动能为 1 GeV。由 6 个穿越点重建的动量为 1.10 GeV/c，比真实动量高 0.3%。"
+        "en": "At 1 GeV kinetic energy, six crossings give a reconstructed momentum of 1.104 GeV/c, 0.3% above the true value of 1.101 GeV/c.",
+        "zh": "缪子初始动能为 1 GeV。由 6 个穿越点重建的动量为 1.104 GeV/c，比真实动量 1.101 GeV/c 高 0.3%。"
       }
     },
     "w10": {
@@ -1286,6 +1286,10 @@
       }
     }
   };
+
+  // A WebGL display or recording can finish loading behind the model dialog.
+  G.modelOpen = false;
+  window.addEventListener('g4c:model', function (event) { G.modelOpen = event.detail; });
 
   /* Keep the original GIF available to download. Only request the pausable clip on Play. */
   G.recording = function (poster, download, buttonClass, title) {
@@ -1299,14 +1303,57 @@
     video.muted = true;
     video.playsInline = true;
     video.preload = 'none';
+    var stage = poster.closest('.evd-stage');
     var description = poster.alt;
     function localize() {
       var name = title || { en: 'Course animation', zh: '课程动画' };
       poster.alt = G.t(description || name.en + ' preview', name.zh + '预览图');
       video.setAttribute('aria-label', G.t(name.en + ' recording', name.zh + '录像'));
+      if (stage) stage.setAttribute('aria-label', video.getAttribute('aria-label'));
     }
     localize();
     window.addEventListener('g4c:lang', localize);
+
+    // Pan the same stage so switching between a still and a clip keeps the chosen view.
+    if (stage) {
+      stage.id = 'recording-' + stage.closest('[data-scene]').dataset.scene;
+      stage.setAttribute('role', 'region');
+      var hint = d.createElement('p');
+      hint.id = stage.id + '-hint';
+      hint.className = 'evd-zoom-hint';
+      hint.hidden = true;
+      hint.innerHTML = G.bi({
+        en: 'Scroll to inspect the recording. Esc restores the original size.',
+        zh: '滑动查看录像，按 Esc 恢复原始大小。'
+      });
+      stage.after(hint);
+      var zoom = d.createElement('button');
+      zoom.type = 'button';
+      zoom.className = 'btn evd-zoom';
+      zoom.setAttribute('aria-controls', stage.id);
+      zoom.setAttribute('aria-expanded', 'false');
+      zoom.innerHTML = G.bi({ en: 'Enlarge', zh: '放大' });
+      controls.insertBefore(zoom, download);
+      zoom.addEventListener('click', function () {
+        var enlarged = stage.classList.toggle('is-enlarged');
+        zoom.setAttribute('aria-expanded', String(enlarged));
+        zoom.innerHTML = G.bi(enlarged ? { en: 'Fit to screen', zh: '适应屏幕' } : { en: 'Enlarge', zh: '放大' });
+        hint.hidden = !enlarged;
+        if (enlarged) {
+          stage.tabIndex = 0;
+          stage.setAttribute('aria-describedby', hint.id);
+          stage.focus({ preventScroll: true });
+          stage.scrollIntoView({ block: 'start', behavior: 'instant' });
+        } else {
+          stage.removeAttribute('tabindex');
+          stage.removeAttribute('aria-describedby');
+          zoom.focus();
+        }
+      });
+      stage.parentElement.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !hint.hidden) zoom.click();
+      });
+    }
 
     function update() {
       var action = video.ended ? { en: 'Replay', zh: '重播' } :
@@ -1332,6 +1379,7 @@
     video.addEventListener('error', showError);
     button.addEventListener('click', function () {
       if (!video.paused) { video.pause(); return; }
+      if (d.hidden || G.modelOpen) return;
       status.textContent = '';
       if (!video.hasAttribute('src')) {
         video.poster = poster.src;
@@ -1343,11 +1391,14 @@
       });
     });
     function pause() { video.pause(); }
-    d.addEventListener('visibilitychange', function () { if (d.hidden) pause(); });
+    function pauseIfCovered() { if (d.hidden || G.modelOpen) pause(); }
+    d.addEventListener('visibilitychange', pauseIfCovered);
+    window.addEventListener('g4c:model', pauseIfCovered);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (entries) {
-        if (!entries[0].isIntersecting) pause();
-      }).observe(controls.parentElement);
+        var entry = entries[entries.length - 1];
+        if (!entry.isIntersecting || !entry.intersectionRatio) pause();
+      }, { threshold: [0, 0.00001] }).observe(video);
     }
     if (window.matchMedia) {
       var motion = matchMedia('(prefers-reduced-motion: reduce)');

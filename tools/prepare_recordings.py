@@ -18,14 +18,15 @@ def encode(source, destination, options):
         temp.unlink(missing_ok=True)
 
 
-def prepare(gifs):
-    clips = MEDIA / "clips"
+def prepare(gifs, destination=MEDIA):
+    clips = destination / "clips"
+    (destination / "stills").mkdir(exist_ok=True)
     clips.mkdir(exist_ok=True)
     for gif in gifs:
         if gif.name.startswith("evd-"):
-            # A developed event makes a more useful poster than an empty first frame.
-            encode(gif, MEDIA / "stills" / (gif.stem + ".webp"),
-                   ["-ss", "2.8", "-frames:v", "1", "-c:v", "libwebp", "-quality", "82"])
+            # Match the final hold and the statistics printed beside the recording.
+            encode(gif, destination / "stills" / (gif.stem + ".webp"),
+                   ["-ss", "5.7", "-frames:v", "1", "-c:v", "libwebp", "-quality", "82"])
             # The recorded 640 x 361 display needs an even height for 4:2:0 playback.
             filters = "pad=iw:ceil(ih/2)*2"
         elif gif.name.startswith("week"):

@@ -198,11 +198,16 @@
       if (!context) {
         const options = { alpha: true, powerPreference: 'low-power' };
         context = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
-        if (!context) return;
+        inspect.hidden = false;
+        if (!context) {
+          inspect.querySelector('span').innerHTML = G4C.bi({ en: 'Explore spacing', zh: '探究层间距' });
+          inspect.dataset.view = 'poster';
+          return;
+        }
+        delete inspect.dataset.view;
         canvas.addEventListener('webglcontextlost', () => {
           if (canvas === overlay) fallback();
         }, { once: true });
-        inspect.hidden = false;
         toggle.hidden = false;
       }
       // Defer the download until Play when reduced motion or data saving is on.
