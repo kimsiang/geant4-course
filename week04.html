@@ -201,15 +201,18 @@ fEventAction-&gt;AddEdep(step-&gt;<mark>GetTotalEnergyDeposit()</mark>);        
           </div>
         </div>
         <div>
-          <p class="panel-title"><span lang="en">energy deposit in the slab, 3,000 toy events</span><span lang="zh-Hans">板中沉积能量，3,000 个玩具事例</span></p>
-          <canvas id="w4-hist" style="aspect-ratio:16/11" aria-label="Histogram of energy deposited in the slab"></canvas>
-          <div class="statbox" role="table" aria-label="Deposit statistics" data-label-zh="能量沉积统计" style="margin-top:12px">
-            <div role="row"><span role="cell"><span lang="en">straggling</span> <span lang="zh-Hans">能损涨落</span></span></div>
-            <div role="row"><span role="cell"><span lang="en">Bethe × thickness</span><span lang="zh-Hans">Bethe × 厚度</span></span><span role="cell" id="w4-mbethe">—</span></div>
-            <div role="row"><span role="cell"><span lang="en">mean loss (toy)</span><span lang="zh-Hans">平均损失（玩具）</span></span><span role="cell" id="w4-mloss">—</span></div>
-            <div role="row"><span role="cell"><span lang="en">mean deposit (toy)</span><span lang="zh-Hans">平均沉积（玩具）</span></span><span role="cell" id="w4-mdep">—</span></div>
-            <div role="row"><span role="cell"><span lang="en">most probable deposit</span><span lang="zh-Hans">最可几沉积</span></span><span role="cell" id="w4-mpv">—</span></div>
-            <div role="row"><span role="cell"><span lang="en">δ-rays leaving</span><span lang="zh-Hans">逃逸的 δ 电子</span></span><span role="cell" id="w4-esc">—</span></div>
+          <p id="w4-limit" hidden></p>
+          <div id="w4-results">
+            <p class="panel-title"><span lang="en">energy deposit in the slab, 3,000 toy events</span><span lang="zh-Hans">板中沉积能量，3,000 个玩具事例</span></p>
+            <canvas id="w4-hist" style="aspect-ratio:16/11" aria-label="Histogram of energy deposited in the slab"></canvas>
+            <div class="statbox" role="table" aria-label="Deposit statistics" data-label-zh="能量沉积统计" style="margin-top:12px">
+              <div role="row"><span role="cell"><span lang="en">straggling</span> <span lang="zh-Hans">能损涨落</span></span></div>
+              <div role="row"><span role="cell"><span lang="en">Bethe × thickness</span><span lang="zh-Hans">Bethe × 厚度</span></span><span role="cell" id="w4-mbethe">—</span></div>
+              <div role="row"><span role="cell"><span lang="en">mean loss (toy)</span><span lang="zh-Hans">平均损失（玩具）</span></span><span role="cell" id="w4-mloss">—</span></div>
+              <div role="row"><span role="cell"><span lang="en">mean deposit (toy)</span><span lang="zh-Hans">平均沉积（玩具）</span></span><span role="cell" id="w4-mdep">—</span></div>
+              <div role="row"><span role="cell"><span lang="en">most probable deposit</span><span lang="zh-Hans">最可几沉积</span></span><span role="cell" id="w4-mpv">—</span></div>
+              <div role="row"><span role="cell"><span lang="en">δ-rays leaving</span><span lang="zh-Hans">逃逸的 δ 电子</span></span><span role="cell" id="w4-esc">—</span></div>
+            </div>
           </div>
         </div>
       </div>

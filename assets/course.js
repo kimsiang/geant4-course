@@ -191,6 +191,45 @@
     return f;
   };
 
+  /* Count independent trials before deciding whether a symmetric error is useful.
+     Use exact one-sided limits at the boundaries and invert binomial tails for
+     sparse interior observations. Reflect around 1/2 to sum the smaller tail. */
+  G.binomial = function (k, n) {
+    var f = k / n, count = k.toLocaleString('en') + ' / ' + n.toLocaleString('en');
+    var digits = Math.max(4, Math.floor(Math.log10(n)) + 3);
+    var result = { count: count, fraction: f, sigma: null };
+    if (k === 0 || k === n) {
+      var tail = Math.log(0.05) / n;
+      result.label = k ? G.t('95% lower limit', '95% 下限') : G.t('95% upper limit', '95% 上限');
+      result.value = k ? '≥ ' + Math.exp(tail).toFixed(digits) : '≤ ' + (-Math.expm1(tail)).toFixed(digits);
+    } else if (Math.min(k, n - k) < 10) {
+      // Clopper–Pearson interval: Pr(X ≤ j) decreases as the success probability rises.
+      function inverseCDF(j, probability) {
+        var lo = 0, hi = 1;
+        for (var i = 0; i < 54; i++) {
+          var p = (lo + hi) / 2, term = Math.exp(n * Math.log1p(-p)), cdf = term;
+          for (var m = 1; m <= j; m++) {
+            term *= (n - m + 1) / m * p / (1 - p);
+            cdf += term;
+          }
+          if (cdf > probability) lo = p;
+          else hi = p;
+        }
+        return (lo + hi) / 2;
+      }
+      var small = Math.min(k, n - k);
+      var lower = inverseCDF(small - 1, 0.975), upper = inverseCDF(small, 0.025);
+      result.label = G.t('95% interval', '95% 置信区间');
+      result.value = '[' + (k === small ? lower : 1 - upper).toFixed(digits) +
+        ', ' + (k === small ? upper : 1 - lower).toFixed(digits) + ']';
+    } else {
+      result.sigma = Math.sqrt(f * (1 - f) / n);
+      result.label = 'σ';
+      result.value = result.sigma.toFixed(Math.max(4, -Math.floor(Math.log10(result.sigma)) + 1));
+    }
+    return result;
+  };
+
   /* Canvas font strings follow the CSS stacks used by the surrounding lesson. */
   G.plotFonts = {
     readout: '10px ' + G.css('--mono'),
@@ -239,6 +278,17 @@
       stats.forEach(function (row) { add(row.join(' '), 'plot-value'); });
     }
   }
+  // Hide both pixels and HTML statistics on failure. A future G.hist call
+  // rebuilds the labels, so a stale spectrum cannot survive a failed read.
+  G.showPlot = function (canvas, visible) {
+    canvas.style.display = visible ? '' : 'none';
+    if (visible) return;
+    var title = canvas.previousElementSibling, notes = canvas.nextElementSibling;
+    if (title && title.classList.contains('plot-y')) title.remove();
+    if (notes && notes.classList.contains('plot-notes')) notes.remove();
+    canvas.width = canvas.width;
+  };
+
   // Domain and ticks are both expressed in decades for logarithmic axes.
   G.chart = function (c, o) {
     plotText(c, o.ylabel, o.xlabel, o.keys, o.stats, o.name);
@@ -348,7 +398,8 @@
     x.save(); x.beginPath(); x.rect(L, T, R - L, B - T); x.clip();
     if (o.line) {
       x.strokeStyle = neu; x.setLineDash([5, 4]); x.lineWidth = 1.4; x.beginPath();
-      for (var p = 0; p <= 60; p++) { var xv = o.xlo * Math.pow(o.xhi / o.xlo, p / 60), yv = o.line(xv); if (p) x.lineTo(X(xv), Y(yv)); else x.moveTo(X(xv), Y(yv)); }
+      var start = Math.max(o.xlo, o.lineLo || o.xlo);
+      for (var p = 0; p <= 60; p++) { var xv = start * Math.pow(o.xhi / start, p / 60), yv = o.line(xv); if (p) x.lineTo(X(xv), Y(yv)); else x.moveTo(X(xv), Y(yv)); }
       x.stroke(); x.setLineDash([]);
     }
     o.pts.forEach(function (pt, i) {
@@ -623,13 +674,22 @@
   G.optionalWeek = function (week) {
     return G.track() === 'muography' && (week === 9 || week === 10);
   };
-  G.route = function () {
+  G.preferredRoute = function () {
     var saved = G.load('route', '');
     if (routes.includes(saved)) return saved;
     var old = G.load('progress.setup', {});
     var route = old['w00-c1'] || old['w00-c2'] ? 's-wsl' : 's-conda';
     G.save('route', route);
     return route;
+  };
+  // The setup page owns its displayed route. A second tab can change the
+  // default for future visits without relabelling tests already in progress.
+  var displayedRoute = document.getElementById('route-status') && G.preferredRoute();
+  G.route = function () { return displayedRoute || G.preferredRoute(); };
+  G.chooseRoute = function (value) {
+    if (!routes.includes(value)) return;
+    displayedRoute = value;
+    G.save('route', value);
   };
   G.required = function (key, id) {
     if (key === 'setup') return id === G.route() || id === 's-check';
@@ -650,10 +710,18 @@
     var state = G.load('progress.' + key, {});
     if (key === 'setup') {
       ['w00-k1', 'w00-k2'].forEach(function (id) {
-        if (!(id in state)) return;
-        state[checkKey(id)] = state[id];
-        delete state[id];
-        G.save('progress.setup', state);
+        if (id in state) {
+          if (!(checkKey(id) in state)) state[checkKey(id)] = state[id];
+          delete state[id];
+          G.save('progress.setup', state);
+        }
+        // Per-check keys prevent simultaneous read/modify/write cycles in
+        // different tabs from overwriting each other's verified checks.
+        routes.forEach(function (route) {
+          var name = route + '.' + id;
+          var value = G.load('verified.' + name, null);
+          if (typeof value === 'boolean') state[name] = value;
+        });
       });
     }
     return state;
@@ -690,7 +758,9 @@
     boxes.forEach(function (box) {
       box.addEventListener('change', function () {
         var state = steps(key);
-        state[checkKey(box.id)] = box.checked;
+        var name = checkKey(box.id);
+        if (name !== box.id) G.save('verified.' + name, box.checked);
+        state[name] = box.checked;
         G.save('progress.' + key, state);
         restore();
         window.dispatchEvent(new CustomEvent('g4c:steps', { detail: box.id }));
@@ -698,6 +768,11 @@
     });
     restore();
     window.addEventListener('g4c:plan', restore);
+    if (key === 'setup') window.addEventListener('storage', function (event) {
+      if (event.key && event.key !== 'g4c.progress.setup' && !event.key.startsWith('g4c.verified.')) return;
+      restore();
+      window.dispatchEvent(new CustomEvent('g4c:steps'));
+    });
     window.addEventListener('pageshow', restore);
   };
 
@@ -789,7 +864,8 @@
     qa('[data-starter]').forEach(function (input) { input.checked = G.load('starter', false); });
   }
   function changePlan(name, value) {
-    G.save(name, value);
+    if (name === 'route') G.chooseRoute(value);
+    else G.save(name, value);
     syncChoices();
     window.dispatchEvent(new CustomEvent('g4c:plan'));
     if (q('#weeks') && G.home) G.home();
@@ -878,8 +954,15 @@
           's-wsl': 'C · WSL2'
         };
         var chosen = routeNames[G.route()];
+        q('#route-status').setAttribute('role', 'status');
         q('#route-status').innerHTML = G.bi({ en: 'Verifying', zh: '正在验证' }) + ' ' + chosen +
           ' · <a href="#s-route">' + G.bi({ en: 'Switch route', zh: '切换路线' }) + '</a>';
+        if (G.route() !== G.preferredRoute()) {
+          q('#route-status').insertAdjacentHTML('beforeend', '<br>' + G.bi({
+            en: 'Another tab changed the default. Checks here still count for',
+            zh: '另一标签页已更改默认路线。本页检查仍计入'
+          }) + ' ' + chosen + '.');
+        }
         qa('#s-conda, #s-container, #s-wsl').forEach(function (section) {
           var choice = q('.choose-route', section);
           if (!choice) {
@@ -1123,6 +1206,12 @@
     window.addEventListener('g4c:steps', render);
     window.addEventListener('g4c:plan', updatePlan);
     window.addEventListener('pageshow', updatePlan);
+    if (key === 'setup') {
+      window.addEventListener('storage', function (e) {
+        if (!e.key || e.key === 'g4c.route') updatePlan();
+      });
+      window.addEventListener('focus', updatePlan);
+    }
     window.addEventListener('g4c:lang', render);
     var pending = false, readingWidth = innerWidth;
     function rememberPosition() {

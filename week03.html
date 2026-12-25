@@ -618,14 +618,27 @@ python3 ../steps_summary.py steps.log --replay &gt; steps.json</pre>
         </li>
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Lab 3.1: scan the material, one string at a time</span><span lang="zh-Hans">实验 3.1：逐个字符串扫描材料</span></h3><label class="done" for="w03-s4"><input type="checkbox" id="w03-s4" data-progress="w03"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
-          <p lang="en">This loop changes only the material string, rebuilds and runs 1,000 muons for each. It edits the line marked <code>// Lab 3.1</code>. It is a bash loop: on Windows run it inside WSL (see the <a href="setup.html">setup page</a>).</p>
-          <p lang="zh-Hans">这个循环只改材料字符串，每种材料重新编译并运行 1,000 个缪子。它修改标有 <code>// Lab 3.1</code> 的那一行。这是一个 bash 循环：Windows 用户请在 WSL 中运行（见<a href="setup.html">安装页</a>）。</p>
+          <p lang="en">Run this Bash loop in <code>build/</code> (on Windows, use <a href="setup.html">WSL</a>). It copies the source to a fresh <code>scan.*</code> folder and changes just the material on the <code>// Lab 3.1</code> line. Each build runs 1,000 muons. A failed build or run stops the scan before any summary for that material. Keep the folder path with your results.</p>
+          <p lang="zh-Hans">在 <code>build/</code> 目录下运行以下 Bash 循环（Windows 请使用 <a href="setup.html">WSL</a>）。它把源码复制到全新的 <code>scan.*</code> 目录，只修改标有 <code>// Lab 3.1</code> 的那一行中的材料名。每种材料重新编译并运行 1,000 个缪子。若编译或运行失败，扫描立即停止，该材料不会生成统计摘要。记录结果时请保留目录路径。</p>
           <div class="code"><div class="code-head"><span class="l"><b>terminal (in build/)</b></span><button class="copy" type="button" data-copy="c3-scan">copy</button></div>
-<pre id="c3-scan">for m in G4_lH2 G4_PLASTIC_SC_VINYLTOLUENE G4_Al G4_CONCRETE G4_Cu G4_Pb; do
-  sed -i "s/FindOrBuildMaterial(\"G4_[A-Za-z0-9_]*\");  \/\/ Lab 3.1/FindOrBuildMaterial(\"$m\");  \/\/ Lab 3.1/" ../src/DetectorConstruction.cc
-  make -j4 &gt; /dev/null &amp;&amp; ./week03 run1000.mac &gt; $m.log
-  echo "== $m"; python3 ../steps_summary.py $m.log
-done</pre></div>
+<pre id="c3-scan">(
+  set -eu
+  out=$(mktemp -d "$PWD/scan.XXXXXXXX")
+  printf 'Scan directory: %s\n' "$out"
+  cp -R ../src ../include ../CMakeLists.txt ../week03.cc ../*.mac "$out/"
+  cmake -S "$out" -B "$out/build"
+  for m in G4_lH2 G4_PLASTIC_SC_VINYLTOLUENE G4_Al G4_CONCRETE G4_Cu G4_Pb; do
+    echo "Building $m"
+    awk -v mat="$m" '
+      /\/\/ Lab 3[.]1/ { n += sub(/"G4_[A-Za-z0-9_]*"/, "\"" mat "\"") }
+      { print }
+      END { if (n != 1) exit 1 }
+    ' ../src/DetectorConstruction.cc &gt; "$out/src/DetectorConstruction.cc"
+    cmake --build "$out/build" -j4
+    (cd "$out/build" &amp;&amp; ./week03 run1000.mac) &gt; "$out/$m.log"
+    python3 ../steps_summary.py "$out/$m.log"
+  done
+)</pre></div>
           <div class="scroll">
             <table class="tbl">
               <thead><tr><th><span lang="en">Block</span><span lang="zh-Hans">方块</span></th><th><span lang="en">e⁻ threshold (0.7 mm)</span><span lang="zh-Hans">e⁻ 阈值（0.7 mm）</span></th><th><span lang="en">primary steps in Block</span><span lang="zh-Hans">主粒子块内步数</span></th><th><span lang="en">Edep in Block [MeV]</span><span lang="zh-Hans">块内 Edep [MeV]</span></th></tr></thead>

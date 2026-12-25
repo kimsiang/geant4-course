@@ -49,7 +49,7 @@
 
   function reset() {
     var p = params();
-    st = { p: p, rng: G.rng(SEED), N: 0, k: 0, run: 0, rays: [], land: [], hist: [], ref: refEps(p.model, p.L, p.d), pe: null };
+    st = { p: p, rng: G.rng(SEED), colours: G.rng(SEED + 1), N: 0, k: 0, run: 0, rays: [], land: [], hist: [], ref: refEps(p.model, p.L, p.d), pe: null };
   }
   function shoot(n) {
     var p = st.p, r = st.rng, m = MODELS[p.model], L = p.L, h = L / 2;
@@ -59,7 +59,9 @@
       var x1 = x0 + p.d * t * Math.cos(phi), y1 = y0 + p.d * t * Math.sin(phi);
       var hit = Math.abs(x1) < h && Math.abs(y1) < h;
       st.N++; if (hit) st.k++;
-      if (n - i <= 60) { st.rays.push({ x0: x0, x1: x1, t: t, phi: phi, hit: hit, q: r() < 0.56 ? 1 : -1 }); }
+      // Advance colour once per track, even when only the final 60 will be drawn.
+      var charge = st.colours() < 0.56 ? 1 : -1;
+      if (n - i <= 60) { st.rays.push({ x0: x0, x1: x1, t: t, phi: phi, hit: hit, q: charge }); }
       if (n - i <= 600) st.land.push([x1, y1, hit]);
     }
     if (st.rays.length > 60) st.rays = st.rays.slice(-60);
@@ -146,21 +148,20 @@
   }
   function fmt(v, n) { return isFinite(v) ? v.toFixed(n) : '—'; }
   function drawReadout() {
-    var e = st.N ? st.k / st.N : 0, s = Math.sqrt(e * (1 - e) / Math.max(1, st.N)), pull = s > 0 ? (e - st.ref) / s : NaN;
+    var statResult = G.binomial(st.k, st.N), e = statResult.fraction, s = statResult.sigma;
+    var pull = s && st.N * Math.min(st.ref, 1 - st.ref) >= 10 ? (e - st.ref) / s : NaN;
     el('r-N').textContent = st.N.toLocaleString('en');
     el('r-k').textContent = st.k.toLocaleString('en');
     el('r-e').textContent = fmt(e, 4);
-    var boundary = st.k === 0 || st.k === st.N;
     var stat = el('r-s');
-    stat.previousElementSibling.innerHTML = boundary ? G.t('95% limit', '95% 置信界限') : 'σ<sub>ε</sub>';
-    stat.textContent = boundary ? window.EVD.transmissionLimit(st.k, st.N) : fmt(s, 4);
-    el('r-rel').textContent = st.k > 0 && st.k < st.N ? (100 * s / e).toFixed(2) + ' %' : '—';
+    stat.previousElementSibling.innerHTML = s ? 'σ<sub>ε</sub>' : statResult.label;
+    stat.textContent = statResult.value;
+    el('r-rel').textContent = s ? (100 * s / e).toFixed(2) + ' %' : '—';
     el('r-ref').textContent = st.ref.toFixed(4);
     el('r-pull').textContent = isFinite(pull) ? (pull >= 0 ? '+' : '') + pull.toFixed(2) + ' σ' : '—';
     report(el('r-N').textContent + G.t(' simulated muons. ', ' 个模拟缪子。') +
       el('r-k').textContent + G.t(' crossed both layers. Transmission ', ' 个穿过两层。透射率 ') +
-      el('r-e').textContent + (boundary ? G.t(', one-sided 95% limit ', '，95% 单侧置信界限 ') :
-        G.t(', standard uncertainty ', '，标准不确定度 ')) + stat.textContent);
+      el('r-e').textContent + ' · ' + statResult.label + ' ' + stat.textContent);
     var row = el('r-pull').parentNode; row.classList.toggle('good', isFinite(pull) && Math.abs(pull) < 2); row.classList.toggle('bad', isFinite(pull) && Math.abs(pull) >= 3);
   }
   function drawPE() {

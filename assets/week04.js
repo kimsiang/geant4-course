@@ -58,6 +58,11 @@
   var st;
   function simulate(n) {
     var p = params(), m = MAT[p.mat], bg = bgOf(p.T), k = kin(bg), r = G.rng(SEED + Math.round(p.t * 1000) + Math.round(p.T));
+    var mean = bethe(m, bg) * m.rho * p.t;
+    // This fixed-speed model cannot describe a stopping particle. Withhold the
+    // whole sample instead of clipping losses or selecting the surviving events.
+    st = { p: p, mean: mean, valid: false };
+    if (mean >= p.T) return;
     var pref = 0.5 * K * m.ZA * m.rho / k.b2 * p.t;               /* per event, per (1/T) */
     var tc = Math.max(0.001, pref / 300);
     if (tc >= k.wmax) tc = k.wmax * 0.5;
@@ -75,9 +80,13 @@
         var room = (1 - r()) * p.t * m.rho, R = rangeCSDA(T);    /* g/cm2 left before the back face */
         if (R > room) { dd += T * room / R; esc++; } else dd += T;
       }
+      if (dl >= p.T) return;
       loss.push(dl); dep.push(dd);
     }
-    st = { p: p, m: m, bg: bg, loss: loss, dep: dep, escFrac: nd ? esc / nd : 0, tc: tc, nu: nu, mean: bethe(m, bg) * m.rho * p.t };
+    st.valid = true;
+    st.dep = dep;
+    st.loss = loss;
+    st.escFrac = nd ? esc / nd : 0;
   }
   function stats(a) { var s = 0, s2 = 0; a.forEach(function (v) { s += v; s2 += v * v; }); var mu = s / a.length; return { mean: mu, sd: Math.sqrt(Math.max(0, s2 / a.length - mu * mu)) }; }
 
@@ -99,6 +108,26 @@
     el('w4-bg').textContent = bgOf(p.T).toFixed(3);
   }
   function drawHist() {
+    var reason = el('w4-limit');
+    reason.hidden = st.valid;
+    G.showPlot(el('w4-hist'), st.valid);
+    el('w4-results').hidden = !st.valid;
+    if (!st.valid) {
+      reason.innerHTML = G.bi(st.mean >= st.p.T ? {
+        en: 'The predicted loss at constant speed reaches the incident kinetic energy.',
+        zh: '按恒定速度估算的能损已达到或超过入射动能。'
+      } : {
+        en: 'At least one sampled loss reaches the incident kinetic energy.',
+        zh: '至少有一个抽样事例的能损达到或超过入射动能。'
+      }) + ' ' + G.bi({
+        en: 'The stopping-power curve still applies at entry. Use a thinner slab or higher energy. For stopping muons, use transport that accounts for slowing down.',
+        zh: '阻止本领曲线仍适用于入射点。请减小板厚或提高入射能量。研究停止缪子时，请用考虑减速的输运模拟。'
+      });
+      ['w4-mloss', 'w4-mdep', 'w4-mbethe', 'w4-mpv', 'w4-esc'].forEach(function (id) { el(id).textContent = '—'; });
+      report(G.t('Stopping power ', '阻止本领 ') + el('w4-now').textContent + '. ' + reason.innerText);
+      return;
+    }
+    reason.textContent = '';
     var a = st.dep, s = stats(a), sl = stats(st.loss);
     var hi = Math.max(st.mean * 2.6, s.mean * 2.6), nb = 100, bins = new Array(nb).fill(0);
     a.forEach(function (v) { var b = Math.floor(v / hi * nb); if (b >= 0 && b < nb) bins[b]++; });

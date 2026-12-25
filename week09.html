@@ -13,7 +13,15 @@
 <link rel="stylesheet" href="assets/fonts/noto-sc.css">
 <link rel="stylesheet" href="assets/course.css">
 <link rel="stylesheet" href="assets/player-ui.css">
-<style>#w9-macro{width:100%;min-height:180px;font:400 0.8rem/1.55 var(--mono);color:var(--fg);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:10px 12px;resize:vertical}</style>
+<style>#w9-macro{width:100%;min-height:180px;font:400 0.8rem/1.55 var(--mono);color:var(--fg);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:10px 12px;resize:vertical}#w9-msgs{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.87rem}#w9-macro{min-width:0}
+html[data-lang="both"] #s-toy .display-head [lang="zh-Hans"] { display:block; }
+#w9-gap { color:var(--display-fg); overflow-wrap:anywhere; }
+#w9-axes { color:var(--display-fg); }
+#w9-controls { align-items:end; }
+#w9-controls label:last-child { display:flex; align-items:center; min-height:44px; }
+#w9-controls input { flex:none; width:1.1rem; height:1.1rem; }
+#w9-link { margin:0.5rem 0; }
+</style>
 </head>
 <body>
 <!--shell:sprite--><svg class="sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="i-overview" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.9" fill="currentColor"/></symbol><symbol id="i-reading" viewBox="0 0 24 24"><path d="M3 5.6C5.6 4.2 8.6 4.3 12 6.3c3.4-2 6.4-2.1 9-.7v13.2c-2.6-1.4-5.6-1.3-9 .7-3.4-2-6.4-2.1-9-.7z"/><path d="M12 6.3v13.2"/></symbol><symbol id="i-display" viewBox="0 0 24 24"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="m4 7.3 8 4.5 8-4.5M12 11.8v9.4"/></symbol><symbol id="i-interactive" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol><symbol id="i-lab" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></symbol><symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.4M12 16.8v.1"/></symbol><symbol id="i-errors" viewBox="0 0 24 24"><path d="M12 3.8 21 19.5H3z"/><path d="M12 10v4.4M12 17v.1"/></symbol><symbol id="i-review" viewBox="0 0 24 24"><path d="M10.5 6.5H20M10.5 12H20M10.5 17.5H20"/><path d="m4 6.5 1.4 1.4L8 5.3M4 12l1.4 1.4L8 10.8M4 17.5l1.4 1.4L8 16.3"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 10.7 6.6-3.9M8.7 13.3l6.6 3.9"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol><symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.8 2.6 14.2 0 17M12 3.5c-2.6 2.8-2.6 14.2 0 17"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c1.3-3.8 4.2-5.5 7.5-5.5s6.2 1.7 7.5 5.5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21V4M5.5 4.5h11l-2.2 4 2.2 4h-11"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5 21 8.5l-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/></symbol><symbol id="i-cap" viewBox="0 0 24 24"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.3c3.3 2.3 7.7 2.3 11 0v-4.3M21.5 9.5v5"/></symbol><symbol id="i-lang" viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2c0 4-2 7-5 8.5M6 9c1.2 2 3.3 3.6 6 4.4"/><path d="m12.5 21 4-9 4 9M14 17.8h5"/></symbol></svg><!--/shell:sprite-->
@@ -182,22 +190,31 @@ t = t[sel &amp; <mark>(t &gt; 0)</mark>]                       <span class="c">#
     <p class="item-tag"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-interactive"/></svg><span class="t"><span lang="en">Interactive</span><span lang="zh-Hans">交互</span></span><span class="d"><span lang="en">10 min</span><span lang="zh-Hans">10 分钟</span></span></p>
     <p class="cmd">/musr/command construct<span lang="en">interactive toy model</span><span lang="zh-Hans">交互玩具模型</span></p>
     <div>
-      <h2 id="h-toy" class="bi"><span lang="en">Type a macro and see the geometry it really builds.</span><span lang="zh-Hans">输入一个宏，看它实际搭出什么几何。</span></h2>
-      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">Edit the macro or load a preset. The parser applies the rules from this lesson: half-lengths, mothers first, <code>log_</code> names, unique IDs, no <code>/run/initialize</code>.</p>
-      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">编辑宏或载入预设。解析器按本课的规则检查：半长、先母体、<code>log_</code> 命名、ID 唯一、不写 <code>/run/initialize</code>。</p>
+      <h2 id="h-toy" class="bi"><span lang="en">Check the dimensions and inspect two projections.</span><span lang="zh-Hans">检查宏文件中的尺寸，对照两个投影视图。</span></h2>
+      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">Edit the macro or load a preset. This teaching tool checks a subset of musrSim rules, including half-lengths, mothers first, <code>log_</code> names, unique IDs, no <code>/run/initialize</code>. Boxes and tubes appear as bounding rectangles. Use Geant4 to check for overlaps.</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">编辑宏或载入预设。这个教学工具仅检查部分 musrSim 规则，包括半长、先母体、<code>log_</code> 命名、ID 唯一、不写 <code>/run/initialize</code>。盒体和管体以包围矩形表示。请用 Geant4 检查重叠。</p>
       <div class="btns" style="border:1px solid var(--rule);border-radius:4px 4px 0 0;margin-top:20px">
         <button type="button" data-w9preset="first" id="w9-p1">first_sim.mac</button>
         <button type="button" data-w9preset="tf" id="w9-p2">tf_musr.mac</button>
         <button type="button" data-w9preset="order" id="w9-p3"><span lang="en">broken: order</span><span lang="zh-Hans">错误：顺序</span></button>
         <button type="button" data-w9preset="full" id="w9-p4"><span lang="en">broken: full lengths</span><span lang="zh-Hans">错误：全长</span></button>
       </div>
-      <label for="w9-macro" class="ctl" style="margin:0;border:1px solid var(--rule);border-top:0;padding:12px;background:var(--panel)"><span>macro</span><textarea id="w9-macro" spellcheck="false"></textarea></label>
+      <label for="w9-macro" class="ctl" style="margin:0;border:1px solid var(--rule);border-top:0;padding:12px;background:var(--panel)"><span>macro</span><textarea id="w9-macro" aria-describedby="w9-msgs" spellcheck="false"></textarea></label>
+      <div id="w9-controls" class="controls">
+        <label class="ctl" for="w9-view">
+          <span><span lang="en">Projection</span> <span lang="zh-Hans">投影</span></span>
+          <select id="w9-view"><option value="x">x–z</option><option value="y">y–z</option></select>
+        </label>
+        <label class="ctl"><input id="w9-world" type="checkbox"><span><span lang="en">Fit the whole World</span> <span lang="zh-Hans">显示完整世界体</span></span></label>
+      </div>
       <div class="display">
-        <div class="display-head"><span class="toy">TOY PARSER · <span lang="en">not musrSim</span><span lang="zh-Hans">非 musrSim</span></span><span><span lang="en">blue: musr/ScintSD · grey: dead</span><span lang="zh-Hans">蓝色：musr/ScintSD · 灰色：dead</span></span></div>
+        <div class="display-head"><span class="toy"><span lang="en">Macro preview</span><span lang="zh-Hans">宏文件预览</span></span><span><span lang="en">blue: musr/ScintSD · grey: dead</span><span lang="zh-Hans">蓝色：musr/ScintSD · 灰色：dead</span></span></div>
+        <div class="legend"><b id="w9-axes"></b><span id="w9-gap" hidden></span></div>
         <canvas id="w9-display" class="tele" aria-label="Side view of the geometry built by the macro"></canvas>
       </div>
       <div class="panels one">
         <div>
+          <p class="cap" hidden id="w9-link"><a href="week10.html#s-evd"><span lang="en">Follow a positron to U or D in Week 10</span><span lang="zh-Hans">在第 10 周跟踪正电子到达上、下计数器的过程</span></a></p>
           <div class="verbose"><pre id="w9-msgs"></pre></div>
           <div class="scroll"><table class="tbl" id="w9-table"></table></div>
         </div>
