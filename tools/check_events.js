@@ -20,6 +20,7 @@ load('evdisplay.js');
 const evd = browser.window.EVD;
 const scenes = {};
 evd.scene = (name, scene) => { scenes[name] = scene; };
+load('evd-data.js');
 load('evd-scenes.js');
 
 const geometry = { surface() {}, cylinder() {}, sphere() {}, box() {}, label() {}, line() {} };
@@ -118,6 +119,84 @@ function checkTrigger() {
   console.log('Week 5 · 400 plotted pulses agree with 200 decisions, %d coincidences', triggers);
 }
 
+function checkTriggerSample() {
+  const scene = scenes.w05;
+  const state = prepare(scene);
+  const example = scene.event(0, geometry, state);
+  assert.match(example.hud(example.dur), /excluded from sample/);
+  assert.doesNotMatch(example.hud(example.dur), /triggers \/ trials/);
+  function sample(seed) {
+    scene.resetRun(state, true, seed);
+    assert.equal(state.N, 0);
+    assert.equal(state.trig, 0);
+    const run = [];
+    for (let i = 0; i < 200; i++) {
+      const event = scene.event(i, geometry, state);
+      if (!i) assert.match(event.hud(0), />0 \/ 0<\/b>/);
+      const hud = event.hud(event.dur);
+      assert.ok(hud.includes('>' + state.trig + ' / ' + (i + 1) + '</b>'));
+      run.push([event.tracks[0].pts, hud]);
+    }
+    return run;
+  }
+  const run = sample(0);
+  // Random mode must keep the first sampled ray even when it misses A.
+  const draw = evd.rng(0);
+  draw(); draw(); // cos(theta), phi
+  const [start, end] = run[0][0];
+  assert.equal(start[0], (draw() - 0.5) * 30);
+  assert.equal(start[2], (draw() - 0.5) * 30);
+  const missedA = axis => Math.abs(start[axis] + (end[axis] - start[axis]) * 10 / 45) >= 5;
+  assert.ok(missedA(0) || missedA(2));
+  scene.resetRun(state, false, 0);
+  assert.equal(state.trig, 0);
+  assert.equal(scene.event(0, geometry, state).hud(example.dur), example.hud(example.dur));
+  assert.deepEqual(sample(0), run);
+  assert.notDeepEqual(sample(4294967295)[0][0], run[0][0]);
+  console.log('Week 5 · 200 unselected rays and readouts replay identically after a mode switch');
+}
+
+function checkLeadReplay() {
+  const records = browser.window.EVD_DATA.w03;
+  records.forEach((row, i) => {
+    const event = scenes.w03.event(i);
+    const hud = event.hud(event.dur);
+    const visible = point => Math.abs(point[1]) <= 14;
+    const primary = row[1].filter(visible);
+    assert.equal(event.tracks.length, 1);
+    assert.equal(event.tracks[0].pts.length, primary.length);
+    assert.equal(event.hits.length, Object.values(row).flat().filter(visible).length);
+    assert.match(hud, /species unknown/);
+    assert.match(hud, /Transportation 1\b/);
+    for (const step of primary.filter(point => point[1] > -5 && point[1] <= 5)) {
+      const process = step[2];
+      const count = primary.filter(p => p[1] > -5 && p[1] <= 5 && p[2] === process).length;
+      assert.ok(hud.includes(process + ' ' + count));
+    }
+  });
+  console.log('Week 3 · %d projected events checked against archived endpoints', records.length);
+}
+
+function checkSpectrometer() {
+  const commands = fs.readFileSync(path.join(__dirname, '../code/week07/spectrometer.mac'), 'utf8');
+  const energies = [...commands.matchAll(/gun\/energy (\d+) GeV/g)].map(match => +match[1]);
+  const rows = Object.values(browser.window.EVD_DATA.w07).flat();
+  for (let i = 0; i < rows.length; i++) {
+    const event = scenes.w07.event(i);
+    const energy = energies[i % energies.length];
+    const momentum = Math.sqrt(energy * (energy + 2 * 0.1056583755));
+    const hud = event.hud(event.dur);
+    assert.equal(event.hits.length, 6);
+    assert.ok(hud.includes('T = <b>' + energy + ' GeV'));
+    assert.ok(hud.includes('p = <b>' + momentum.toFixed(2) + ' GeV/c'));
+    assert.ok(hud.includes('×20') && hud.includes('20 倍'));
+  }
+  console.log('Week 7 · %d kinetic energies and %d momenta verified', energies.length, rows.length);
+}
+
+checkLeadReplay();
+checkSpectrometer();
 checkTransmission();
 checkHill();
 checkTrigger();
+checkTriggerSample();

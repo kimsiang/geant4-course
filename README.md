@@ -76,9 +76,9 @@ Eight animated 3D event displays, in the style of a live detector monitor: glowi
 | primer | Cosmic-ray air shower from ~15 km down to sea level | TOY (schematic) |
 | Week 1 | Two-layer scintillator telescope; hit times from path length | TOY |
 | Week 2 | 100 MeV π⁻: π → μ ν decays and through-going pions | **Geant4 11.4 data** from `pion.mac` |
-| Week 3 | Muon steps through lead, with δ-rays and the process name of each step | **Geant4 11.4 data** (2D x–z steps) |
+| Week 3 | Muon steps through lead and recorded secondary endpoints of unknown species | **Geant4 11.4 data** (x–z projection within ±14 cm) |
 | Week 5 | Coincidence trigger: two counters, noise pulses, a 20 ns window | TOY |
-| Week 7 | Tracker–magnet–tracker spectrometer at 1–20 GeV/c, with the two-line momentum fit | **Geant4 11.4 data** (plane crossings) |
+| Week 7 | Tracker–magnet–tracker spectrometer at 1–20 GeV gun kinetic energy, with the two-line momentum fit | **Geant4 11.4 data** (plane crossings) |
 | Week 10 | Muon spin precessing in a transverse field, positrons emitted preferentially along the spin | TOY (uses γμ/2π = 135.5388 MHz/T and the a = 1/3 averaged asymmetry) |
 
 The displays start only when scrolled into view and pause when off-screen or when the tab is hidden. With *reduced motion* set in the operating system, a still frame is shown and nothing plays until the student presses Play. If WebGL or three.js is unavailable, students can play, pause or replay a recording and download its original GIF. The weekly sharing panels use the same controls. On touch screens rotation is off by default so the page scrolls normally.

@@ -301,43 +301,76 @@
 
   /* ================================================================ week 3: real steps in lead */
   (function () {
-    var PC = { muIoni: C.pos, msc: C.neu, Transportation: '#C9D2D8', eIoni: C.neg, eBrem: C.hit, CoupledTransportation: '#C9D2D8' };
+    var colours = { muIoni: C.pos, muBrems: C.neu, Transportation: C.ink, CoupledTransportation: C.ink };
+
+    function stepsFor(track) {
+      if (track.steps) return track.steps;
+      // The archived x–z rows omit the volume. In these forward crossings
+      // the primary enters at −5 cm and leaves at +5 cm. Attribute each
+      // boundary step to the volume it started in, then switch volumes.
+      var inside = false;
+      return track.map(function (row) {
+        var step = { xyz_cm: [row[0], 0, row[1]], process: row[2], pre_volume: inside ? 'Block' : 'World' };
+        if (row[2] === 'Transportation') inside = row[1] === -5;
+        return step;
+      });
+    }
+
+    function inView(step) {
+      return Math.abs(step.xyz_cm[2]) <= 14;
+    }
+
     EVD.scene('w03', {
-      tag: DATA, camera: { pos: [16, 7, 11], target: [0, 0, 0], fov: 34, fitWidth: 26 }, autoRotate: 0.45, bloom: { strength: 0.45, radius: 0.3, threshold: 0.4 },
+      tag: DATA, camera: { pos: [-8, 36, -2], target: [0, 0, 0], fov: 34, fitWidth: 30 }, autoRotate: 0,
+      bloom: { strength: 0.35, radius: 0.3, threshold: 0.4 },
       build: function (A) {
-        A.box([0, 0, 0], [10, 10, 10], { color: C.detHi, opacity: 0.5, fillOpacity: 0.025 });
-        A.label([0, 5.9, 0], { en: 'G4_Pb block, 10 cm', zh: 'G4_Pb 铅块，10 cm' });
-        A.line([[0, 0, -14], [0, 0, -6.5]], { color: C.mute, opacity: 0.25, dashed: true, dash: 0.4, gap: 0.3 });
-        A.label([0, -1.2, -12], { en: 'μ⁻ 1 GeV →', zh: 'μ⁻ 1 GeV →' }, 'neg');
+        A.box([0, 0, 0], [10, 10, 10], { color: C.detHi, opacity: 0.5, fillOpacity: 0.035 });
+        A.label([7, 0, 0], { en: 'G4_Pb · 10 cm', zh: 'G4_Pb 铅块 · 10 cm' });
+        A.label([-2, 0, -10], 'μ⁻ 1 GeV →', 'neg');
       },
-      event: function (i, A) {
-        var ev = window.EVD_DATA.w03[i % window.EVD_DATA.w03.length], tracks = [], hits = [], count = {};
-        var mu = ev['1'].filter(function (s) { return s[1] > -14 && s[1] < 14; });
-        var pts = [[0, 0, -14]].concat(mu.map(function (s) { return [s[0], 0, s[1]]; }));
-        var zEnd = pts[pts.length - 1][2], T = function (z) { return 0.15 + (z + 14) / 28 * 2.2; };
-        tracks.push({ pts: pts, t0: T(-14), t1: T(zEnd), color: C.neg, headSize: 0.9, samples: 300 });
-        mu.forEach(function (s) {
-          var inside = s[1] > -5.001 && s[1] < 5.001;
-          if (inside) count[s[2]] = (count[s[2]] || 0) + 1;
-          hits.push({ pos: [s[0], 0, s[1]], t: T(s[1]), color: PC[s[2]] || C.hit, size: 0.22, steady: 0.5, decay: 4 });
+      event: function (i) {
+        var events = window.EVD_DATA.w03, ev = events[i % events.length];
+        var projected = Array.isArray(ev['1']);
+        var primary = stepsFor(ev['1']).filter(inView);
+        var hits = [], tracks = [], counts = {}, species = {}, secondaries = 0;
+        var points = primary.map(function (step) { return step.xyz_cm; });
+        if (points.length > 1) {
+          tracks.push({ pts: points, t0: 0.1, t1: 2.1, color: C.neg, headSize: 0.65, samples: 300 });
+        }
+        var distance = 0;
+        primary.forEach(function (step, j) {
+          if (j) {
+            var a = points[j - 1], b = points[j];
+            distance += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+          }
+          hits.push({ pos: points[j], t: distance, color: colours[step.process] || C.ink, size: 0.64, steady: 0.95 });
+          if (step.pre_volume === 'Block') counts[step.process] = (counts[step.process] || 0) + 1;
         });
-        var nsec = 0;
+        hits.forEach(function (h) { h.t = 0.1 + 2 * h.t / (distance || 1); });
+
+        // Show the secondary endpoints together after the primary. The
+        // archive lacks birth vertices and times, so never join them to it.
         Object.keys(ev).forEach(function (id) {
           if (id === '1') return;
-          var sp = ev[id]; if (!sp.length) return;
-          var first = sp[0], best = mu[0] || [0, -5];
-          mu.forEach(function (s) { if (s[1] <= first[1] + 0.01 && s[1] > best[1]) best = s; });
-          var tt = T(best[1]), path = [[best[0], 0, best[1]]].concat(sp.map(function (s) { return [s[0], 0, s[1]]; }));
-          tracks.push({ pts: path, t0: tt, t1: tt + 0.35, color: C.neg, opacity: 0.7, headSize: 0.4 });
-          sp.forEach(function (s, k) { hits.push({ pos: path[k + 1], t: tt + 0.35, color: PC[s[2]] || C.hit, size: 0.22, steady: 0.45 }); });
-          nsec++;
+          var steps = stepsFor(ev[id]).filter(inView);
+          if (!steps.length) return;
+          secondaries++;
+          if (!projected) species[ev[id].particle] = (species[ev[id].particle] || 0) + 1;
+          steps.forEach(function (step) {
+            hits.push({ pos: step.xyz_cm, t: 2.4, color: C.hit, size: 0.38, steady: 0.8 });
+          });
         });
-        var keys = Object.keys(count);
-        return { dur: T(zEnd) + 0.6, tracks: tracks, hits: hits,
+        var summary = Object.keys(counts).map(function (proc) {
+          return '<span style="color:' + (colours[proc] || C.ink) + '">●</span> ' + proc + ' ' + counts[proc];
+        }).join(' · ');
+        var identity = projected ? bi({ en: 'species unknown', zh: '粒子种类未知' }) :
+          Object.keys(species).map(function (p) { return p + ' ' + species[p]; }).join(' · ');
+        return { dur: 3.4, tracks: tracks, hits: hits,
           hud: function () {
-            return bi({ en: 'event', zh: '事例' }) + ' <b>' + (i % window.EVD_DATA.w03.length + 1) + '</b> · ' + bi({ en: 'steps in the block, by process that ended them', zh: '块内各步，按结束它的过程着色' }) + '<br>' +
-              keys.map(function (k) { return '<span style="color:' + (PC[k] || C.hit) + '">●</span> ' + k + ' ' + count[k]; }).join(' · ') + '<br>' +
-              '<span class="m">' + bi({ en: 'secondary electrons (δ-rays)', zh: '次级电子（δ 电子）' }) + '</span> <b>' + nsec + '</b>';
+            return bi({ en: 'event', zh: '事例' }) + ' <b>' + (i % events.length + 1) + '</b> · ' +
+              (projected ? bi({ en: 'x–z projection', zh: 'x–z 投影' }) : '3D') + '<br>' +
+              bi({ en: 'primary steps in lead', zh: '铅内初级粒子步数' }) + ' · ' + summary + '<br>' +
+              bi({ en: 'secondary tracks in view', zh: '视野内次级径迹' }) + ' <b>' + secondaries + '</b> · ' + identity;
           } };
       }
     });
@@ -345,8 +378,96 @@
 
   /* ================================================================ week 5: scintillator, light, trigger */
   (function () {
-    var R = EVD.rng(55);
     var threshold = 0.25, gate = 20; // ns
+    var exampleSeed = 55;
+
+    // A replay always starts at the first ray. The selected sequence can
+    // neither consume random draws from the sample nor add to its totals.
+    function resetRun(state, sample, seed) {
+      state.sample = sample;
+      state.seed = seed;
+      state.random = EVD.rng(sample ? seed : exampleSeed);
+      state.N = 0;
+      state.trig = 0;
+    }
+
+    function runControls(display) {
+      var state = display.state;
+      var sharedSeed = new URLSearchParams(location.search).get('sampleSeed');
+      if (/^\d{1,10}$/.test(sharedSeed) && Number(sharedSeed) <= 4294967295) {
+        resetRun(state, true, Number(sharedSeed));
+      }
+      var row = document.createElement('div');
+      row.className = 'evd-sampling';
+      row.innerHTML =
+        '<button type="button" class="evd-selected">' + bi({ en: 'Selected examples', zh: '精选示例' }) + '</button>' +
+        '<button type="button" class="evd-random">' + bi({ en: 'Random sample', zh: '随机抽样' }) + '</button>' +
+        '<form>' +
+          '<label>' + bi({ en: 'Seed', zh: '种子' }) +
+            '<input type="number" required min="0" max="4294967295" step="1" inputmode="numeric">' +
+          '</label>' +
+          '<button type="submit">' + bi({ en: 'Replay', zh: '重新回放' }) + '</button>' +
+          '<button type="button" class="evd-copy-seed">' + bi({ en: 'Copy replay link', zh: '复制回放链接' }) + '</button>' +
+          '<input hidden readonly aria-label="Replay link / 回放链接">' +
+        '</form>';
+      var examples = row.querySelector('.evd-selected');
+      var random = row.querySelector('.evd-random');
+      var form = row.querySelector('form');
+      var seed = form.querySelector('[type=number]');
+      var copy = form.querySelector('.evd-copy-seed');
+      var link = form.querySelector('[readonly]');
+      var copyLabel = copy.innerHTML;
+      function syncRun() {
+        examples.setAttribute('aria-pressed', String(!state.sample));
+        random.setAttribute('aria-pressed', String(state.sample));
+        form.hidden = !state.sample;
+        seed.value = state.seed;
+        link.value = '';
+        link.hidden = true;
+        copy.disabled = false;
+        copy.innerHTML = copyLabel;
+      }
+      function restart(sample, value) {
+        resetRun(state, sample, value);
+        syncRun();
+        display.evIndex = -1;
+        display.nextEvent();
+        if (display.userPaused) display.showStill();
+        display.status.innerHTML = display.hudEl.innerHTML;
+      }
+      examples.onclick = function () { if (state.sample) restart(false, state.seed); };
+      random.onclick = function () { if (!state.sample) restart(true, state.seed); };
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        restart(true, seed.valueAsNumber);
+      };
+      seed.oninput = function () {
+        link.value = '';
+        copy.disabled = seed.valueAsNumber !== state.seed;
+        copy.innerHTML = copyLabel;
+        link.hidden = true;
+      };
+      copy.onclick = async function () {
+        var url = new URL(location.href);
+        url.search = '?sampleSeed=' + state.seed;
+        url.hash = 's-evd';
+        link.value = url.href;
+        try {
+          await navigator.clipboard.writeText(url.href);
+          if (!state.sample || copy.disabled || link.value !== url.href) return;
+          copy.innerHTML = bi({ en: 'Link copied', zh: '链接已复制' });
+          display.status.innerHTML = copy.innerHTML;
+        } catch (error) {
+          if (!state.sample || copy.disabled || link.value !== url.href) return;
+          link.hidden = false;
+          link.focus();
+          link.select();
+        }
+      };
+      syncRun();
+      return row;
+    }
+
     // The discriminator and scope see the same sampled signal. A pulse's
     // scale multiplies its rise/decay shape and can exceed the actual peak.
     function pulse(scale, onset) {
@@ -381,6 +502,8 @@
     }
     EVD.scene('w05', {
       tag: TOY, camera: { pos: [46, 18, 50], target: [0, 4, 0], fov: 34, fitWidth: 60 }, autoRotate: 0.45,
+      controls: runControls,
+      resetRun: resetRun,
       build: function (A, S) {
         [10, -10].forEach(function (y, k) {
           A.box([0, y, 0], [10, 1, 10], { color: C.detHi, opacity: 0.7, fillOpacity: 0.08 });
@@ -390,13 +513,24 @@
         A.label([8.2, 11.6, 0], 'SiPM');
         A.box([0, 20, 0], [30, 0.05, 30], { color: C.det, opacity: 0.25, fill: false });
         A.label([16, 20, 0], { en: 'source plane 30 × 30 cm', zh: '源平面 30 × 30 cm' });
-        S.N = 0; S.a = 0; S.b = 0; S.trig = 0;
+        resetRun(S, false, exampleSeed);
       },
       event: function (i, A, S) {
-        var tracks = [], hits = [], c, th, ph, x0, z0, dx, dz, k = 0, want = R() < 0.8;   // 80%: show a muon through counter A
-        do { c = Math.pow(R(), 0.25); th = Math.acos(c); ph = 2 * Math.PI * R(); x0 = (R() - 0.5) * 30; z0 = (R() - 0.5) * 30; dx = Math.tan(th) * Math.cos(ph); dz = Math.tan(th) * Math.sin(ph); k++; }
-        while (want && k < 400 && !(Math.abs(x0 + 10 * dx) < 5 && Math.abs(z0 + 10 * dz) < 5));
-        var hitA = Math.abs(x0 + 10 * dx) < 5 && Math.abs(z0 + 10 * dz) < 5, hitB = Math.abs(x0 + 30 * dx) < 5 && Math.abs(z0 + 30 * dz) < 5;
+        var R = S.random, tracks = [], hits = [];
+        var c, th, ph, x0, z0, dx, dz, hitA, attempts = 0;
+        var targetA = !S.sample && R() < 0.8;
+        do {
+          c = Math.pow(R(), 0.25);
+          th = Math.acos(c);
+          ph = 2 * Math.PI * R();
+          x0 = (R() - 0.5) * 30;
+          z0 = (R() - 0.5) * 30;
+          dx = Math.tan(th) * Math.cos(ph);
+          dz = Math.tan(th) * Math.sin(ph);
+          hitA = Math.abs(x0 + 10 * dx) < 5 && Math.abs(z0 + 10 * dz) < 5;
+          attempts++;
+        } while (targetA && !hitA && attempts < 400);
+        var hitB = Math.abs(x0 + 30 * dx) < 5 && Math.abs(z0 + 30 * dz) < 5;
         var end = [x0 + 45 * dx, 20 - 45, z0 + 45 * dz], q = R() < 0.56 ? 1 : -1;
         tracks.push({ pts: [[x0, 20, z0], end], t0: 0, t1: 1.3, color: qcol(q), headSize: 1.6 });
         var tA = 1.3 * 10 / 45, tB = 1.3 * 30 / 45, ampA = 0, ampB = 0;
@@ -418,16 +552,26 @@
         var fa = a.crossing !== null, fb = b.crossing !== null;
         var trig = fa && fb && Math.abs(a.crossing - b.crossing) < gate;
         var scope = pulseSvg(a, b, trig);
-        var previousTriggers = S.trig;
-        S.N++; if (fa) S.a++; if (fb) S.b++; if (trig) S.trig++;
+        S.N++;
+        if (trig) S.trig++;
+        var total = S.N, triggers = S.trig;
+        var source = S.sample
+          ? bi({ en: 'Random seed', zh: '随机种子' }) + ' ' + S.seed
+          : bi({ en: 'Selected example', zh: '精选示例' }) + ' ' + total;
+        var examplesOnly = bi({ en: 'Favours hits on A · excluded from sample', zh: '优先展示 A 击中 · 不计入抽样' });
+        var randomSample = S.sample;
         return { dur: 2.1, tracks: tracks, hits: hits,
           hud: function (t) {
             var show = t > 1.4;
-            return bi({ en: 'muon → light → SiPM → pulse → trigger', zh: '缪子 → 光 → SiPM → 脉冲 → 触发' }) + '<br>' +
+            var count = show ? total : total - 1;
+            var passed = !show && trig ? triggers - 1 : triggers;
+            var result = randomSample
+              ? bi({ en: 'triggers / trials', zh: '触发 / 抽样' }) + ' <b class="evd-fraction">' + passed + ' / ' + count + '</b>'
+              : examplesOnly;
+            return source + '<br>' +
               '<span class="m">A</span> ' + (show ? (fa ? '<b>' + bi({ en: 'fired', zh: '响应' }) + '</b>' : '–') : '…') + ' · <span class="m">B</span> ' + (show ? (fb ? '<b>' + bi({ en: 'fired', zh: '响应' }) + '</b>' : '–') : '…') +
               ' · <span class="m">' + bi({ en: 'coincidence', zh: '符合' }) + '</span> ' + (show ? (trig ? '<span class="neu">' + bi({ en: 'YES', zh: '是' }) + '</span>' : bi({ en: 'no', zh: '否' })) : '…') +
-              (show ? scope : '<br>') +
-              '<span class="m">' + bi({ en: 'events', zh: '事例' }) + '</span> ' + S.N + ' · <span class="m">' + bi({ en: 'triggers', zh: '触发' }) + '</span> <b>' + (show ? S.trig : previousTriggers) + '</b>';
+              (show ? scope : '<br>') + result;
           } };
       }
     });
@@ -463,8 +607,9 @@
         var hits = xs.map(function (x, k) { return { pos: [x, 0, zs[k]], t: 1.8 * (zs[k] + 1.2) / 2.45, color: C.hit, size: 0.09, steady: 0.6 }; });
         return { dur: 2.3, hold: 1.4, tracks: tracks, hits: hits,
           hud: function (t) {
-            return bi({ en: 'μ⁻, true p', zh: 'μ⁻，真实 p' }) + ' <b>' + fmt(p, 2) + ' GeV/c</b><br>' +
-              '<span class="m">' + bi({ en: 'six plane crossings (Geant4)', zh: '六个平面的穿越点（Geant4）' }) + '</span><br>' +
+            return 'μ⁻ · ' + bi({ en: 'gun', zh: '粒子枪' }) + ' T = <b>' + Number(key) + ' GeV</b> · ' +
+              bi({ en: 'true', zh: '真实' }) + ' p = <b>' + fmt(p, 2) + ' GeV/c</b><br>' +
+              bi({ en: '6 crossings · 300 µm Si (thickness ×20)', zh: '6 个穿越点 · 300 µm 硅（厚度放大 20 倍）' }) + '<br>' +
               (t > 1.8 ? bi({ en: 'two-line reconstruction', zh: '两直线重建' }) + ': p = <b>' + fmt(prec, 2) + '</b> GeV/c <span class="m">(' + (prec / p - 1 >= 0 ? '+' : '') + fmt(100 * (prec / p - 1), 1) + '%)</span>' : '…');
           } };
       }

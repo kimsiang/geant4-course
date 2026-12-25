@@ -2,14 +2,41 @@
 muon's steps inside the Block (by process) and sum the energy deposited in the Block.
 
 Usage: ./week03 run1000.mac > concrete.log && python3 steps_summary.py concrete.log
+Export: G4COURSE_REPLAY=1 ./week03 run1.mac > steps.log
+        python3 ../steps_summary.py steps.log --replay > steps.json
 """
+import argparse
 import collections
+import json
 import math
 import re
 import sys
 
 PAT = re.compile(r" step ends via (\S+) in (\S+) trk (\d+) edep=(\S+) keV "
                  r"stepLen=(\S+) mm at \((\S+),(\S+),(\S+)\) cm")
+
+
+def replay(lines):
+    """Keep the recorded parent, vertex and pre-step volume for each event."""
+    runs = {}
+    for line in lines:
+        if not line.startswith("G4STEP "):
+            continue
+        (_, run, event, tid, parent, pdg, particle, vx, vy, vz,
+         volume, process, time, x, y, z) = line.split()
+        tracks = runs.setdefault((run, event), {})
+        if tid not in tracks:
+            tracks[tid] = {
+                "particle": particle, "pdg": int(pdg), "parent": int(parent),
+                "vertex_cm": [float(vx), float(vy), float(vz)], "steps": []
+            }
+        tracks[tid]["steps"].append({
+            "xyz_cm": [float(x), float(y), float(z)], "time_ns": float(time),
+            "pre_volume": volume, "process": process
+        })
+    if not runs:
+        sys.exit("No replay records. Run week03 with G4COURSE_REPLAY=1.")
+    return list(runs.values())
 
 
 def events(lines):
@@ -64,4 +91,12 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("log")
+    parser.add_argument("--replay", action="store_true", help="export the event records as JSON")
+    args = parser.parse_args()
+    if args.replay:
+        with open(args.log) as stream:
+            print(json.dumps(replay(stream), allow_nan=False, separators=(",", ":")))
+    else:
+        main(args.log)

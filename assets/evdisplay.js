@@ -245,6 +245,7 @@
     this.labels = [];
     this.labelsEl.replaceChildren();
     this.labelsEl.style.visibility = '';
+    if (this.sceneControls) this.sceneControls.remove();
     if (this.btnExample) this.btnExample.innerHTML = bi({ en: 'Show a hit', zh: '查看击中示例' });
     // A lost context belongs to its canvas. Keep an unused one for the retry.
     var fresh = this.canvas.cloneNode(false);
@@ -287,6 +288,10 @@
     this.A = this.api(scene);
     this.state = {};
     if (def.build) def.build(this.A, this.state);
+    if (def.controls) {
+      this.sceneControls = def.controls(this);
+      this.toolbar.append(this.sceneControls);
+    }
     this.resize();
     this.evIndex = -1;
     this.ready = true;

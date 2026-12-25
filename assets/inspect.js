@@ -30,6 +30,22 @@
     <div class="model-stage">
       <canvas tabindex="0" role="img"></canvas>
       <img alt="" hidden>
+      <div class="model-gauge">
+        <div>${bi('Side view', '侧视图')}</div>
+        <svg viewBox="-52 -70 104 146" fill="none" aria-hidden="true">
+          <path class="gauge-planes" stroke="#92c0dc" stroke-width="2"/>
+          <path class="gauge-track" stroke="#ffc365" stroke-width="1.8"/>
+          <path class="gauge-guides" stroke="#ffd791" stroke-dasharray="3 3"/>
+          <path class="gauge-gap" stroke="#ffd791" stroke-width="1.6"/>
+          <g class="gauge-reference" stroke="#86efdc" stroke-width="1.5">
+            <circle r="6.5"/><circle r="6.5"/>
+          </g>
+          <g class="gauge-hits" fill="#ffd477" stroke="#172538">
+            <circle r="4"/><circle r="4"/><circle r="4"/><circle r="4"/>
+          </g>
+        </svg>
+        <strong>Δx <span>1.00×</span></strong>
+      </div>
     </div>
     <div class="model-recovery">
       <div role="status"></div>
@@ -50,7 +66,12 @@
         <output for="plane-spacing">1.00×</output>
         <input id="plane-spacing" type="range" min="100" max="200" step="5" value="100">
       </div>
-      <div class="model-result" role="status" aria-atomic="true"></div>
+      <div class="model-feedback">
+        <div class="model-result" role="status" aria-atomic="true"></div>
+        <div class="model-reference">${bi('Rings mark the starting hits. Compare their horizontal gap with the gold dots.',
+          '圆环标出起始击中位置。对比圆环与金色亮点的水平间距。')}</div>
+        <div aria-hidden="true" class="model-reserve"></div>
+      </div>
       <div class="model-actions">
           <button class="model-left" type="button">${turn}</button>
           <button class="model-right" type="button">${turn}</button>
@@ -74,6 +95,11 @@
   const left = dialog.querySelector('.model-left');
   const right = dialog.querySelector('.model-right');
   const reset = dialog.querySelector('.model-reset');
+  const reviewHits = bi('Look at the two outer hits.', '观察最外侧的两个击中点。');
+  const explanation = bi('The offset doubles with the spacing. Two planes are enough to check whether a track crosses both.',
+    '水平距离随间距一起加倍。只用两层就能判断一条径迹能否穿过这两层。');
+  // Reserve the longest answer in the current language so the canvas keeps its scale.
+  dialog.querySelector('.model-reserve').innerHTML = reviewHits + ' ' + explanation;
 
   // At fixed track slope, every pair of hit offsets scales with the gap.
   // Let students try the slider before choosing a prediction as well.
@@ -83,9 +109,8 @@
     let answer = '';
     if (doubled) {
       if (prediction) answer = prediction.dataset.factor === '2'
-        ? bi('Correct.', '预测正确。') : bi('Look at the two outer hits.', '观察最外侧的两个击中点。');
-      answer += ' ' + bi('The offset doubles with the spacing. Two planes are enough to check whether a track crosses both.',
-        '水平距离随间距一起加倍。只用两层就能判断一条径迹能否穿过这两层。');
+        ? bi('Correct.', '预测正确。') : reviewHits;
+      answer += ' ' + explanation;
     } else if (prediction || range.value !== range.defaultValue) {
       answer = bi('Move the slider to 2.00× to check.', '把滑块移至 2.00×，验证预测。');
     }
@@ -138,8 +163,42 @@
     return texture;
   }
 
+  // Project the same world-space hits onto x–y, independently of the orbit camera.
+  function sideView(levels, direction) {
+    const gauge = dialog.querySelector('.model-gauge');
+    const markers = gauge.querySelectorAll('.gauge-hits circle');
+    const reference = gauge.querySelectorAll('.gauge-reference circle');
+    const planes = gauge.querySelector('.gauge-planes');
+    const guides = gauge.querySelector('.gauge-guides');
+    const gap = gauge.querySelector('.gauge-gap');
+    const ratio = gauge.querySelector('strong span');
+    const outer = [Math.min(...levels), Math.max(...levels)];
+    const baseline = (outer[1] - outer[0]) * direction.x;
+    const scale = 56 / (outer[1] * range.max / 100);
+    gauge.querySelector('.gauge-track').setAttribute('d', `M${-65 * direction.x} 65 L${65 * direction.x} -65`);
+    outer.forEach((y, i) => {
+      reference[i].setAttribute('cx', y * direction.x * scale);
+      reference[i].setAttribute('cy', -y * scale);
+    });
+    return function update(hits) {
+      const points = hits.map(hit => hit.position).sort((a, b) => a.y - b.y);
+      const first = points[0], last = points[points.length - 1];
+      const left = first.x * scale, right = last.x * scale;
+      planes.setAttribute('d', points.map(p => `M-43 ${-p.y * scale}h86`).join(' '));
+      points.forEach((p, i) => {
+        markers[i].setAttribute('cx', p.x * scale);
+        markers[i].setAttribute('cy', -p.y * scale);
+      });
+      guides.setAttribute('d', `M${left} ${-first.y * scale}V66 M${right} ${-last.y * scale}V66`);
+      gap.setAttribute('d', `M${left} 63v8m0 -4H${right}m0 -4v8`);
+      ratio.textContent = ((last.x - first.x) / baseline).toFixed(2) + '×';
+      range.setAttribute('aria-valuetext', output.value + G4C.t(', horizontal gap ', '，水平间距 ') + ratio.textContent);
+    };
+  }
+
   function addTrack(scene, levels) {
     const direction = new THREE.Vector3(0.38, 1, 0.07);
+    const updateGauge = sideView(levels, direction);
     // Keep the path legible even when a hit is behind a rail.
     const ray = new THREE.Group();
     const beam = new THREE.CylinderGeometry(1, 1, 1, 12);
@@ -177,6 +236,7 @@
     return function align(spacing) {
       ray.scale.y = 2 * (Math.max(...levels) * spacing + 2.05) * direction.length();
       hits.forEach((hit, i) => hit.position.copy(direction).multiplyScalar(levels[i] * spacing));
+      updateGauge(hits);
     };
   }
 
@@ -225,22 +285,21 @@
     function spacePlanes() {
       const spacing = range.valueAsNumber / 100;
       output.value = spacing.toFixed(2) + '×';
-      range.setAttribute('aria-valuetext', output.value);
       planes.forEach((plane, i) => { plane.position.y = levels[i] * spacing; });
       align(spacing);
-      // Keep the outer planes in frame, preserving the user's camera angle and zoom.
-      const aspect = canvas.clientWidth / canvas.clientHeight;
-      const halfHeight = Math.max(3.36 / aspect, 3.62 + 1.23 * (spacing - 1));
-      camera.top = halfHeight;
-      camera.bottom = -halfHeight;
-      camera.right = halfHeight * aspect;
-      camera.left = -camera.right;
-      camera.updateProjectionMatrix();
       draw();
     }
     function resize() {
       if (!dialog.open || !canvas.clientHeight) return;
       renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+      // Frame the widest spacing once. Moving the slider must never zoom the view.
+      const aspect = canvas.clientWidth / canvas.clientHeight;
+      const halfHeight = Math.max(3.36 / aspect, 4.85);
+      camera.top = halfHeight;
+      camera.bottom = -halfHeight;
+      camera.right = halfHeight * aspect;
+      camera.left = -camera.right;
+      camera.updateProjectionMatrix();
       spacePlanes();
     }
     function rotate(azimuth, elevation = 0) {
