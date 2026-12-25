@@ -352,11 +352,12 @@ html[data-lang="both"] :is(td, th) > span[lang="zh-Hans"] { display: block; colo
 
 /* ---------- 3D event displays (assets/evdisplay.js) ---------- */
 :root {
-  --display-neg: #ff858a;
-  --display-pos: #93afff;
-  --display-neu: #5edaa0;
+  --display-neg: #ff9893;
+  --display-pos: #9dbfff;
+  --display-neu: #8cdebd;
   --display-det: #5b7690;
-  --display-det-hi: #9fbad3;
+  --display-det-hi: #b3c9d2;
+  --display-action: #a9e0d4;
   --display-hover: #213754;
   --display-link: #b8d6ff;
   --thread-amber: #e2b04a;
@@ -365,20 +366,33 @@ html[data-lang="both"] :is(td, th) > span[lang="zh-Hans"] { display: block; colo
   --thread-peach: #ffc093;
 }
 .evd-fig { margin: 22px 0 0; }
-.evd { background: var(--display-bg); color: var(--display-fg); border-radius: var(--r-m); overflow: hidden; }
-.evd-stage { position: relative; aspect-ratio: 16 / 9; min-height: 240px; }
+.evd {
+  container: event / inline-size;
+  --display-bg: #101d26;
+  --display-fg: #ecf3f4;
+  --display-muted: #b3c9d2;
+  background: var(--display-bg); color: var(--display-fg);
+  border-radius: 8px; overflow: hidden;
+}
+.evd:not(.evd-fallback) .evd-stage { background: linear-gradient(155deg, #20343e, #0a151e); }
+.evd-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 240px; }
 .evd-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .evd-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .evd-leader {
   position: absolute; inset: 0 auto auto 0; height: 1px; transform-origin: left center;
   background: currentColor; color: var(--display-det-hi); opacity: .78;
 }
+.evd-leader::before {
+  content: ""; position: absolute; top: -1.5px; left: -2px;
+  width: 4px; height: 4px; background: currentColor; border-radius: 50%;
+}
 .evd-leader.hi { color: var(--hit); }
 .evd-leader.neu { color: var(--display-neu); }
 .evd-labels .lbl {
   position: absolute; left: 0; top: 0; padding: 2px 4px; max-width: calc(100% - 8px);
-  background: var(--display-bg); color: var(--display-fg);
-  font: 500 .78rem/1.3 var(--sans); border-radius: 3px;
+  background: rgb(13 27 36 / .88); color: var(--display-fg);
+  font: 520 clamp(.79rem, 1.52cqi, .93rem)/1.3 var(--sans); border-radius: 3px;
+  font-variant-numeric: tabular-nums;
 }
 .evd .lbl.hi, .evd-hud b { color: var(--hit); }
 .evd :is(.lbl,.evd-hud span).neg { color: var(--display-neg); }
@@ -386,41 +400,86 @@ html[data-lang="both"] :is(td, th) > span[lang="zh-Hans"] { display: block; colo
 .evd :is(.lbl,.evd-hud span).neu { color: var(--display-neu); }
 html[data-lang="both"] .evd-labels .lbl [lang="zh-Hans"] { display: block; }
 .evd-info { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; padding: 12px 14px 16px; }
-.evd-hud { flex: 1 1 24rem; min-width: 0; overflow-wrap: anywhere; font: 500 .83rem/1.55 var(--mono); }
+.evd-hud { flex: 1 1 24rem; min-width: 0; overflow-wrap: anywhere; font: 480 .91rem/1.55 var(--sans); font-variant-numeric: tabular-nums; }
 .evd-hud .m { color: var(--display-det-hi); }
 .evd-hud svg { max-width: 100%; }
 html[data-lang="both"] .evd :is(.evd-hud,.evd-tag) [lang="zh-Hans"]::before { content: " · "; }
-.evd-tag { font: 650 .75rem/1.4 var(--sans); color: var(--display-bg); }
-.evd-tag > span { display: block; padding: 3px 7px; border-radius: 3px; }
-.evd-tag .data { background: var(--display-neu); }
-.evd-tag .toy { background: var(--hit); }
+.evd-tag { font: 650 .73rem/1.5 var(--sans); letter-spacing: .045em; }
+.evd-tag > span { display: block; padding-block: 2px; }
+.evd-tag .data { color: var(--display-neu); }
+.evd-tag .toy { color: var(--hit); }
 .evd-ctl {
-  display: flex; flex-wrap: wrap; gap: 8px 16px;
-  padding: 10px 12px; border-block: 1px solid var(--display-rule);
+  display: flex; flex-wrap: wrap; gap: 8px 14px;
+  padding: 10px 14px;
+  border-block: 1px solid var(--display-rule);
+  background: #14252e;
 }
 .evd-ctl button {
-  overflow-wrap: anywhere;
-  font: 550 .87rem/1.35 var(--sans); color: var(--display-fg); background: transparent;
-  border: 1px solid var(--display-det); padding: 5px 8px; min-height: 44px; border-radius: 6px; cursor: pointer;
+  overflow-wrap: anywhere; text-wrap: balance;
+  font: 550 .88rem/1.32 var(--sans); color: var(--display-fg); background: #233943;
+  padding: 6px 12px; min-height: 44px; min-width: 44px;
+  border: 0; border-radius: 5px; cursor: pointer;
 }
-.evd-ctl button[aria-pressed="true"] { background: var(--display-fg); color: var(--display-bg); }
-.evd-actions { display: flex; flex: 5 1 26rem; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.evd-actions button { flex: 1 1 7rem; min-width: 0; text-wrap: balance; }
-.evd-actions .evd-play { flex-basis: 4rem; }
-.evd-actions .evd-rot { flex-basis: 10rem; }
+.evd-ctl button[aria-pressed="true"], .evd-view[aria-expanded="true"] {
+  background: var(--display-action); color: var(--display-bg);
+}
+.evd-actions, .evd-tray {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;
+}
+.evd-actions { flex: 1 1 auto; }
+.evd-actions button { flex: 0 1 auto; }
+.evd-actions .evd-play {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 50%; padding: 0; margin-inline-end: 4px;
+  color: var(--display-bg); background: var(--display-action);
+}
+.evd-play .ic { width: 22px; height: 22px; fill: currentColor; stroke-width: 1; }
+.evd-actions .evd-play span, .evd-actions:has(.evd-previous) :is(.evd-previous,.evd-next) span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.evd-actions:has(.evd-previous) :is(.evd-previous,.evd-next) {
+  display: grid; place-items: center; padding: 0;
+}
+.evd-actions :is(.evd-next,.evd-previous) .ic { width: 19px; height: 19px; }
+.evd-actions .evd-view { display: none; gap: 7px; align-items: center; justify-content: center; }
+.evd-tray { justify-content: center; gap: 6px 14px; }
+.evd-ctl .evd-rot { background: transparent; color: var(--display-det-hi); font-weight: 500; }
+.evd-ctl .evd-rot[aria-pressed="true"] { color: var(--display-action); background: #1c393b; }
 .evd-camera {
-  display: grid; grid-template-columns: repeat(5,minmax(44px,1fr));
-  gap: 6px; flex: 1 1 244px;
+  display: grid; grid-template-columns: repeat(5,minmax(44px,1fr)); flex: 1 1 220px;
 }
-.evd-camera button { display: grid; place-items: center; padding: 0; }
-.evd-camera svg.ic { width: 21px; height: 21px; }
+.evd-camera button { display: grid; place-items: center; padding: 0; background: transparent; }
+.evd-camera svg.ic, .evd-view .ic { width: 20px; height: 20px; }
 .evd-reverse svg { transform: scaleX(-1); }
 .evd-down svg { transform: scaleY(-1); }
 .evd-camera .evd-reset { color: var(--display-det-hi); }
-.evd-ctl .evd-rot[aria-pressed="true"] { background: #173333; border-color: currentColor; color: var(--ice, #60efda); }
-.evd-ctl button:hover { border-color: var(--display-fg); }
+.evd-ctl button:enabled:hover { background: #32515b; color: white; }
 .evd-ctl button:focus-visible { outline: 2px solid var(--hit); outline-offset: 2px; }
-html[data-lang="both"] .evd-ctl [lang="zh-Hans"] { display: block; }
+html[data-lang="both"] .evd-ctl [lang] { display: block; }
+@container event (max-width: 50rem) {
+  .evd-ctl { padding: 10px; }
+  .evd-actions { flex: 1 1 100%; }
+  .evd-actions .evd-view { display: inline-flex; background: transparent; margin-left: auto; }
+  .evd-actions .evd-view[aria-expanded="true"] { color: var(--display-action); background: #1c393b; }
+  .evd-actions :is(.evd-reveal,.evd-demo,.evd-next) { flex: 1 1 6rem; }
+  .evd-actions:has(.evd-previous) .evd-next { flex: none; }
+  .evd-tray { flex: 1 1 100%; padding-top: 6px; border-top: 1px solid var(--display-rule); }
+  .evd-actions:has(.evd-view[aria-expanded="false"]) + .evd-tray { display: none; }
+}
+@container event (max-width: 26rem) {
+  .evd-actions button { padding-inline: 7px; }
+  .evd-actions .evd-play { margin: 0; }
+  .evd-actions .evd-view > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .evd-actions .evd-view .ic { width: 23px; height: 23px; }
+  .evd-actions :is(.evd-reveal,.evd-demo,.evd-next) { flex-basis: 4.6rem; }
+}
+@container event (max-width: 18rem) {
+  .evd-actions { gap: 4px; }
+  .evd-actions :is(.evd-reveal,.evd-demo) { order: 1; flex-basis: 100%; }
+}
+
 .evd-ctl .evd-scale { flex: 1 1 7rem; min-width: 0; }
 .evd-spin { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .evd-spin button { flex: 1 1 11rem; min-width: 0; text-wrap: balance; }
@@ -429,7 +488,6 @@ html[data-lang="both"] .evd-ctl [lang="zh-Hans"] { display: block; }
   font: 450 .9rem/1.55 var(--sans); color: var(--display-fg); overflow-wrap: anywhere;
 }
 html[data-lang="both"] .evd-glossary [lang="zh-Hans"]::before { content: " / "; }
-.evd-actions:has(.evd-previous) button { flex-basis: 7rem; }
 @media (max-width: 600px) {
   /* Read the current decay next to the model. Keep totals with the plot. */
   [data-scene="w10"]:not(.evd-fallback) { display: flex; flex-direction: column; }
@@ -476,7 +534,6 @@ html[data-lang="both"] :is(.evd-mode-note, .evd-seed summary) [lang="zh-Hans"]::
   .evd-observation { order: -1; margin: 6px 12px 10px; flex: none; }
   .evd-scope { align-self: center; width: min(100% - 24px, 16rem); margin-block: 12px; }
   [data-scene="w05"] .evd-sampling { gap: 6px; }
-  [data-scene="w05"] .evd-actions .evd-rot { flex-basis: 7rem; }
 }
 .evd-sampling > button { flex: 1 1 7rem; min-width: 0; }
 .evd-sampling form { flex: 2 1 25rem; }
@@ -526,8 +583,40 @@ html[data-lang="both"] .evd-fit-data :not(th) > [lang="zh-Hans"]::before { conte
 }
 @media (max-width: 600px) {
   .evd-stage { aspect-ratio: 1; }
-  .evd-actions .evd-demo + .evd-rot { flex-basis: 7rem; }
-  .evd-camera { flex-basis: 100%; }
+}
+[data-scene="muography"]:not(.evd-fallback) .evd-stage {
+  aspect-ratio: 1.94; min-height: 0;
+}
+@container event (max-width: 38rem) {
+  [data-scene="muography"]:not(.evd-fallback) .evd-stage { aspect-ratio: 1.46; min-height: 15.5rem; }
+  .evd-tray .evd-rot { min-height: 44px; }
+}
+/* At large text sizes two translated callouts can no longer sit side by side. */
+@container event (max-width: 12rem) {
+  [data-scene="muography"]:not(.evd-fallback) .evd-stage { min-height: 18rem; }
+}
+.hill-readout {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.hill-readout > span { font-size: .85rem; color: var(--display-det-hi); }
+.hill-readout dl { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: .4rem 2rem; margin: 3px 0; }
+.hill-readout dl > div { display: flex; align-items: baseline; gap: 2px 10px; flex-wrap: wrap; }
+.hill-readout dt { font-size: .95rem; }
+.hill-readout dd { margin: 0; font-size: 1.18rem; font-weight: 600; }
+.hill-readout dd b { color: var(--display-action); }
+[data-scene="muography"] .evd-info { padding: 12px 18px 16px; }
+@container event (max-width: 40rem) {
+  [data-scene="muography"] .evd-info { gap: 4px; padding-inline: 14px; }
+  .hill-readout dl {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(min(5rem,100%),1fr)); gap: 8px;
+    margin: 6px 0; padding-block: 8px; border-block: 1px solid var(--display-rule);
+  }
+  .hill-readout dl > div { flex-direction: column; justify-content: space-between; min-width: 0; }
+  .hill-readout dt { font-size: .81rem; }
+  .hill-readout dd { font-size: 1.25rem; }
+  html[data-lang="both"] .hill-readout dt [lang] { display: block; }
+  html[data-lang="both"] .evd .hill-readout dt [lang="zh-Hans"]::before { content: none; }
 }
 .evd-fallback .evd-stage { aspect-ratio: 640 / 361; min-height: 0; }
 .evd-fallback .evd-poster, .evd-fallback video { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -573,7 +662,7 @@ html[data-lang="both"] :is(.evd-msg, .evd-zoom-hint) span { display: block; }
 .evd-result > [lang] { display: block; max-width: 70ch; }
 html[data-lang="both"] .evd-result strong [lang="zh-Hans"]::before { content: " · "; }
 html[data-lang="both"] .evd-result > [lang="zh-Hans"] { margin-top: 6px; }
-.evd-cap { margin-top: 10px; font: 400 0.8rem/1.55 var(--sans); color: var(--muted); }
+.evd-cap { margin-top: 10px; font: 420 .91rem/1.6 var(--sans); color: var(--muted); }
 .evd-cap b { color: var(--fg); font-weight: 500; }
 [data-scene="muography"] + .evd-cap {
   max-width: 76ch; font-size: .94rem; overflow-wrap: anywhere;

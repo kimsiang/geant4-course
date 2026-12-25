@@ -67,6 +67,34 @@ def check_viewer(page):
     expect(opener).to_be_focused()
 
 
+def check_hill(page):
+    page.goto("/index.html#h-evd")
+    page.locator('[data-setlang="both"]').first.click()
+    stage = page.locator('[data-scene="muography"] .evd-stage')
+    stage.scroll_into_view_if_needed()
+    camera = page.locator(".evd-view")
+    expect(camera).to_be_enabled(timeout=20000)
+    page.evaluate("document.fonts.ready")
+    expect(page.locator(".evd-tray")).to_be_hidden()
+    camera.click()
+    turn = page.locator(".evd-turn")
+    for angle in range(0, 360, 30):
+        # The stage itself used to be wider than its clipped parent at 320 px.
+        assert stage.evaluate("""stage => {
+            const frame = stage.getBoundingClientRect();
+            const labels = [...stage.querySelectorAll('.lbl')].map(el => el.getBoundingClientRect());
+            return frame.width <= stage.parentElement.clientWidth + 1 && labels.length === 4 &&
+                labels.every((r, i) => r.left >= frame.left && r.right <= frame.right &&
+                    r.top >= frame.top && r.bottom <= frame.bottom &&
+                    labels.slice(i + 1).every(s => r.right <= s.left || s.right <= r.left ||
+                        r.bottom <= s.top || s.bottom <= r.top));
+        }"""), f"Hill labels overlap or leave the frame at {angle} degrees"
+        turn.click()
+    page.locator(".evd-reset").press("Escape")
+    expect(camera).to_be_focused()
+    expect(page.locator(".evd-tray")).to_be_hidden()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--chromium", help="Path to an installed Chromium executable")
@@ -84,7 +112,7 @@ def main():
             })""")
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
-            for check in (check_lab, check_provider_change, check_viewer):
+            for check in (check_lab, check_provider_change, check_viewer, check_hill):
                 check(page)
                 assert not errors, errors
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

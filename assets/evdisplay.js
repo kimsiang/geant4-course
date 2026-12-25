@@ -67,6 +67,10 @@
   function bi(o) { return '<span lang="en">' + o.en + '</span><span lang="zh-Hans">' + o.zh + '</span>'; }
   EVD.bi = bi;
 
+  function icon(path) {
+    return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+  }
+
   /* seeded RNG (mulberry32) */
   function rng(seed) {
     var a = seed >>> 0;
@@ -108,9 +112,14 @@
         '<div class="evd-actions">' +
           '<button type="button" disabled class="evd-play"></button>' +
           '<button type="button" disabled class="evd-next">' + bi(next[this.name] || { en: 'Next event', zh: '下一事例' }) + '</button>' +
-          '<button type="button" disabled class="evd-rot" aria-pressed="false"></button>' +
+          '<button type="button" disabled class="evd-view" aria-expanded="false">' +
+            icon('M12 2l8 4.5v8L12 19l-8-4.5v-8L12 2M4 6.5l8 4.5 8-4.5M12 11v8M2 17c1 3 5 5 10 5s9-2 10-5m-4 1 4-1 .2 4') +
+            '<span>' + bi({ en: 'View', zh: '视角' }) + '</span></button>' +
         '</div>' +
-        '<div class="evd-camera" role="group"></div>' +
+        '<div class="evd-tray">' +
+          '<button type="button" disabled class="evd-rot" aria-pressed="false"></button>' +
+          '<div class="evd-camera" role="group"></div>' +
+        '</div>' +
       '</div>' +
       '<div class="evd-info"><div class="evd-tag"></div><div class="evd-hud"></div></div>' +
       '<span class="sr" role="status" aria-atomic="true"></span>';
@@ -124,12 +133,27 @@
     this.btnPlay = el.querySelector('.evd-play');
     this.btnNext = el.querySelector('.evd-next');
     this.btnRot = el.querySelector('.evd-rot');
+    var viewButton = el.querySelector('.evd-view');
+    var tray = el.querySelector('.evd-tray');
+    tray.id = 'camera-' + this.name;
+    viewButton.setAttribute('aria-controls', tray.id);
+    viewButton.addEventListener('click', function () {
+      var expanded = viewButton.getAttribute('aria-expanded') === 'true';
+      viewButton.setAttribute('aria-expanded', String(!expanded));
+    });
+    this.toolbar.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && viewButton.offsetWidth && viewButton.getAttribute('aria-expanded') === 'true') {
+        viewButton.click();
+        viewButton.focus();
+      }
+    });
     if (this.def && this.def.archiveLength) {
       var previous = document.createElement('button');
       previous.type = 'button';
       previous.disabled = true;
       previous.className = 'evd-previous';
-      previous.innerHTML = bi({ en: 'Previous event', zh: '上一事例' });
+      previous.innerHTML = icon('m15 5-7 7 7 7') + bi({ en: 'Previous event', zh: '上一事例' });
+      this.btnNext.insertAdjacentHTML('beforeend', icon('m9 5 7 7-7 7'));
       previous.addEventListener('click', function () {
         var n = self.def.archiveLength();
         self.nextEvent((self.evIndex + n - 1) % n);
@@ -154,7 +178,7 @@
         self.toggleExample();
         self.status.innerHTML = self.hudEl.innerHTML;
       });
-      this.btnRot.before(this.btnExample);
+      viewButton.before(this.btnExample);
     }
     var cameraTools = el.querySelector('.evd-camera');
     var turn = 'M8 4 4 8l4 4M4 8h8c5.5 0 9.5 2.3 9.5 5s-4 5-9.5 5-9.5-2.3-9.5-5';
@@ -172,7 +196,7 @@
       button.disabled = true;
       button.className = 'evd-' + view.name;
       button.setAttribute('aria-keyshortcuts', view.key);
-      button.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + view.icon + '"/></svg>';
+      button.innerHTML = icon(view.icon);
       button.addEventListener('click', function () {
         if (view.name === 'reset') self.controls.reset();
         else self.rotate(view.azimuth || 0, view.elevation || 0);
@@ -196,8 +220,14 @@
     el.setAttribute('role', 'group');
     function localize() {
       var entry = G4C.eventRecordings[self.name];
+      self.setPlayLabel();
       el.setAttribute('aria-label', entry ? G4C.t(entry.title.en, entry.title.zh) : el.getAttribute('data-label'));
       cameraTools.setAttribute('aria-label', G4C.t('Camera view', '相机视角'));
+      viewButton.title = G4C.t('Camera controls', '视角控制');
+      if (self.def && self.def.archiveLength) {
+        self.btnNext.title = G4C.t('Next event', '下一事例');
+        previous.title = G4C.t('Previous event', '上一事例');
+      }
       self.btnRot.setAttribute('aria-label', G4C.t('Drag to rotate', '拖动旋转'));
       views.forEach(function (view) {
         view.button.title = G4C.t(view.en, view.zh);
@@ -214,7 +244,6 @@
     if (window.ResizeObserver) new ResizeObserver(function () { self.resize(); }).observe(this.stage);
     else window.addEventListener('resize', function () { self.resize(); });
     if (document.fonts) document.fonts.addEventListener('loadingdone', function () { self.measureLabels(); });
-    this.setPlayLabel();
     this.rotOn = !coarse;
     this.setRotLabel();
     this.btnPlay.addEventListener('click', function () { self.userPaused = !self.userPaused; self.setPlayLabel(); self.sync(); });
@@ -237,7 +266,9 @@
   };
   Display.prototype.setPlayLabel = function () {
     var paused = this.userPaused;
-    this.btnPlay.innerHTML = bi(paused ? { en: 'Play', zh: '播放' } : { en: 'Pause', zh: '暂停' });
+    this.btnPlay.title = paused ? G4C.t('Play', '播放') : G4C.t('Pause', '暂停');
+    this.btnPlay.innerHTML = icon(paused ? 'M7 4 20 12 7 20Z' : 'M6 5h4v14H6z M14 5h4v14h-4z') +
+      bi(paused ? { en: 'Play', zh: '播放' } : { en: 'Pause', zh: '暂停' });
   };
   Display.prototype.setRotLabel = function () {
     this.btnRot.setAttribute('aria-pressed', this.rotOn ? 'true' : 'false');
@@ -250,7 +281,7 @@
   Display.prototype.start = async function () {
     this.started = true;
     var canvas = this.canvas;
-    var options = { antialias: true, alpha: false, preserveDrawingBuffer: true };
+    var options = { antialias: true, alpha: true, preserveDrawingBuffer: true };
     try {
       var context = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
       if (!context || !this.def) throw new Error('3D unavailable');
@@ -337,9 +368,7 @@
 
   Display.prototype.init = function (context) {
     var self = this, def = this.def;
-    var renderer = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, context: context });
-    var bg = getComputedStyle(document.documentElement).getPropertyValue('--display-bg').trim() || '#10161B';
-    renderer.setClearColor(new THREE.Color(bg), 1);
+    var renderer = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, context: context, alpha: true });
     var scene = new THREE.Scene();
     var cam = def.camera || {};
     var camera = new THREE.PerspectiveCamera(cam.fov || 36, 1.6, cam.near || 0.01, cam.far || 5000);
@@ -602,11 +631,14 @@
     var geo = new THREE.BufferGeometry().setFromPoints(dense);
     var m = T.dashed ? new THREE.LineDashedMaterial({ color: T.color, dashSize: T.dash || L / 40, gapSize: T.gap || L / 60, transparent: true, opacity: T.opacity != null ? T.opacity : 0.9, depthWrite: false })
       : new THREE.LineBasicMaterial({ color: T.color, transparent: true, opacity: T.opacity != null ? T.opacity : 0.95, depthWrite: false });
+    // A sectional view must show paths on both sides of the exposed rock.
+    if (this.def.xray) m.depthTest = false;
     var line = new THREE.Line(geo, m); if (T.dashed) line.computeLineDistances();
     g.add(line);
     var head = null;
     if (T.head !== false) {
       head = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: new THREE.Color(T.headColor || '#ffffff'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      if (this.def.xray) head.material.depthTest = false;
       var hs = T.headSize || L / 30; head.scale.set(hs, hs, 1); g.add(head);
     }
     return { T: T, line: line, head: head, dense: dense, N: N };
@@ -624,6 +656,7 @@
     }
     var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: new THREE.Color(H.color || EVD.C.hit), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
     // Only the crossing carries light. Keep it above translucent detector faces.
+    if (this.def.xray) s.material.depthTest = false;
     s.renderOrder = 2;
     s.position.set(H.pos[0], H.pos[1], H.pos[2]); g.add(s);
     return { H: H, sprite: s };
@@ -674,6 +707,7 @@
     }
     this.pendingDraw = false;
     if (!cameraChanged) this.controls.update();
+    if (this.state.orient) this.state.orient(this.camera);
     this.renderer.render(this.scene, this.camera);
     var w = this.stageWidth, h = this.stageHeight, cam = this.camera;
     if (!w || !h || !(this.cameraMoved || this.labelsChanged)) return;
@@ -712,28 +746,41 @@
       // On a phone a two-line label can cover the detector it describes.
       // Position it on the outer side of its anchor, away from the beam.
       var y = (1 - v.y) * h / 2 - height / 2;
-      if (w < 520) y += (v.y > 0 ? -1 : 1) * (height / 2 + 6);
+      if (w < 520 && !L.el.classList.contains('evd-altitude')) y += (v.y > 0 ? -1 : 1) * (height / 2 + 6);
       var top = Math.max(4, Math.min(h - height - 4, y));
-      // The closest free row is either the anchor or an existing label's edge.
-      var neighbours = placed.filter(function (r) {
-        return left < r.right + 2 && left + width + 2 > r.left;
-      });
-      var row = top, distance = Infinity;
-      function consider(candidate) {
-        var shift = Math.abs(candidate - top);
-        if (w < 520 && (candidate - top) * v.y > 0) shift += height;
-        if (shift >= distance || candidate < 4 || candidate + height > h - 4) return;
-        if (neighbours.some(function (r) {
-          return candidate < r.bottom + 2 && candidate + height + 2 > r.top;
-        })) return;
-        row = candidate;
-        distance = shift;
+      var preferredLeft = left, row = top, distance = Infinity;
+      function tryColumn(x) {
+        if (x < 4 || x + width > w - 4) return;
+        var neighbours = placed.filter(function (r) {
+          return x < r.right + 2 && x + width + 2 > r.left;
+        });
+        function consider(candidate) {
+          var shift = Math.abs(candidate - top) + Math.abs(x - preferredLeft);
+          if (w < 520 && (candidate - top) * v.y > 0) shift += height;
+          if (shift >= distance || candidate < 4 || candidate + height > h - 4) return;
+          if (neighbours.some(function (r) {
+            return candidate < r.bottom + 2 && candidate + height + 2 > r.top;
+          })) return;
+          left = x;
+          row = candidate;
+          distance = shift;
+        }
+        consider(top);
+        neighbours.forEach(function (r) {
+          consider(r.bottom + 3);
+          consider(r.top - height - 3);
+        });
       }
-      consider(top);
-      neighbours.forEach(function (r) {
-        consider(r.bottom + 3);
-        consider(r.top - height - 3);
-      });
+      tryColumn(preferredLeft);
+      // An edge-on view can stack all four bilingual labels over one point.
+      if (distance === Infinity) {
+        tryColumn(4);
+        tryColumn(w - width - 4);
+        placed.forEach(function (r) {
+          tryColumn(r.left - width - 3);
+          tryColumn(r.right + 3);
+        });
+      }
       if (anchor) {
         var ax = (1 + anchor.x) * w / 2, ay = (1 - anchor.y) * h / 2;
         var dx = Math.max(left, Math.min(left + width, ax)) - ax;
