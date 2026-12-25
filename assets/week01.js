@@ -37,7 +37,7 @@
   G.refEps = refEps; /* exposed for checking */
 
   /* ---------- state ---------- */
-  var st = {};
+  var st = {}, previousRun = null;
   var el = function (id) { return document.getElementById(id); };
   var report = G.plotSummary({
     tele: '望远镜事例显示，含侧视图和下层俯视图',
@@ -212,8 +212,36 @@
     el('w1-d-out').textContent = (+el('w1-d').value).toFixed(2) + ' m';
   }
   function restart() { syncLabels(); reset(); shoot(1000); pseudo(); drawAll(); }
-  ['w1-L', 'w1-d'].forEach(function (id) { el(id).addEventListener('input', syncLabels); el(id).addEventListener('change', restart); });
-  el('w1-model').addEventListener('change', restart);
+  var restore = el('b-restore');
+  function restoreRun() {
+    st = previousRun;
+    previousRun = null;
+    el('w1-model').value = st.p.model;
+    el('w1-L').value = st.p.L;
+    el('w1-d').value = st.p.d;
+    el('w1-npe').value = st.p.npe;
+    if (document.activeElement === restore) el('b-1k').focus({ preventScroll: true });
+    restore.hidden = true;
+    syncLabels();
+    drawAll();
+  }
+  function changeSetup() {
+    var p = params();
+    // Repeated slider steps create previews. Keep the full run, including
+    // its RNG closure and plotted history, until the learner adds new data.
+    if (!previousRun || st.run > 1) previousRun = st;
+    var saved = previousRun.p;
+    if (p.model === saved.model && p.L === saved.L && p.d === saved.d) {
+      restoreRun();
+      return;
+    }
+    el('w1-previous').textContent = '(N = ' + previousRun.N.toLocaleString('en') + ')';
+    restore.hidden = false;
+    restart();
+  }
+  restore.addEventListener('click', restoreRun);
+  ['w1-L', 'w1-d'].forEach(function (id) { el(id).addEventListener('input', syncLabels); el(id).addEventListener('change', changeSetup); });
+  el('w1-model').addEventListener('change', changeSetup);
   el('w1-npe').addEventListener('change', function () { st.p.npe = +el('w1-npe').value; pseudo(); drawPE(); });
   el('b-1k').addEventListener('click', function () { shoot(1000); drawAll(); });
   el('b-10k').addEventListener('click', function () { shoot(10000); drawAll(); });

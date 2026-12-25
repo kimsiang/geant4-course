@@ -47,12 +47,12 @@
 
   /* ================================================================ index: muography of a hill */
   (function () {
-    var R = EVD.rng(7), H0 = 32, SIG = 45, TEL = [0, -1.2, 0], VOID = { c: [16, 14, 0], r: 7 }, RHO = 2.65;
+    var H0 = 32, SIG = 45, TEL = [0, -1.2, 0], VOID = { c: [16, 14, 0], r: 7 }, RHO = 2.65;
     function surf(x) { return H0 * Math.exp(-x * x / (2 * SIG * SIG)); }
     var tunnelRadius = 3, halfLength = 45;
     // Distances are measured from the telescope toward the sky along a
     // unit ray. Its origin is inside the tunnel. The muon travels in reverse.
-    function rockPath(p, d, range) {
+    function rockPath(p, d, range, withVoid) {
       var radial = d[0] * d[0] + d[1] * d[1];
       var dot = p[0] * d[0] + p[1] * d[1];
       var gap = tunnelRadius * tunnelRadius - p[0] * p[0] - p[1] * p[1];
@@ -73,12 +73,90 @@
       var centre = x * d[0] + y * d[1] + z * d[2];
       var halfChord = Math.sqrt(Math.max(0, VOID.r * VOID.r - x * x - y * y - z * z + centre * centre));
       var far = Math.min(hi, centre + halfChord);
-      var air = Math.max(0, far - Math.max(wall, centre - halfChord));
+      var air = withVoid ? Math.max(0, far - Math.max(wall, centre - halfChord)) : 0;
       var stop = hi - range;
+      var solid = stop <= wall;
       if (stop < far) stop -= air;
-      return { surface: hi, stop: stop, through: stop <= wall, crossesVoid: air > 0 };
+      return { surface: hi, stop: stop, through: stop <= wall, solid: solid, crossesVoid: air > 0 };
     }
+
+    // The comparison and animation start from the same rays. Keep their
+    // random streams separate so opening the table never advances playback.
+    function incident(random, withVoid) {
+      var th = Math.acos(Math.pow(random(), 1 / 3)) * 0.95, ph = 2 * Math.PI * random();
+      var up = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph) * 0.35];
+      var norm = Math.hypot(up[0], up[1], up[2]);
+      up = up.map(function (v) { return v / norm; });
+      var p = [TEL[0] + (random() - 0.5) * 3, TEL[1] + 0.6, TEL[2] + (random() - 0.5) * 3];
+      var energy = Math.pow(1 - random(), -1 / 1.7);
+      var path = rockPath(p, up, rangeRock(energy) / (RHO * 100), withVoid);
+      return { p: p, up: up, energy: energy, path: path, charge: random() < 0.56 ? 1 : -1, delay: random() * 0.1 };
+    }
+
+    function compareHill(count, withVoid) {
+      var random = EVD.rng(7), edges = [-90, 0, 25, 45, 65, 90];
+      var bins = edges.slice(1).map(function (hi, i) {
+        return { lo: edges[i], hi: hi, rays: 0, solid: 0, arrived: 0 };
+      });
+      for (var i = 0; i < count; i++) {
+        var ray = incident(random, withVoid);
+        var angle = Math.atan2(ray.up[0], ray.up[1]) * 180 / Math.PI;
+        var bin = bins.find(function (b) { return angle < b.hi; });
+        bin.rays++;
+        if (ray.path.solid) bin.solid++;
+        if (ray.path.through) bin.arrived++;
+      }
+      // Removing rock can only turn a stop into an arrival. The paired
+      // difference is Bernoulli. Use its Wilson interval even for zero gains.
+      bins.forEach(function (bin) {
+        var n = bin.rays;
+        if (!n) return;
+        var z = 1.96, gain = (bin.arrived - bin.solid) / n;
+        var centre = n * gain + z * z / 2;
+        var radius = z * Math.sqrt(n * gain * (1 - gain) + z * z / 4);
+        bin.gain = gain;
+        bin.low = Math.max(0, (centre - radius) / (n + z * z));
+        bin.high = Math.min(1, (centre + radius) / (n + z * z));
+      });
+      return bins;
+    }
+
+    // The paired experiment also works alongside the recorded WebGL fallback.
+    document.addEventListener('DOMContentLoaded', function () {
+      var study = document.querySelector('.hill-study');
+      if (!study) return;
+      var fill = study.querySelector('input');
+      var results = study.querySelector('.hill-results');
+      function compare() {
+        var bins = compareHill(20000, !fill.checked);
+        var extra = bins.reduce(function (sum, bin) { return sum + bin.arrived - bin.solid; }, 0);
+        study.querySelector('[role="status"]').innerHTML = bi({
+          en: extra + ' extra arrivals in 20,000 pairs',
+          zh: '20,000 对中多到达 ' + extra + ' 个缪子'
+        });
+        var comparison = fill.checked ? bi({ en: 'solid → filled', zh: '实心 → 填充' }) : bi({ en: 'solid → void', zh: '实心 → 空洞' });
+        var rows = bins.map(function (bin) {
+          var interval = fmt(100 * bin.low, 2) + '–' + fmt(100 * bin.high, 2) + '%';
+          return '<tr><th scope="row">' + bin.lo + '° – ' + bin.hi + '°<small>' + bin.rays + '</small></th>' +
+            '<td>' + bin.solid + ' → ' + bin.arrived + '</td><td><strong>' + fmt(100 * bin.gain, 2) +
+            '%</strong><small>' + (fill.checked ? bi({ en: 'exact', zh: '精确值' }) : interval) + '</small></td></tr>';
+        });
+        results.innerHTML = '<table><thead><tr><th scope="col">' + bi({ en: 'Angle', zh: '角度' }) +
+          '<small>' + bi({ en: 'Pairs', zh: '配对数' }) + '</small></th>' +
+          '<th scope="col">' + bi({ en: 'Arrivals', zh: '到达数' }) +
+          '<small>' + comparison + '</small></th>' +
+          '<th scope="col">' + bi({ en: 'Gain', zh: '增益' }) +
+          '<small>' + bi({ en: '95% interval', zh: '95% 区间' }) + '</small></th></tr></thead><tbody>' +
+          rows.join('') + '</tbody></table>';
+      }
+      study.addEventListener('toggle', function () {
+        if (study.open && !results.firstChild) compare();
+      });
+      fill.addEventListener('change', compare);
+    });
+
     EVD.scene('muography', {
+      compare: compareHill,
       tag: TOY, camera: { pos: [150, 70, 190], target: [0, 8, 0], fov: 34, fitWidth: 230 }, autoRotate: 0.35,
       bloom: { strength: 0.95, radius: 0.5, threshold: 0.1 },
       build: function (A, S) {
@@ -91,20 +169,16 @@
         A.label([VOID.c[0] + 9, VOID.c[1] + 8, 0], { en: 'hidden void', zh: '隐藏空洞' }, 'neu');
         A.label([TEL[0] + 9, TEL[1] - 3, 0], { en: 'muon telescope', zh: '缪子望远镜' }, 'hi');
         A.label([-70, surf(-70) + 10, 0], { en: 'rock, 2.65 g/cm³', zh: '岩石 2.65 g/cm³' });
-        S.n = 0; S.hit = 0; S.voidHits = 0; S.Esum = 0;
+        S.random = EVD.rng(7);
+        S.n = 0; S.hit = 0; S.solid = 0; S.voidHits = 0; S.Esum = 0;
       },
       event: function (i, A, S) {
         var tracks = [], hits = [], outcomes = [], N = 26;
         for (var k = 0; k < N; k++) {
-          var c = Math.pow(R(), 1 / 3), th = Math.acos(c) * 0.95, ph = 2 * Math.PI * R();
-          var up = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph) * 0.35];
-          var nrm = Math.hypot(up[0], up[1], up[2]); up = up.map(function (v) { return v / nrm; });
-          var p0 = [TEL[0] + (R() - 0.5) * 3, TEL[1] + 0.6, TEL[2] + (R() - 0.5) * 3];
-          var E = Math.pow(1 - R(), -1 / 1.7);
-          var path = rockPath(p0, up, rangeRock(E) / (RHO * 100));
+          var ray = incident(S.random, true), up = ray.up, p0 = ray.p, path = ray.path;
           var top = path.surface + 30;
           var start = [p0[0] + up[0] * top, p0[1] + up[1] * top, p0[2] + up[2] * top];
-          var q = R() < 0.56 ? 1 : -1, t0 = k * 0.22 + R() * 0.1;
+          var q = ray.charge, t0 = k * 0.22 + ray.delay;
           if (path.through) {
             tracks.push({ pts: [start, p0], t0: t0, t1: t0 + 0.9, color: qcol(q), headSize: 5, opacity: 0.95, fadeAfter: t0 + 1.4, fadeTo: 0.45 });
             hits.push({ pos: TEL, box: [4.2, 1.4, 4.2], t: t0 + 0.9, color: C.hit, steady: 0, decay: 2.2, fillMax: 0.8 });
@@ -115,22 +189,27 @@
             tracks.push({ pts: [start, stop], t0: t0, t1: t0 + 0.9 * f, color: qcol(q), headSize: 4, opacity: 0.55, fadeAfter: t0 + 1.2, fadeTo: 0.12 });
             hits.push({ pos: stop, t: t0 + 0.9 * f, color: '#A9B7C2', size: 3.5, steady: 0.15, decay: 3 });
           }
-          outcomes.push({ t: hits[k].t, through: path.through, energy: E, viaVoid: path.crossesVoid });
+          outcomes.push({ t: hits[k].t, through: path.through, solid: path.solid, energy: ray.energy, viaVoid: path.crossesVoid });
         }
         return {
           dur: N * 0.22 + 1.2, tracks: tracks, hits: hits, timed: true,
           hud: timedHud(outcomes, function (result) {
             if (result) {
               S.n++;
+              if (result.solid) S.solid++;
               if (result.through) {
                 S.hit++;
                 S.Esum += result.energy;
                 if (result.viaVoid) S.voidHits++;
               }
             }
-            return bi({ en: 'cosmic muons aimed at the telescope', zh: '射向望远镜的宇宙线缪子' }) + '<br>' +
-              '<span class="m">' + bi({ en: 'tracks finished', zh: '已完成径迹' }) + '</span> ' + S.n + ' · <span class="m">' + bi({ en: 'reached the telescope', zh: '到达望远镜' }) + '</span> <b>' + S.hit + '</b>' + (S.n ? ' (' + fmt(100 * S.hit / S.n, 1) + '%)' : '') + '<br>' +
-              '<span class="m">' + bi({ en: 'of which through the void', zh: '其中穿过空洞' }) + '</span> ' + S.voidHits + ' · <span class="m">' + bi({ en: 'mean E of survivors', zh: '存活者平均能量' }) + '</span> ' + (S.hit ? fmt(S.Esum / S.hit, 1) + ' GeV' : '–');
+            return bi({ en: 'completed pairs', zh: '已完成配对' }) + ' ' + S.n + ' · ' +
+              bi({ en: 'arrivals via void', zh: '穿过空洞并到达' }) + ' ' + S.voidHits + '<br>' +
+              bi({ en: 'arrivals with void', zh: '有空洞到达数' }) + ' <b>' + S.hit + '</b> · ' +
+              bi({ en: 'solid rock', zh: '实心山体' }) + ' ' + S.solid + ' · ' +
+              bi({ en: 'extra', zh: '增加' }) + ' +' + (S.hit - S.solid) + '<br>' +
+              '<span class="m">' + bi({ en: 'mean starting energy of survivors', zh: '到达缪子的平均初始动能' }) + '</span> ' +
+              (S.hit ? fmt(S.Esum / S.hit, 1) + ' GeV' : '–');
           })
         };
       }
@@ -195,7 +274,7 @@
 
   /* ================================================================ week 1: two-layer telescope */
   (function () {
-    var R = EVD.rng(21), L = 0.3, D = 0.5;
+    var L = 0.3, D = 0.5;
     function ray(tracks, hits, x0, z0, dx, dz, q, t0) {
       var x1 = x0 + D * dx, z1 = z0 + D * dz;
       var ok = Math.abs(x1) < L / 2 && Math.abs(z1) < L / 2;
@@ -223,6 +302,7 @@
         A.label([L / 2 + 0.13, 0, 0], { en: 'lower layer', zh: '下层' });
         A.line([[-L / 2 - 0.05, 0, L / 2 + 0.05], [-L / 2 - 0.05, D, L / 2 + 0.05]], { color: C.mute, opacity: 0.6 });
         A.label([-L / 2 - 0.12, D / 2, L / 2 + 0.05], 'd = 50 cm');
+        S.random = EVD.rng(21);
         S.N = 0; S.k = 0;
       },
       example: function () {
@@ -238,7 +318,7 @@
         };
       },
       event: function (i, A, S) {
-        var tracks = [], hits = [], outcomes = [], N = 8;
+        var R = S.random, tracks = [], hits = [], outcomes = [], N = 8;
         for (var r = 0; r < N; r++) {
           var th = Math.acos(R()), ph = 2 * Math.PI * R();   // uniform cos(theta)
           var x0 = (R() - 0.5) * L, z0 = (R() - 0.5) * L;
@@ -260,7 +340,8 @@
               estimate = 'ε = ' + fmt(e, 4) + ' ± ' + fmt(sigma, 4);
             }
             return bi({ en: 'completed rays', zh: '已完成径迹' }) + ' N = ' + S.N +
-              ' · ' + bi({ en: 'crossed both', zh: '穿过两层' }) + ' k = <b>' + S.k + '</b><br>' + estimate;
+              ' · ' + bi({ en: 'crossed both', zh: '穿过两层' }) + ' k = <b>' + S.k + '</b><br>' + estimate +
+              '<br><span class="m">' + bi({ en: 'Short tracks continue beyond the view.', zh: '截短的径迹在视野外继续延伸。' }) + '</span>';
           })
         };
       }
@@ -270,18 +351,23 @@
   /* ================================================================ week 2: real Geant4 pion events */
   (function () {
     var NAMES = { 'pi-': ['π⁻', -1], 'mu-': ['μ⁻', -1], 'mu+': ['μ⁺', 1], 'anti_nu_mu': ['ν̄μ', 0], 'nu_mu': ['νμ', 0], 'e-': ['e⁻', -1], 'gamma': ['γ', 0] };
+    // Fit the cube's bounding sphere with 7% clearance at any orbit angle.
+    var side = 3, radius = Math.sqrt(3) * side / 2, fov = 34;
+    var distance = 1.07 * radius / Math.sin(fov * Math.PI / 360);
+    var direction = [3.4, 1.7, 2.2];
+    var eyeScale = distance / Math.hypot.apply(null, direction);
+    var eye = direction.map(function (v) { return v * eyeScale; });
     EVD.scene('w02', {
-      tag: DATA, camera: { pos: [3.4, 1.7, 2.4], target: [0, 0, 0.2], fov: 34, fitWidth: 3.4 }, autoRotate: 0.4,
+      tag: DATA, camera: { pos: eye, fov: fov, fitWidth: 2 * distance * Math.tan(fov * Math.PI / 360) }, autoRotate: 0.4,
       build: function (A) {
-        A.box([0, 0, 0], [3, 3, 3], { color: C.det, opacity: 0.25, fill: false });
-        A.label([0, 1.62, 0], { en: 'world: 3 m cube, empty', zh: 'world：3 m 立方体，空' });
+        A.box([0, 0, 0], [side, side, side], { color: C.det, opacity: 0.52, fill: false });
+        A.label([0, 2.12, 0], { en: 'world: 3 m cube, empty', zh: 'world：3 m 立方体，空' });
         A.sprite([0, 0, -1], 0.08, C.mute);
-        A.label([0, -0.16, -1], { en: 'gun, z = −1 m', zh: '粒子枪 z = −1 m' });
+        A.label([0, -0.49, -1.35], { en: 'gun, z = −1 m', zh: '粒子枪 z = −1 m' });
         A.arrow([0, 0, -1.4], [0, 0, 1], 0.35, { color: C.mute });
       },
       event: function (i, A) {
         var ev = window.EVD_DATA.w02[i % window.EVD_DATA.w02.length], tracks = [], hits = [], lines = [];
-        var byId = {}; ev.forEach(function (t) { byId[t.id] = t; });
         var tEnd = {};
         ev.forEach(function (t) {
           var nm = NAMES[t.p] || [t.p, 0], pts = t.xyz.map(function (p) { return [p[0] / 1000, p[1] / 1000, p[2] / 1000]; });
@@ -334,19 +420,16 @@
         var primary = stepsFor(ev['1']).filter(inView);
         var hits = [], tracks = [], counts = {}, species = {}, secondaries = 0;
         var points = primary.map(function (step) { return step.xyz_cm; });
+        var lengths = EVD.pathLengths(points);
+        var total = lengths[lengths.length - 1] || 1;
         if (points.length > 1) {
-          tracks.push({ pts: points, t0: 0.1, t1: 2.1, color: C.neg, headSize: 0.65, samples: 300 });
+          tracks.push({ pts: points, lengths: lengths, t0: 0.1, t1: 2.1, color: C.neg, headSize: 0.65, samples: 300 });
         }
-        var distance = 0;
         primary.forEach(function (step, j) {
-          if (j) {
-            var a = points[j - 1], b = points[j];
-            distance += Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-          }
-          hits.push({ pos: points[j], t: distance, color: colours[step.process] || C.ink, size: 0.64, steady: 0.95 });
+          var t = 0.1 + 2 * lengths[j] / total;
+          hits.push({ pos: points[j], t: t, color: colours[step.process] || C.hit, size: 0.64, steady: 0.95 });
           if (step.pre_volume === 'Block') counts[step.process] = (counts[step.process] || 0) + 1;
         });
-        hits.forEach(function (h) { h.t = 0.1 + 2 * h.t / (distance || 1); });
 
         // Show the secondary endpoints together after the primary. The
         // archive lacks birth vertices and times, so never join them to it.
@@ -597,15 +680,22 @@
         var L1 = fitLine(zs.slice(0, 3), xs.slice(0, 3)), L2 = fitLine(zs.slice(3), xs.slice(3));
         var pin = [L1.a + L1.b * -ZM, -ZM], pout = [L2.a + L2.b * ZM, ZM];
         var pts = [[L1.a + L1.b * -1.2, 0, -1.2]];
+        var crossings = xs.map(function (x, i) { return [x, 0, zs[i]]; });
+        pts.push.apply(pts, crossings.slice(0, 3));
         for (var k = 0; k <= 30; k++) {   // path inside the magnet: cubic Hermite between the two measured lines
           var s = k / 30, h00 = 2 * s * s * s - 3 * s * s + 1, h10 = s * s * s - 2 * s * s + s, h01 = -2 * s * s * s + 3 * s * s, h11 = s * s * s - s * s;
           pts.push([h00 * pin[0] + h10 * L1.b * 1 + h01 * pout[0] + h11 * L2.b * 1, 0, -ZM + s]);
         }
+        pts.push.apply(pts, crossings.slice(3));
         pts.push([L2.a + L2.b * 1.25, 0, 1.25]);
         var s1 = L1.b / Math.hypot(1, L1.b), s2 = L2.b / Math.hypot(1, L2.b), prec = 0.299792458 * B * 2 * ZM / Math.abs(s2 - s1);
-        var tracks = [{ pts: pts, t0: 0, t1: 1.8, color: C.neg, headSize: 0.08, samples: 220 }];
-        var hits = xs.map(function (x, k) { return { pos: [x, 0, zs[k]], t: 1.8 * (zs[k] + 1.2) / 2.45, color: C.hit, size: 0.09, steady: 0.6 }; });
-        return { dur: 2.3, hold: 1.4, tracks: tracks, hits: hits,
+        var lengths = EVD.pathLengths(pts);
+        var track = { pts: pts, lengths: lengths, t0: 0, t1: 1.8, color: C.neg, headSize: 0.08, samples: 220 };
+        var hits = crossings.map(function (point) {
+          var fraction = lengths[pts.indexOf(point)] / lengths[lengths.length - 1];
+          return { pos: point, t: track.t1 * fraction, color: C.hit, size: 0.09, steady: 0.6 };
+        });
+        return { dur: 2.3, hold: 1.4, tracks: [track], hits: hits,
           hud: function (t) {
             return 'μ⁻ · ' + bi({ en: 'gun', zh: '粒子枪' }) + ' T = <b>' + Number(key) + ' GeV</b> · ' +
               bi({ en: 'true', zh: '真实' }) + ' p = <b>' + fmt(p, 2) + ' GeV/c</b><br>' +

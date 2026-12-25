@@ -24,10 +24,10 @@ def bi(en, zh):
 # scene -> (section title en/zh, aria label, caption en/zh)
 EVD = {
     "muography": (
-        ("Watch a hill filter the sky.", "看一座山如何“过滤”天空。"),
-        "3D animation: cosmic muons fall on a hill with a tunnel and a hidden void; most stop in the rock, a few reach a telescope in the tunnel",
-        ("<b>TOY MODEL.</b> A hill of standard rock (2.65 g/cm³) with a tunnel and a 14 m void. Muons aimed at the telescope have a toy spectrum dN/dE ∝ E<sup>−2.7</sup> above 1 GeV and a cos²θ angular distribution (real sea-level spectra are flatter below about 10 GeV and steepen towards E<sup>−3.7</sup> above about 100 GeV, so the toy overstates transmission through very thick rock); directions are kept close to the drawing plane. A muon reaches the tunnel only if its range, from the PDG standard-rock table, exceeds the rock along its path; otherwise it stops where the range runs out. The telescope is drawn larger than life. Lines of sight through the void cross less rock, so slightly more muons arrive from there: that excess is the muography signal.",
-         "<b>玩具模型。</b>一座标准岩石（2.65 g/cm³）山体，内有隧道和一个 14 m 的空洞。射向望远镜的缪子取玩具能谱 dN/dE ∝ E<sup>−2.7</sup>（1 GeV 以上）和 cos²θ 角分布（真实海平面能谱在 10 GeV 以下更平缓，在约 100 GeV 以上变陡至 E<sup>−3.7</sup>，因此玩具模型高估了很厚岩石的透射）；方向限制在绘图平面附近。只有当缪子的射程（取自 PDG 标准岩石表）大于路径上的岩石厚度时，它才能到达隧道；否则在射程耗尽处停下。望远镜画得比实际大。穿过空洞的视线所经岩石更少，从那里来的缪子会略多一些：这个超出就是缪子成像的信号。"),
+        ("How a hill filters cosmic muons", "山体如何过滤宇宙线缪子"),
+        "Muon paths through a hill with a tunnel and a hidden void",
+        ("<b>Which directions reveal the void?</b> Send each muon through the same hill twice, first with solid rock and then with a 14 m void. Look for extra arrivals at the telescope.",
+         "<b>从哪些方向能看出空洞？</b>让每个缪子两次穿过同一座山，第一次穿过实心岩石，第二次山中有一个直径 14 m 的空洞。找出到达望远镜的缪子增加的方向。"),
     ),
     "shower": (
         ("Where your muons were born.", "你的缪子诞生在哪里。"),
@@ -38,8 +38,8 @@ EVD = {
     "w01": (
         ("Your Monte Carlo, drawn ray by ray.", "把你的蒙特卡罗一条一条画出来。"),
         "Two-layer telescope simulation. Conditional transmission probability is the fraction of tracks crossing the upper layer that also reach the lower layer.",
-        ("<b>TOY MODEL. Conditional transmission probability.</b> Two 30 × 30 cm layers 50 cm apart; directions uniform in cos θ over the downward hemisphere and entry points uniform on the upper layer, exactly as in telescope_transmission.py. Yellow: a layer crossed. The random sample shows ε = k/N and the binomial standard uncertainty. If none or all cross, it gives a one-sided 95% confidence limit. Use “Show a hit” to see a crossing outside the sample. Track colour (more μ⁺ than μ⁻) is decoration.",
-         "<b>玩具模型。双层望远镜的条件透射概率。</b>两层 30 × 30 cm 的探测层相距 50 cm；方向在向下半球内按 cos θ 均匀抽样，入射点在上层均匀分布，与 telescope_transmission.py 完全相同。黄色：穿过了该层。随机样本显示 ε = k/N 及其二项分布标准不确定度。全部穿过或全部未穿过时，显示 95% 单侧置信界限。点击“查看击中示例”可查看一个不计入样本的穿透事例。径迹颜色（μ⁺ 多于 μ⁻）仅作装饰。"),
+        ("<b>TOY MODEL. Conditional transmission probability.</b> Each batch adds eight rays. Yellow flashes mark crossings. A short line means a miss continues outside the view. “Show a hit” suspends the sample until you choose “Back to sample”. The two 30 × 30 cm layers are 50 cm apart. Entry points on the upper layer and downward cos θ are uniform. The readout gives ε = k/N with binomial standard uncertainty or a one-sided 95% confidence limit at either extreme.",
+         "<b>玩具模型。双层望远镜的条件透射概率。</b>每批增加 8 条径迹。黄色闪光表示穿过探测层。未击中下层的短径迹会在视野外继续延伸。点击“查看击中示例”会暂停抽样，选择“返回抽样”即可恢复。两层 30 × 30 cm 的探测层相距 50 cm。上层入射点及向下半球的 cos θ 均匀抽样。显示 ε = k/N 及二项分布标准不确定度，全部穿过或全部未穿过时显示 95% 单侧置信界限。"),
     ),
     "w02": (
         ("Replay your own Geant4 events.", "回放你自己的 Geant4 事例。"),
@@ -76,10 +76,30 @@ EVD = {
 DATA_SCENES = {"w02", "w03", "w07"}
 
 
+def hill_experiment():
+    compare = bi("Compare 20,000 pairs by angle", "按角度比较 20,000 对缪子")
+    control = bi("Fill the void in the comparison", "在对比实验中填满空洞")
+    angle = bi("Angles run from vertical toward the void (+x) in the hill cross-section. Gain is extra arrivals divided by pairs in each angle range. This fixed sample starts with the same rays as the animation.",
+               "在山体截面内，从竖直方向向空洞侧（+x）量角。增益等于各角度区间新增的到达数除以该区间的配对数。该固定样本与动画从同一组缪子开始。")
+    method = bi("Model and uncertainty", "模型与不确定度")
+    assumptions = bi(
+        "This toy model uses standard rock (2.65 g/cm³), the PDG range table and a 1 GeV minimum kinetic energy. The E<sup>−2.7</sup> spectrum overestimates transmission through very thick rock. We sample cos²θ directions, compress the zenith angle by 5% and scale the out-of-plane component by 0.35. The telescope is enlarged.",
+        "本示意模型采用标准岩石（2.65 g/cm³）、PDG 射程表及 1 GeV 的最低动能。E<sup>−2.7</sup> 能谱会高估很厚岩层的透射率。按 cos²θ 抽取方向后，将天顶角压缩 5%，垂直于截面的分量缩至 0.35 倍。图中望远镜已放大。")
+    interval = bi(
+        "Each pair shares a starting energy, direction and target point (seed 7). Removing rock can only increase transmission in this model. A pair adds one if only the void lets the muon through, otherwise zero. The 95% Wilson interval covers sampling uncertainty in this fraction. Two identical hills give exactly zero gain.",
+        "每对缪子的初始动能、方向和目标点相同（种子 7）。在此模型中，移除岩石只会使透射率增加或保持不变。仅在有空洞时到达的配对计 1，其余计 0。95% Wilson 区间反映这一比例的抽样不确定度。两座完全相同的山体给出的增益恒为零。")
+    return (f'<details class="hill-study"><summary>{compare}</summary>'
+            f'<label><input type="checkbox"><span>{control}</span></label>'
+            '<strong role="status" aria-atomic="true"></strong><div class="hill-results"></div>'
+            f'<div>{angle}</div></details>'
+            f'<details class="hill-method"><summary>{method}</summary><div>{assumptions}</div><div>{interval}</div></details>')
+
+
 def evd_figure(scene):
     title, label, cap = EVD[scene]
+    extra = hill_experiment() if scene == "muography" else ""
     return (f'<figure class="evd-fig"><div data-scene="{scene}" data-poster="media/evd-{scene}.gif" data-label="{label}"></div>'
-            f'<figcaption class="evd-cap">{bi(*cap)}</figcaption></figure>')
+            f'<figcaption class="evd-cap">{bi(*cap)}{extra}</figcaption></figure>')
 
 
 def evd_section(scene):

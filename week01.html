@@ -91,7 +91,7 @@
     <p class="cmd">/vis/open TSG<span lang="en">event display</span><span lang="zh-Hans">事例显示</span></p>
     <div>
       <h2 id="h-evd" class="bi"><span lang="en">Your Monte Carlo, drawn ray by ray.</span><span lang="zh-Hans">把你的蒙特卡罗一条一条画出来。</span></h2>
-      <figure class="evd-fig"><div data-scene="w01" data-poster="media/evd-w01.gif" data-label="Two-layer telescope simulation. Conditional transmission probability is the fraction of tracks crossing the upper layer that also reach the lower layer."></div><figcaption class="evd-cap"><span lang="en"><b>TOY MODEL. Conditional transmission probability.</b> Two 30 × 30 cm layers 50 cm apart; directions uniform in cos θ over the downward hemisphere and entry points uniform on the upper layer, exactly as in telescope_transmission.py. Yellow: a layer crossed. The random sample shows ε = k/N and the binomial standard uncertainty. If none or all cross, it gives a one-sided 95% confidence limit. Use “Show a hit” to see a crossing outside the sample. Track colour (more μ⁺ than μ⁻) is decoration.</span><span lang="zh-Hans"><b>玩具模型。双层望远镜的条件透射概率。</b>两层 30 × 30 cm 的探测层相距 50 cm；方向在向下半球内按 cos θ 均匀抽样，入射点在上层均匀分布，与 telescope_transmission.py 完全相同。黄色：穿过了该层。随机样本显示 ε = k/N 及其二项分布标准不确定度。全部穿过或全部未穿过时，显示 95% 单侧置信界限。点击“查看击中示例”可查看一个不计入样本的穿透事例。径迹颜色（μ⁺ 多于 μ⁻）仅作装饰。</span></figcaption></figure>
+      <figure class="evd-fig"><div data-scene="w01" data-poster="media/evd-w01.gif" data-label="Two-layer telescope simulation. Conditional transmission probability is the fraction of tracks crossing the upper layer that also reach the lower layer."></div><figcaption class="evd-cap"><span lang="en"><b>TOY MODEL. Conditional transmission probability.</b> Each batch adds eight rays. Yellow flashes mark crossings. A short line means a miss continues outside the view. “Show a hit” suspends the sample until you choose “Back to sample”. The two 30 × 30 cm layers are 50 cm apart. Entry points on the upper layer and downward cos θ are uniform. The readout gives ε = k/N with binomial standard uncertainty or a one-sided 95% confidence limit at either extreme.</span><span lang="zh-Hans"><b>玩具模型。双层望远镜的条件透射概率。</b>每批增加 8 条径迹。黄色闪光表示穿过探测层。未击中下层的短径迹会在视野外继续延伸。点击“查看击中示例”会暂停抽样，选择“返回抽样”即可恢复。两层 30 × 30 cm 的探测层相距 50 cm。上层入射点及向下半球的 cos θ 均匀抽样。显示 ε = k/N 及二项分布标准不确定度，全部穿过或全部未穿过时显示 95% 单侧置信界限。</span></figcaption></figure>
     </div>
   </section>
 
@@ -214,10 +214,28 @@ hit = (np.abs(x1) &lt; L / 2) &amp; (np.abs(y1) &lt; L / 2)</pre>
     <p class="cmd">/run/beamOn 1000<span lang="en">interactive toy model</span><span lang="zh-Hans">交互玩具模型</span></p>
     <div>
       <h2 id="h-toy" class="bi"><span lang="en">Fire the telescope, then watch the error bar shrink as 1/√N.</span><span lang="zh-Hans">发射径迹，看误差棒按 1/√N 缩小。</span></h2>
-      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">Each button adds events to one growing sample. Change the beam model, <i>L</i> or <i>d</i> to start a new sample. The lower panels repeat the whole experiment 400 times so you can see the spread that σ<sub>ε</sub> predicts.</p>
-      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">每个按钮都往同一个样本里追加事例；改变束流模型、<i>L</i> 或 <i>d</i> 会开始一个新样本。下方的面板把整个实验重复 400 次，让你看到 σ<sub>ε</sub> 所预言的涨落。</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">Add events to the same run. Changing the beam, <i>L</i> or <i>d</i> starts a new sample. Choose “Restore run” to recover the previous settings and counts.</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">每次点击都会追加事例。修改束流、<i>L</i> 或 <i>d</i> 会开始新样本。选择“恢复上次抽样”可找回原设置和计数。</p>
 
-      <div class="display" style="margin-top:20px">
+      <div class="controls w1-setup">
+        <label class="ctl" for="w1-model"><span class="ctl-row"><span lang="en">beam model</span><span lang="zh-Hans">束流模型</span></span><select id="w1-model"></select></label>
+        <label class="ctl" for="w1-L"><span class="ctl-row"><span lang="en">layer side L</span><span lang="zh-Hans">边长 L</span><output id="w1-L-out" for="w1-L">0.30 m</output></span><input id="w1-L" type="range" min="0.05" max="1" step="0.05" value="0.3"></label>
+        <label class="ctl" for="w1-d"><span class="ctl-row"><span lang="en">separation d</span><span lang="zh-Hans">间距 d</span><output id="w1-d-out" for="w1-d">0.50 m</output></span><input id="w1-d" type="range" min="0.05" max="2" step="0.05" value="0.5"></label>
+      </div>
+      <div class="btns w1-run">
+        <button type="button" class="primary" id="b-1k">/run/beamOn 1000</button>
+        <button type="button" id="b-10k">/run/beamOn 10000</button>
+        <button type="button" id="b-100k">/run/beamOn 100000</button>
+        <button type="button" id="b-reset"><span lang="en">Reset (same seed)</span><span lang="zh-Hans">重置（同一种子）</span></button>
+        <button type="button" id="b-restore" hidden><span lang="en">Restore run</span><span lang="zh-Hans">恢复上次抽样</span> <span id="w1-previous"></span></button>
+      </div>
+      <dl class="w1-measurement">
+        <div><dt><span lang="en">Trials</span> <span lang="zh-Hans">抽样数</span> N</dt><dd id="r-N">0</dd></div>
+        <div><dt><span lang="en">Crossed both</span> <span lang="zh-Hans">穿过两层</span> k</dt><dd id="r-k">0</dd></div>
+        <div><dt>ε̂ = k/N</dt><dd id="r-e">—</dd></div>
+        <div><dt>σ<sub>ε</sub></dt><dd id="r-s">—</dd></div>
+      </dl>
+      <div class="display">
         <div class="display-head"><span class="toy">TOY MODEL · <span lang="en">not Geant4</span><span lang="zh-Hans">非 Geant4</span></span><span id="w1-runlabel">Run 0</span></div>
         <canvas id="tele" class="tele" aria-label="Toy telescope event display: side view and top view of the lower layer"></canvas>
         <div class="legend">
@@ -228,26 +246,11 @@ hit = (np.abs(x1) &lt; L / 2) &amp; (np.abs(y1) &lt; L / 2)</pre>
           <span>/random/setSeeds 20261018</span>
         </div>
       </div>
-      <div class="controls">
-        <label class="ctl" for="w1-model"><span class="ctl-row"><span lang="en">beam model</span><span lang="zh-Hans">束流模型</span></span><select id="w1-model"></select></label>
-        <label class="ctl" for="w1-L"><span class="ctl-row"><span lang="en">layer side L</span><span lang="zh-Hans">边长 L</span><output id="w1-L-out" for="w1-L">0.30 m</output></span><input id="w1-L" type="range" min="0.05" max="1" step="0.05" value="0.3"></label>
-        <label class="ctl" for="w1-d"><span class="ctl-row"><span lang="en">separation d</span><span lang="zh-Hans">间距 d</span><output id="w1-d-out" for="w1-d">0.50 m</output></span><input id="w1-d" type="range" min="0.05" max="2" step="0.05" value="0.5"></label>
-      </div>
-      <div class="btns">
-        <button type="button" class="primary" id="b-1k">/run/beamOn 1000</button>
-        <button type="button" id="b-10k">/run/beamOn 10000</button>
-        <button type="button" id="b-100k">/run/beamOn 100000</button>
-        <button type="button" id="b-reset"><span lang="en">Reset (same seed)</span><span lang="zh-Hans">重置（同一种子）</span></button>
-      </div>
       <div class="panels">
         <div>
-          <p class="panel-title"><span lang="en">this sample</span><span lang="zh-Hans">当前样本</span></p>
+          <p class="panel-title"><span lang="en">Check the estimate</span><span lang="zh-Hans">检验估计值</span></p>
           <div class="statbox" role="table" aria-label="Transmission estimate" data-label-zh="透射率估计">
-            <div role="row"><span role="cell"><span lang="en">transmission</span> <span lang="zh-Hans">透射率</span></span></div>
-            <div role="row"><span role="cell"><span lang="en">Entries N</span> <span lang="zh-Hans">总数 N</span></span><span role="cell" id="r-N">0</span></div>
-            <div role="row"><span role="cell"><span lang="en">transmitted k</span><span lang="zh-Hans">透射数 k</span></span><span role="cell" id="r-k">0</span></div>
-            <div role="row"><span role="cell">ε̂ = k/N</span><span role="cell" id="r-e">—</span></div>
-            <div role="row"><span role="cell">σ<sub>ε</sub></span><span role="cell" id="r-s">—</span></div>
+            <div role="row"><span role="cell"><span lang="en">Reference comparison</span> <span lang="zh-Hans">与参考值比较</span></span></div>
             <div role="row"><span role="cell">σ<sub>ε</sub>/ε̂</span><span role="cell" id="r-rel">—</span></div>
             <div role="row"><span role="cell"><span lang="en">ε reference</span><span lang="zh-Hans">ε 参考值</span></span><span role="cell" id="r-ref">—</span></div>
             <div role="row"><span role="cell">(ε̂ − ε<sub>ref</sub>)/σ</span><span role="cell" id="r-pull">—</span></div>

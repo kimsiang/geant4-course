@@ -627,3 +627,43 @@ html[data-lang="both"] .lab-fix summary [lang="zh-Hans"]::before { content: " / 
 @container (min-width: 42rem) {
   .lab-fix { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }
+
+/* Week 1 keeps the estimate in view while learners change the sample. */
+.w1-setup {
+  margin-top: 20px;
+  border-top: 1px solid var(--rule);
+  border-radius: var(--r-m) var(--r-m) 0 0;
+}
+.w1-setup .ctl-row { flex-wrap: wrap; }
+.w1-setup select { min-width: 0; }
+.player .w1-run button { line-height: 1.3; overflow-wrap: anywhere; min-width: 0; }
+.w1-run #b-restore { color: var(--reader-teal); border-color: currentColor; }
+.w1-measurement {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  margin: 0;
+  padding: 14px;
+  gap: 14px;
+  background: var(--display-bg);
+  color: var(--display-fg);
+}
+.w1-measurement dt { font: 500 .87rem/1.4 var(--sans); }
+.w1-measurement dd { margin: 4px 0 0; font: 600 1.15rem/1.25 var(--mono); }
+.w1-measurement #r-e { color: var(--hit); }
+.player .w1-measurement + .display { border-radius: 0; border-top: 1px solid var(--display-rule); }
+@container (min-width: 48rem) {
+  .evd[data-scene="w01"]:not(.evd-fallback) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+  [data-scene="w01"] .evd-info {
+    grid-area: 1 / 2;
+    align-content: center;
+    border-left: 1px solid var(--display-rule);
+    gap: 16px;
+  }
+  [data-scene="w01"] .evd-hud { font-size: .9rem; line-height: 1.65; }
+  [data-scene="w01"] .evd-ctl { grid-column: 1 / -1; display: flex; flex-wrap: wrap; }
+  [data-scene="w01"] .evd-ctl > button { flex: 1 1 auto; }
+}
+[data-scene="w01"] .evd-next:disabled { color: var(--display-muted); cursor: default; }

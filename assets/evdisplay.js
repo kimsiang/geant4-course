@@ -417,6 +417,7 @@
   Display.prototype.toggleExample = function () {
     // Make both flashes visible even when bilingual labels fill the stage.
     this.labelsEl.style.visibility = this.savedSample ? '' : 'hidden';
+    this.btnNext.disabled = !this.savedSample;
     if (this.savedSample) {
       this.discardGroup();
       this.evGroup = this.savedSample.group;
@@ -439,7 +440,11 @@
   };
 
   Display.prototype.nextEvent = function () {
-    if (this.savedSample) return this.toggleExample();
+    // Loop the demonstration until the learner explicitly returns to the sample.
+    if (this.savedSample) {
+      this.t = 0;
+      return;
+    }
     var self = this;
     if (this.evGroup) this.discardGroup();
     this.labels = this.labels.filter(function (L) { if (L.owner === 'event') { L.el.remove(); return false; } return true; });
@@ -469,10 +474,19 @@
     this.updateHud(true);
   };
 
+  // The moving head and the detector flashes use the same distance coordinate.
+  EVD.pathLengths = function (points) {
+    var lengths = [0];
+    for (var i = 1; i < points.length; i++) {
+      var a = points[i - 1], b = points[i];
+      lengths.push(lengths[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+    }
+    return lengths;
+  };
+
   Display.prototype.makeTrack = function (T, g) {
     var pts = T.pts.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); });
-    var cum = [0];
-    for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    var cum = T.lengths || EVD.pathLengths(T.pts);
     var L = cum[cum.length - 1] || 1;
     var N = Math.max(2, Math.min(400, T.samples || 160));
     var dense = [], k = 0;

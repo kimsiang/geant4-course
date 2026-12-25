@@ -58,9 +58,11 @@ function checkTransmission() {
 function checkHill() {
   const scene = scenes.muography;
   const state = prepare(scene);
-  let arrivals = 0, stops = 0;
+  let arrivals = 0, stops = 0, previousHud;
   for (let batch = 0; batch < 20; batch++) {
     const event = scene.event(batch, geometry, state);
+    if (previousHud) assert.equal(event.hud(0), previousHud);
+    previousHud = event.hud(event.dur);
     const count = t => Number(event.hud(t).match(/<b>(\d+)<\/b>/)[1]);
     assert.equal(count(0), arrivals);
     for (const hit of event.hits) {
@@ -80,8 +82,36 @@ function checkHill() {
     assert.equal(count(event.dur), arrivals);
   }
   assert.equal(arrivals + stops, 520);
-  assert.ok(arrivals > 0 && stops > 0);
+  assert.equal(arrivals, 9);
+  const total = (bins, field) => bins.reduce((sum, bin) => sum + bin[field], 0);
+  const start = scene.compare(520, true);
+  assert.equal(total(start, 'arrived'), state.hit);
+  assert.equal(total(start, 'solid'), state.solid);
+  const study = scene.compare(20000, true);
+  const control = scene.compare(20000, false);
+  assert.equal(total(study, 'rays'), 20000);
+  assert.equal(total(study, 'solid'), 155);
+  assert.equal(total(study, 'arrived'), 174);
+  study.forEach((bin, i) => {
+    const filled = control[i];
+    assert.equal(filled.rays, bin.rays);
+    assert.equal(filled.solid, bin.solid);
+    assert.equal(filled.arrived, filled.solid);
+    assert.equal(filled.gain, 0);
+    assert.equal(bin.gain, (bin.arrived - bin.solid) / bin.rays);
+    assert.ok(0 <= bin.low && bin.low <= bin.gain && bin.gain <= bin.high && bin.high <= 1);
+    if (bin.hi <= 0) assert.equal(bin.gain, 0);
+  });
+  assert.equal(study[2].low.toFixed(6), '0.002838');
+  assert.equal(study[2].high.toFixed(6), '0.007975');
+  // A comparison must never advance the animation's random stream.
+  const next = scene.event(20, geometry, state);
+  assert.equal(next.hud(0), previousHud);
+  const continued = scene.compare(546, true);
+  assert.equal(total(continued, 'arrived'), state.hit);
+  assert.equal(total(continued, 'solid'), state.solid);
   console.log('Hill · %d arrivals in sync, %d endpoints in rock', arrivals, stops);
+  console.log('Hill · 20,000 matched rays, 19 extra arrivals with the void and zero in the control');
 }
 
 // Read back the chart vertices and interpolate the crossing independently.
@@ -156,6 +186,17 @@ function checkTriggerSample() {
   console.log('Week 5 · 200 unselected rays and readouts replay identically after a mode switch');
 }
 
+function checkPionFrame() {
+  // Fit every rotation of the cube, even when the viewport is square.
+  const camera = scenes.w02.camera;
+  const radius = Math.hypot(...camera.pos) * Math.sin(camera.fov * Math.PI / 360);
+  assert.ok(radius > 1.5 * Math.sqrt(3), 'one or more world corners may be clipped');
+  for (const track of browser.window.EVD_DATA.w02.flat()) {
+    for (const point of track.xyz) assert.ok(Math.hypot(...point) / 1000 <= radius);
+  }
+  console.log('Week 2 · entire 3 m cube and recorded pion events inside the camera frustum');
+}
+
 function checkLeadReplay() {
   const records = browser.window.EVD_DATA.w03;
   records.forEach((row, i) => {
@@ -187,13 +228,27 @@ function checkSpectrometer() {
     const momentum = Math.sqrt(energy * (energy + 2 * 0.1056583755));
     const hud = event.hud(event.dur);
     assert.equal(event.hits.length, 6);
+    const track = event.tracks[0];
+    const distances = [0];
+    track.pts.slice(1).forEach(([x, y, z], j) => {
+      const a = track.pts[j];
+      distances.push(distances[j] + Math.hypot(x - a[0], y - a[1], z - a[2]));
+    });
+    const length = distances[distances.length - 1];
+    for (const hit of event.hits) {
+      const crossing = track.pts.findIndex(point => point[2] === hit.pos[2]);
+      assert.deepEqual(track.pts[crossing], hit.pos);
+      const travelled = (hit.t - track.t0) * length / (track.t1 - track.t0);
+      assert.ok(Math.abs(travelled - distances[crossing]) < 1e-9);
+    }
     assert.ok(hud.includes('T = <b>' + energy + ' GeV'));
     assert.ok(hud.includes('p = <b>' + momentum.toFixed(2) + ' GeV/c'));
     assert.ok(hud.includes('×20') && hud.includes('20 倍'));
   }
-  console.log('Week 7 · %d kinetic energies and %d momenta verified', energies.length, rows.length);
+  console.log('Week 7 · %d kinetic energies and %d momenta with all six flashes synchronised', energies.length, rows.length);
 }
 
+checkPionFrame();
 checkLeadReplay();
 checkSpectrometer();
 checkTransmission();
