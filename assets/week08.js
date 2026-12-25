@@ -15,28 +15,57 @@
     'w8-hist': '触发事例的 ADC 能谱'
   });
 
+  // Intersect the ray with all three slab intervals in cm. A tangent has
+  // zero path length. A ray may enter the side and never cross the midplane.
+  function slab(x, y, tx, ty, dz, c) {
+    var lo = dz - 0.5, hi = dz + 0.5;
+    function clip(v, slope) {
+      if (!slope) return Math.abs(v) < 5;
+      var a = (-5 - v) / slope, b = (5 - v) / slope;
+      lo = Math.max(lo, Math.min(a, b));
+      hi = Math.min(hi, Math.max(a, b));
+      return hi > lo;
+    }
+    return clip(x, tx) && clip(y, ty) ? (hi - lo) / c : 0;
+  }
+
+  function response(lengths, c, r) {
+    var edep = [0, 0], adc = [0, 0], t = [0, 0];
+    lengths.forEach(function (length, k) {
+      if (length <= 0) return;
+      var z = r.gauss(), moy = -Math.log(z * z + 1e-12);
+      edep[k] = length * Math.max(0.05, 1.78 + 0.086 * moy);
+    });
+    for (var k = 0; k < 2; k++) {
+      var evis = edep[k] / (1 + 0.0126 * 1.9), mu = 25 * evis, pe = 0;
+      if (mu > 30) pe = Math.max(0, Math.round(mu + Math.sqrt(mu) * r.gauss()));
+      else { var L = Math.exp(-mu), p = 1; do { pe++; p *= r(); } while (p > L); pe--; }
+      adc[k] = 50 + 4 * pe + 3 * r.gauss();
+      t[k] = (k ? 20 / c / 29.98 : 0) + 0.5 * r.gauss();
+    }
+    var a0 = adc[0] > 70, a1 = adc[1] > 70, co = a0 && a1 && Math.abs(t[0] - t[1]) < 20;
+    return { edep: edep, adc: adc, t: t, word: (a0 ? 1 : 0) | (a1 ? 2 : 0) | (co ? 4 : 0), trig: co };
+  }
+
   function gen() {
-    var r = G.rng(SEED), ev = [];
+    var r = G.rng(SEED), edge = G.rng(SEED + 1), ev = [];
     for (var i = 0; i < N; i++) {
       var c = Math.pow(r(), 0.25), s = Math.sqrt(1 - c * c), ph = 2 * Math.PI * r();
       var x = (r() * 2 - 1) * 15, y = (r() * 2 - 1) * 15, tx = s / c * Math.cos(ph), ty = s / c * Math.sin(ph);
-      var hit = [false, false], edep = [0, 0], adc = [0, 0], t = [0, 0];
-      [10, 30].forEach(function (dz, k) {
-        var xx = x + tx * dz, yy = y + ty * dz;
-        if (Math.abs(xx) < 5 && Math.abs(yy) < 5) {
-          hit[k] = true;
-          var z = r.gauss(), moy = -Math.log(z * z + 1e-12);
-          edep[k] = Math.max(0.05, (1.78 + 0.086 * moy) / c);
-        }
+      var mid = [10, 30].map(function (dz) {
+        return Math.abs(x + tx * dz) < 5 && Math.abs(y + ty * dz) < 5 ? 1 / c : 0;
       });
-      for (var k = 0; k < 2; k++) {
-        var evis = edep[k] / (1 + 0.0126 * 1.9), mu = 25 * evis, pe = 0;
-        if (mu > 30) pe = Math.max(0, Math.round(mu + Math.sqrt(mu) * r.gauss())); else { var L = Math.exp(-mu), p = 1; do { pe++; p *= r(); } while (p > L); pe--; }
-        adc[k] = 50 + 4 * pe + 3 * r.gauss();
-        t[k] = (k ? 20 / c / 29.98 : 0) + 0.5 * r.gauss();
-      }
-      var a0 = adc[0] > 70, a1 = adc[1] > 70, co = a0 && a1 && Math.abs(t[0] - t[1]) < 20;
-      ev.push({ id: i, thread: 0, edep: edep, adc: adc, t: t, word: (a0 ? 1 : 0) | (a1 ? 2 : 0) | (co ? 4 : 0), trig: co, u: r() });
+      var paths = [slab(x, y, tx, ty, 10, c), slab(x, y, tx, ty, 30, c)];
+      // Pair the finite-volume study with the original midplane exercise.
+      // Its random sequence sets the rays and workers. Re-digitise changed
+      // paths separately so extra Poisson draws cannot change the next ray.
+      var control = response(mid, c, r);
+      var changed = paths[0] !== mid[0] || paths[1] !== mid[1];
+      var record = changed ? response(paths, c, edge) : control;
+      record.id = i; record.thread = 0; record.u = r();
+      record.mid = mid[0] > 0 && mid[1] > 0;
+      record.cross = paths[0] > 0 && paths[1] > 0;
+      ev.push(record);
     }
     return ev;
   }
@@ -56,7 +85,7 @@
       f.sizeKB = Math.round((f.truth * 0.022 + f.daq * 0.06) * 10) / 10;
     });
     /* what read_muons.py sees */
-    var out = [], ok = true, trig = null;
+    var out = [], ok = true, trig = null, geometry = '';
     var main = files.filter(function (f) { return f.name === 'muons.root'; })[0];
     var target = main || (P.readOne ? files[0] : null);
     if (!target) { out.push(['bad', 'FileNotFoundError: muons.root (the run wrote ' + files.map(function (f) { return f.name; }).join(', ') + ')']); ok = false; }
@@ -64,6 +93,11 @@
     else {
       var rows = EV.filter(function (e) { return target.threads === null || e.thread === target.threads; });
       trig = rows.filter(function (e) { return e.trig; });
+      var mid = rows.filter(function (e) { return e.mid; }).length;
+      var crossed = rows.filter(function (e) { return e.cross; }).length;
+      geometry = G.t('Both midplanes ', '穿过两个中面 ') + mid +
+        G.t(' · Both volumes ', ' · 穿过两块闪烁体 ') + crossed +
+        G.t(' · Recorded ', ' · 记录 ') + trig.length;
       var eff = trig.length / rows.length, err = Math.sqrt(eff * (1 - eff) / rows.length);
       out.push([target.threads === null ? 'ok' : 'warn', 'events generated (truth rows)   ' + rows.length + (target.threads === null ? '' : '   ← thread ' + target.threads + ' only, of ' + N)]);
       out.push(['ok', 'events recorded  (daq rows)     ' + trig.length]);
@@ -78,12 +112,12 @@
     if (!target) summary += G.t('Reader cannot find muons.root.', '找不到 muons.root。');
     else if (!target.readable) summary += G.t('No readable trees. Close the file.', '没有可读的数据树，请先关闭文件。');
     else {
-      summary += target.name + G.t(' recorded ', ' 记录了 ') + trig.length + ' / ' + rows.length +
+      summary += geometry + '. ' + target.name + G.t(' recorded ', ' 记录了 ') + trig.length + ' / ' + rows.length +
         G.t(' events. Mean ADC ', ' 个事例。平均 ADC ') + m0.toFixed(1);
       if (P.truthInDaq) summary += G.t('. The DAQ contains simulated truth.', '。DAQ 含有模拟真值。');
     }
     return { P: P, files: files, out: out, ok: ok, summary: summary, lang: G.lang,
-      triggered: trig, filename: target && target.name };
+      geometry: geometry, triggered: trig, filename: target && target.name };
   }
 
   var st;
@@ -150,6 +184,8 @@
   }
   function drawOut() {
     report(st.summary);
+    el('w8-crossings').textContent = st.geometry;
+    el('w8-crossings').hidden = !st.geometry;
     el('w8-out').innerHTML = st.out.map(function (l) { return '<span class="' + (l[0] === 'bad' ? 'bad' : l[0] === 'warn' ? 'p' : '') + '">' + l[1] + '</span>'; }).join('\n');
     /* ADC histogram of the triggered events in what was read */
     var rows = st.triggered;

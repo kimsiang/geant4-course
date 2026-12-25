@@ -26,8 +26,8 @@ EVD = {
     "muography": (
         ("How a hill filters cosmic muons", "山体如何过滤宇宙线缪子"),
         "Muon paths through a hill with a tunnel and a hidden void",
-        ("<b>Which directions reveal the void?</b> Send each muon through the same hill twice, first with solid rock and then with a 14 m void. Look for extra arrivals at the telescope.",
-         "<b>从哪些方向能看出空洞？</b>让每个缪子两次穿过同一座山，第一次穿过实心岩石，第二次山中有一个直径 14 m 的空洞。找出到达望远镜的缪子增加的方向。"),
+        ("Send each muon through the same hill twice, first with solid rock and then with a 14 m void. Look for extra arrivals at the telescope.",
+         "让每个缪子两次穿过同一座山，第一次穿过实心岩石，第二次山中有一个直径 14 m 的空洞。找出到达望远镜的缪子增加的方向。"),
     ),
     "shower": (
         ("Where your muons were born.", "你的缪子诞生在哪里。"),
@@ -56,8 +56,8 @@ EVD = {
     "w05": (
         ("From a passing muon to a trigger decision.", "从一个穿过的缪子到一次触发判定。"),
         "3D animation: a muon crosses two scintillator counters, light travels to a SiPM, pulses appear and the coincidence decides the trigger",
-        ("<b>TOY MODEL.</b> Selected examples try to send a muon through A in 80% of events. Random sample accepts every draw. Switching modes resets the counts. Replay the same seed to repeat the sequence. Both modes use a 30 × 30 cm source, a cos²θ flux and two 10 × 10 × 1 cm counters 20 cm apart. Pulse height scales with path length inside the plastic. Light paths, pulse shapes and noise are illustrative. The shaded gate opens at the first threshold crossing. A trigger requires both pulses to cross the dashed threshold within 20 ns.",
-         "<b>玩具模型。</b>精选示例在 80% 的事例中尝试让缪子穿过 A，随机抽样则保留每次抽取的结果。切换模式会清零计数。使用相同种子可重现事例序列。两种模式均采用 30 × 30 cm 的源平面、cos²θ 角分布和相距 20 cm 的两个 10 × 10 × 1 cm 计数器。脉冲高度与粒子在塑料中的路径长度成正比。光路、脉冲形状及噪声均为示意。阴影表示首次越过阈值后开启的时间窗。两个脉冲越过虚线阈值的时间差小于 20 ns 时触发。"),
+        ("<b>TOY MODEL.</b> Selected examples try to send a muon through A in 80% of events. Random sample accepts every draw. Switching modes resets the counts. Replay the same seed to repeat the sequence. Both modes use a 30 × 30 cm source, a cos²θ flux and two 10 × 10 × 1 cm counters 20 cm apart. Pulse height scales with path length inside the plastic. Light paths, pulse shapes and noise are illustrative. The shaded gate opens at the first threshold crossing. The sample uses a 20 ns window. Freeze the pulses and change the gate to test a different decision without changing the sample.",
+         "<b>玩具模型。</b>精选示例在 80% 的事例中尝试让缪子穿过 A，随机抽样则保留每次抽取的结果。切换模式会清零计数。使用相同种子可重现事例序列。两种模式均采用 30 × 30 cm 的源平面、cos²θ 角分布和相距 20 cm 的两个 10 × 10 × 1 cm 计数器。脉冲高度与粒子在塑料中的路径长度成正比。光路、脉冲形状及噪声均为示意。阴影表示首次越过阈值后开启的时间窗。样本使用 20 ns 的符合窗。冻结脉冲后可调整时间窗，比较触发判据，原样本计数保持不变。"),
     ),
     "w07": (
         ("Six points, one bend, one momentum.", "六个点、一次弯折、一个动量。"),
@@ -68,17 +68,30 @@ EVD = {
     "w10": (
         ("Watch the spin turn, then see where the positron goes.", "看自旋转动，再看正电子飞向哪里。"),
         "Muon spin in copper and the path of the decay positron",
-        ("<b>TOY MODEL.</b> Step to just before decay to read the time and spin angle. The white arrow holds its direction as the positron leaves. A gold line marks the time bin for a hit. Replaying the same event adds no counts. The tf_musr.mac geometry places counters 45 mm above and below the copper target, with B = 10 mT along x. Each microsecond takes 1.1 s on screen. The display samples decays within the first 6.0 µs. The positron direction is drawn from 1 + (1/3) S·n with no energy threshold and no material, on a straight path (in 10 mT a 30 MeV positron curves with a radius of about 10 m). Each 0.1 µs bin with hits shows A(t) = (D − U)/(D + U). Empty bins have no measured asymmetry. The dashed reference averages the 1.3554 MHz model over each bin, weighted by the exponential decay law. Compare this reference with the Geant4 run below.",
-         "<b>玩具模型。</b>跳至衰变前一刻，读取时间和自旋转角。正电子飞出时，白色箭头标出衰变前的自旋方向。金线标出击中对应的时间区间。回放同一事例不会重复计数。按 tf_musr.mac 的设置，铜靶上下 45 mm 处各有一块计数器，B = 10 mT 沿 x 方向。缪子时间的 1 微秒在动画中持续 1.1 秒。演示只抽取前 6.0 µs 内的衰变。正电子方向按 1 + (1/3) S·n 抽样，无能量阈、无材料，沿直线飞行（10 mT 中 30 MeV 正电子的曲率半径约 10 m）。以 0.1 µs 为一组，有计数时显示 A(t) = (D − U)/(D + U)，空组的不对称度未定义。虚线表示按指数衰变规律加权后，1.3554 MHz 参考模型在各组内的平均值。可与下方的 Geant4 运行结果比较。"),
+        ("<b>TOY MODEL.</b> Step to just before decay to read the time and spin angle. The white arrow holds its direction as the positron leaves. A gold line marks the time bin for a hit. Replaying the same event adds no counts. The tf_musr.mac geometry places counters 45 mm above and below the copper target, with B = 10 mT along x. Each microsecond takes 1.1 s on screen. The display samples decays within the first 6.0 µs. The positron direction is drawn from 1 + (1/3) S·n with no energy threshold and no material, on a straight path (in 10 mT a 30 MeV positron curves with a radius of about 10 m). Each 0.1 µs bin with hits shows A(t) = (D − U)/(D + U). Empty bins have no measured asymmetry. The dashes show the expected asymmetry for two 80 mm square counters. The model integrates the 1.3554 MHz spin signal over each counter and time bin, with exponential decay weighting. Compare this reference with the Geant4 run below.",
+         "<b>玩具模型。</b>跳至衰变前一刻，读取时间和自旋转角。正电子飞出时，白色箭头标出衰变前的自旋方向。金线标出击中对应的时间区间。回放同一事例不会重复计数。按 tf_musr.mac 的设置，铜靶上下 45 mm 处各有一块计数器，B = 10 mT 沿 x 方向。缪子时间的 1 微秒在动画中持续 1.1 秒。演示只抽取前 6.0 µs 内的衰变。正电子方向按 1 + (1/3) S·n 抽样，无能量阈、无材料，沿直线飞行（10 mT 中 30 MeV 正电子的曲率半径约 10 m）。以 0.1 µs 为一组，有计数时显示 A(t) = (D − U)/(D + U)，空组的不对称度未定义。虚线表示两块边长 80 mm 的方形计数器所预期的不对称度。模型将 1.3554 MHz 自旋信号按指数衰变规律加权，在各计数器和每个时间区间内积分。可与下方的 Geant4 运行结果比较。"),
     ),
 }
 
 DATA_SCENES = {"w02", "w03", "w07"}
 
 
+def hill_question():
+    prompt = bi("Which angles give the most extra arrivals?", "哪个角度区间新增的到达数最多？")
+    button = bi("Compare 20,000 pairs", "比较 20,000 对")
+    edges = ["−90", "0", "25", "45", "65", "90"]
+    choices = "".join(f'<option value="{i}">{lo}° – {hi}°</option>'
+                      for i, (lo, hi) in enumerate(zip(edges, edges[1:])))
+    return ('<div class="hill-question">'
+            f'<label for="hill-choice">{prompt}</label>'
+            f'<select id="hill-choice"><option value="">—</option>{choices}</select>'
+            f'<button type="button" aria-controls="hill-study" class="hill-compare">{button}</button>'
+            '</div>')
+
+
 def hill_experiment():
-    compare = bi("Compare 20,000 pairs by angle", "按角度比较 20,000 对缪子")
-    control = bi("Fill the void in the comparison", "在对比实验中填满空洞")
+    compare = bi("Fixed sample · 20,000 pairs by angle", "固定样本 · 按角度比较 20,000 对缪子")
+    control = bi("Fill the void in the table only", "仅在表格中填满空洞")
     angle = bi("Angles run from vertical toward the void (+x) in the hill cross-section. Gain is extra arrivals divided by pairs in each angle range. This fixed sample starts with the same rays as the animation.",
                "在山体截面内，从竖直方向向空洞侧（+x）量角。增益等于各角度区间新增的到达数除以该区间的配对数。该固定样本与动画从同一组缪子开始。")
     method = bi("Model and uncertainty", "模型与不确定度")
@@ -88,7 +101,7 @@ def hill_experiment():
     interval = bi(
         "Each pair shares a starting energy, direction and target point (seed 7). Removing rock can only increase transmission in this model. A pair adds one if only the void lets the muon through, otherwise zero. The 95% Wilson interval covers sampling uncertainty in this fraction. Two identical hills give exactly zero gain.",
         "每对缪子的初始动能、方向和目标点相同（种子 7）。在此模型中，移除岩石只会使透射率增加或保持不变。仅在有空洞时到达的配对计 1，其余计 0。95% Wilson 区间反映这一比例的抽样不确定度。两座完全相同的山体给出的增益恒为零。")
-    return (f'<details class="hill-study"><summary>{compare}</summary>'
+    return (f'<details class="hill-study" id="hill-study"><summary>{compare}</summary>'
             f'<label><input type="checkbox"><span>{control}</span></label>'
             '<strong role="status" aria-atomic="true"></strong><div class="hill-results"></div>'
             f'<div>{angle}</div></details>'
@@ -98,7 +111,8 @@ def hill_experiment():
 def evd_figure(scene):
     title, label, cap = EVD[scene]
     extra = hill_experiment() if scene == "muography" else ""
-    return (f'<figure class="evd-fig"><div data-scene="{scene}" data-poster="media/evd-{scene}.gif" data-label="{label}"></div>'
+    question = hill_question() if scene == "muography" else ""
+    return (f'{question}<figure class="evd-fig"><div data-scene="{scene}" data-poster="media/evd-{scene}.gif" data-label="{label}"></div>'
             f'<figcaption class="evd-cap">{bi(*cap)}{extra}</figcaption></figure>')
 
 
@@ -174,7 +188,9 @@ def scripts(s, need_data):
     s = re.sub(r'<script src="assets/(evd-data|evdisplay|evd-scenes)\.js"></script>\n?', '', s)
     tags = ('<script src="assets/evd-data.js"></script>\n' if need_data else '') + \
         '<script src="assets/evdisplay.js"></script>\n<script src="assets/evd-scenes.js"></script>\n'
-    i = s.index('<script src="assets/course.js"></script>') + len('<script src="assets/course.js"></script>\n')
+    anchor = "notebook" if '<script src="assets/notebook.js">' in s else "course"
+    marker = f'<script src="assets/{anchor}.js"></script>\n'
+    i = s.index(marker) + len(marker)
     return s[:i] + tags + s[i:]
 
 

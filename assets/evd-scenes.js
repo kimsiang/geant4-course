@@ -156,9 +156,9 @@
           bi(label) + '</div>';
       }
       var summary = '<div class="evd-pair">' + section(false) + section(true) + '</div>' +
-        bi({ en: 'Matched ray · x–y view', zh: '同一缪子 · x–y 投影' }) + ' · ' + fmt(ray.energy, 2) + ' GeV · ' +
+        bi({ en: 'Selected example · x–y view', zh: '选取的示例 · x–y 投影' }) + ' · ' + fmt(ray.energy, 2) + ' GeV · ' +
         fmt(ray.angle, 2) + '°<br>' +
-        bi({ en: 'Only the void lets this muon reach the telescope. Sample paused.', zh: '有空洞时，这个缪子才能到达望远镜。抽样已暂停。' });
+        bi({ en: 'Only the void lets this muon reach the telescope. This preview adds no counts.', zh: '有空洞时，这个缪子才能到达望远镜。预览不计入抽样。' });
       return { dur: 2.0, hold: 2, pair: ray,
         tracks: [{ pts: [ray.start, ray.arrival], t0: 0, t1: 1.8, color: qcol(ray.charge), headSize: 6 }],
         hits: [{ pos: ray.arrival, t: 1.8, color: C.hit, size: 6, steady: 1 }],
@@ -166,11 +166,36 @@
         hud: function () { return summary; } };
     }
 
+    function jumpToTable() {
+      var study = document.getElementById('hill-study');
+      study.open = true;
+      study.querySelector('summary').focus({ preventScroll: true });
+      study.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+
+    function comparisonLink() {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn hill-compare';
+      button.setAttribute('aria-controls', 'hill-study');
+      button.innerHTML = bi({ en: 'Beyond the 78 recorded pairs · compare 20,000',
+        zh: '录像仅含 78 对 · 比较完整的 20,000 对' });
+      button.onclick = jumpToTable;
+      return button;
+    }
+
     // The paired experiment also works alongside the recorded WebGL fallback.
     document.addEventListener('DOMContentLoaded', function () {
       var study = document.querySelector('.hill-study');
       if (!study) return;
       var fill = study.querySelector('input');
+      var guess = document.getElementById('hill-choice');
+      document.querySelector('.hill-question button').onclick = jumpToTable;
+      function labelChoice() {
+        guess.options[0].textContent = G4C.lang === 'both' ? 'Predict / 预测' : G4C.t('Predict', '预测');
+      }
+      labelChoice();
+      window.addEventListener('g4c:lang', labelChoice);
       var results = study.querySelector('.hill-results');
       var inspect = document.createElement('button');
       inspect.type = 'button';
@@ -195,21 +220,44 @@
       preview.tabIndex = -1;
       preview.hidden = true;
       results.before(inspect, preview);
+      var back = document.createElement('a');
+      back.href = '#hill-choice';
+      back.className = 'hill-back';
+      back.innerHTML = bi({ en: 'Return to your prediction', zh: '返回预测' });
+      study.append(back);
       function compare() {
         var bins = compareHill(20000, !fill.checked);
+        var example = firstGain();
         var extra = bins.reduce(function (sum, bin) { return sum + bin.arrived - bin.solid; }, 0);
         inspect.hidden = !extra;
         preview.hidden = true;
         inspect.innerHTML = bi({ en: 'Inspect one of the ' + extra + ' extra arrivals', zh: '查看 ' + extra + ' 个新增到达中的一个' });
+        var chosen = guess.value === '' ? null : bins[Number(guess.value)];
+        var peak = bins.reduce(function (a, b) { return b.arrived - b.solid > a.arrived - a.solid ? b : a; });
+        var matching = chosen === peak;
+        var range = peak.lo + '°–' + peak.hi + '°';
+        var n = peak.arrived - peak.solid;
+        var verdict = fill.checked ? {
+          en: 'Both columns use solid rock. The animation still shows the void.',
+          zh: '两列均为实心岩石。动画仍显示空洞。'
+        } : {
+          en: (chosen ? (matching ? 'Your prediction matched. ' : 'Your range added ' + (chosen.arrived - chosen.solid) + '. ') : '') +
+            range + ' added the most (' + n + ').',
+          zh: (chosen ? (matching ? '你的预测与结果相符。' : '所选区间新增 ' + (chosen.arrived - chosen.solid) + ' 个。') : '') +
+            range + ' 新增最多（' + n + ' 个）。'
+        };
         study.querySelector('[role="status"]').innerHTML = bi({
-          en: extra + ' extra arrivals in 20,000 pairs',
-          zh: '20,000 对中多到达 ' + extra + ' 个缪子'
+          en: extra + ' extra arrivals in 20,000 pairs. ' + verdict.en,
+          zh: '20,000 对中多到达 ' + extra + ' 个缪子。' + verdict.zh
         });
         var comparison = fill.checked ? bi({ en: 'solid → filled', zh: '实心 → 填充' }) : bi({ en: 'solid → void', zh: '实心 → 空洞' });
         var rows = bins.map(function (bin) {
           var interval = fmt(100 * bin.low, 2) + '–' + fmt(100 * bin.high, 2) + '%';
-          return '<tr><th scope="row">' + bin.lo + '° – ' + bin.hi + '°<small>' + bin.rays + '</small></th>' +
-            '<td>' + bin.solid + ' → ' + bin.arrived + '</td><td><strong>' + fmt(100 * bin.gain, 2) +
+          var marked = !fill.checked && bin.lo <= example.angle && example.angle < bin.hi;
+          var label = marked ? '<small>' + bi({ en: 'Example', zh: '示例' }) + ' ' + fmt(example.angle, 2) + '°</small>' : '';
+          if (bin === chosen) label += '<small>' + bi({ en: 'Your prediction', zh: '你的预测' }) + '</small>';
+          return '<tr' + (marked ? ' class="hill-matched"' : '') + '><th scope="row">' + bin.lo + '° – ' + bin.hi + '°<small>' + bin.rays + '</small>' + label + '</th>' +
+            '<td>' + bin.solid + ' → ' + bin.arrived + '<small>+' + (bin.arrived - bin.solid) + '</small></td><td><strong>' + fmt(100 * bin.gain, 2) +
             '%</strong><small>' + (fill.checked ? bi({ en: 'exact', zh: '精确值' }) : interval) + '</small></td></tr>';
         });
         results.innerHTML = '<table><thead><tr><th scope="col">' + bi({ en: 'Angle', zh: '角度' }) +
@@ -221,9 +269,10 @@
           rows.join('') + '</tbody></table>';
       }
       study.addEventListener('toggle', function () {
-        if (study.open && !results.firstChild) compare();
+        if (study.open) compare();
       });
       fill.addEventListener('change', compare);
+      guess.addEventListener('change', function () { if (study.open) compare(); });
     });
 
     // Sparse stands of trees give the 32 m ridge a scale reference. Batch
@@ -409,20 +458,74 @@
     }
 
 
+    function resetHill(S) {
+      S.random = EVD.rng(7);
+      S.n = 0; S.hit = 0; S.solid = 0; S.voidHits = 0; S.Esum = 0;
+    }
+
+    // Recreate only the current 26-track batch. The counters stored by
+    // timedHud are ahead of the playhead, so save the state before the draw.
+    function saveHill(d) {
+      return { before: d.state.before, index: d.evIndex, time: d.savedSample ? d.savedSample.time : d.t };
+    }
+    function restoreHill(d, saved) {
+      var s = saved.before;
+      Object.assign(d.state, { n: s.n, hit: s.hit, solid: s.solid, voidHits: s.voidHits, Esum: s.Esum, random: EVD.rng(s.seed) });
+      d.userPaused = true;
+      d.setPlayLabel();
+      d.nextEvent(saved.index);
+      d.t = saved.time;
+      d.applyTime(d.t);
+      d.updateHud(true);
+      d.render();
+    }
+    function sampleControls(d, view) {
+      var restart = document.createElement('button');
+      restart.type = 'button';
+      restart.disabled = true;
+      restart.className = 'hill-restart';
+      restart.innerHTML = bi({ en: 'Restart sample', zh: '重新抽样' });
+      restart.onclick = function () {
+        if (d.savedSample) d.toggleExample();
+        d.userPaused = true;
+        d.setPlayLabel();
+        d.sync();
+        resetHill(d.state);
+        d.nextEvent(0);
+        d.render();
+        d.status.innerHTML = bi({ en: 'Sample reset to zero. Press Play or Next 26 muons.', zh: '计数已归零。请播放或选择下一组 26 个缪子。' });
+      };
+      d.counter = document.createElement('span');
+      d.counter.className = 'hill-delta';
+      d.counter.innerHTML = '<span>' + bi({ en: 'Extra arrivals', zh: '新增到达' }) + '</span><b>+0</b>';
+      d.btnNext.after(d.counter);
+      view.before(restart);
+    }
+    function onReadout(d) {
+      if (!d.counter) return;
+      var el = d.hudEl.querySelector('.hill-readout');
+      var n = d.counter.querySelector('b');
+      if (el && n.textContent !== el.dataset.gain) n.textContent = el.dataset.gain;
+      d.counter.classList.toggle('is-preview', !!d.savedSample);
+    }
+
     EVD.scene('muography', {
       compare: compareHill, xray: true, example: matchedPair,
-      exampleTitle: { en: 'Replay first extra arrival', zh: '回放首次新增到达' },
-      tag: TOY, camera: { pos: [113, 107, 263], target: [9, 17, 0], fov: 22, fitWidth: 218 },
+      exampleTitle: { en: 'Preview an example', zh: '预览示例' },
+      checkpoint: saveHill, restore: restoreHill, restart: resetHill, comparisonLink: comparisonLink,
+      sampleControls: sampleControls, onReadout: onReadout,
+      glossary: '<span class="hill-key"><b>μ⁺</b> <b>μ⁻</b> <b>● ' + bi({ en: 'Arrival', zh: '到达' }) + '</b></span>',
+      tag: TOY, camera: { pos: [113, 107, 263], target: [9, 17, 0], fov: 22, fitWidth: 218, maxZoom: 1.6 },
       build: function (A, S) {
         if (A.THREE) buildCutaway(A, S);
         S.tunnel = A.label([-54, -29, 24], { en: 'tunnel', zh: '隧道' }, '', [0, 0, halfLength]);
         A.label([75, 49, 0], { en: 'hidden void', zh: '隐藏空洞' }, 'neu', VOID.c);
         A.label([36, -25, 0], { en: 'muon telescope', zh: '缪子望远镜' }, 'hi', TEL);
         A.label([-68, 45, 0], { en: 'rock, 2.65 g/cm³', zh: '岩石 2.65 g/cm³' }, '', [-52, surf(-52) - 5, 0]);
-        S.random = EVD.rng(7);
-        S.n = 0; S.hit = 0; S.solid = 0; S.voidHits = 0; S.Esum = 0;
+        resetHill(S);
       },
       event: function (i, A, S) {
+        S.before = { n: S.n, hit: S.hit, solid: S.solid, voidHits: S.voidHits, Esum: S.Esum, seed: S.random.checkpoint() };
         var tracks = [], hits = [], outcomes = [], N = 26;
         for (var k = 0; k < N; k++) {
           var ray = incident(S.random, true), up = ray.up, p0 = ray.p, path = ray.path;
@@ -458,7 +561,7 @@
                 if (result.viaVoid) S.voidHits++;
               }
             }
-            return '<div class="hill-readout">' +
+            return '<div class="hill-readout" data-gain="+' + (S.hit - S.solid) + '">' +
               '<span>' + bi({ en: 'Completed pairs', zh: '已完成配对' }) + ' ' + S.n + '</span>' +
               '<dl><div><dt>' + bi({ en: 'With void', zh: '有空洞' }) + '</dt><dd><b>' + S.hit + '</b></dd></div>' +
               '<div><dt>' + bi({ en: 'Solid rock', zh: '实心山体' }) + '</dt><dd>' + S.solid + '</dd></div>' +

@@ -135,6 +135,35 @@ def check_plan_state(page):
     print('Week 12 feedback, jump links, 23 inputs, export and storage recovery passed.')
 
 
+def check_sparse_mean(page):
+    # Even though 250 trials fit within the time budget, a mean is undefined
+    # for a zero-sized accepted sample. Check the visible and exported verdicts.
+    page.locator('#lang-both').click()
+    page.select_option('#w12-kind', 'mean')
+    for key, value in [('eps', '0.1'), ('r', '0.05'), ('prec', '10'), ('sys', '0')]:
+        page.locator('#w12-' + key).fill(value)
+    out = page.locator('#w12-out')
+    en = ['250', '0.25', '77.87%', '21,296', '≥95%', 'Within time budget', 'Precision withheld']
+    zh = ['零有效事例的概率', '暂不报告精度', '21,296', '在时间预算内']
+    assert all(word in out.inner_text() for word in en + zh), out.inner_text()
+    assert not out.locator('.ok').count()
+    assert '77.87%' in page.inner_text('#w12-quick')
+    page.evaluate("G4C.setLang('en')")
+    page.locator('#w12-save').click()
+    report = page.evaluate("G4C.load('w12.plan.v1').r11Report")
+    for lang, words in [('en', en + ['Chernoff']), ('zh', zh + ['切尔诺夫'])]:
+        assert all(word in report[lang] for word in words), report[lang]
+    page.evaluate("G4C.setLang('both')")
+    with page.expect_download() as event:
+        page.locator('#w12-export').click()
+    text = event.value.path().read_text(encoding='utf-8')
+    assert all(report[lang] in text for lang in ['en', 'zh'])
+    page.locator('#w12-prec').fill('1')
+    assert out.locator('.ok').count() and 'Count rule met' in out.inner_text()
+    page.locator('#w12-reset').click()
+    print('Week 12 sparse mean warning, time cost, accepted-count rule and both exports passed.')
+
+
 def check_workflow(page):
     page.evaluate("G4C.setLang('zh')")
     for w in [1280, 390, 320]:
@@ -198,6 +227,7 @@ def planner(chromium):
             assert page.evaluate("document.documentElement.scrollWidth <= 320")
             page.evaluate("document.documentElement.style.fontSize='16px'")
             page.set_viewport_size({'width': 390, 'height': 844})
+            check_sparse_mean(page)
             check_plan_state(page)
             check_workflow(page)
             assert not errors, errors

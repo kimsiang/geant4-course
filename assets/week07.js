@@ -10,6 +10,19 @@
   'use strict';
   var G = window.G4C, SEED = 20261024, KC = 0.299792458;
   var ZP = [-1.0, -0.8, -0.6, 0.6, 0.8, 1.0], ZM0 = -0.5, ZM1 = 0.5, Z0 = -1.2;
+  // x–z slice at y = 0. The field and the silicon share the same half-width.
+  var HALF = 0.50, WORLD = 1.50;
+  // Largest sin(exit angle) that puts the normal-incidence ray on plane 6.
+  // In the field x = L tan(theta/2), then x increases by drift tan(theta).
+  var maxSine = (function () {
+    var lo = 0, hi = 1;
+    for (var i = 0; i < 50; i++) {
+      var mid = (lo + hi) / 2, cos = Math.sqrt(1 - mid * mid);
+      var x = (ZM1 - ZM0) * mid / (1 + cos) + (ZP[5] - ZM1) * mid / cos;
+      if (x <= HALF) lo = mid; else hi = mid;
+    }
+    return lo;
+  })();
   var X0_SI = 0.0937, X0_AIR = 303.9;         /* radiation lengths [m] (PDG) */
   /* our Geant4 11.4 results (1,000 mu- each, sigma_x = 50 um, Si 300 um, B = 1.5 T) */
   var G4RES = [[1.101, 0.0040], [2.103, 0.0031], [5.105, 0.0042], [10.105, 0.0064], [20.105, 0.0113]];
@@ -29,39 +42,59 @@
     var R = P.B > 0 ? p / (KC * P.B) : Infinity;
     var z = Z0, x = 0, s = 0, path = keepPath ? [[z, x]] : null, hits = [];
     var stops = ZP.slice(0, 3).concat([ZM0, 0, ZM1]).concat(ZP.slice(3)).sort(function (a, b) { return a - b; });
-    var zPrev = Z0;
+    var zPrev = Z0, exit = null;
     for (var j = 0; j < stops.length; j++) {
       var zs = stops[j];
       /* move from z to zs, with curvature only inside [ZM0, ZM1] */
       var nsub = keepPath ? 12 : 1;
       for (var k = 1; k <= nsub; k++) {
         var zn = z + (zs - z) * (1 / (nsub - k + 1));
-        var inField = (z >= ZM0 - 1e-9 && zn <= ZM1 + 1e-9) && isFinite(R);
+        var inField = !exit && z >= ZM0 - 1e-9 && zn <= ZM1 + 1e-9 && isFinite(R);
         if (inField) {
-          var s1 = s + (zn - z) / R;
-          // sin(theta) = 1 marks maximum z. End the forward branch at
-          // this exact point instead of creating downstream crossings.
-          if (s1 >= 1) {
-            if (path) path.push([z + R * (1 - s), x + R * Math.sqrt(1 - s * s)]);
-            return { hits: hits, path: path };
+          var s1 = s + (zn - z) / R, cos = Math.sqrt(1 - s * s);
+          // Solve for the side wall on the forward arc before testing the
+          // longitudinal turning point. Truncating the field changes the slope.
+          var cosEdge = cos - (HALF - x) / R;
+          var sinEdge = cosEdge > 0 ? Math.sqrt(1 - cosEdge * cosEdge) : Infinity;
+          if (s1 >= sinEdge) {
+            z += R * (sinEdge - s);
+            x = HALF; s = sinEdge;
+            exit = [z, x, s];
+            if (path) path.push([z, x]);
+          } else if (s1 >= 1) {
+            if (path) path.push([z + R * (1 - s), x + R * cos]);
+            return { hits: hits, path: path, turned: true };
+          } else {
+            x += R * (cos - Math.sqrt(1 - s1 * s1));
+            s = s1;
+            z = zn;
           }
-          x += R * (Math.sqrt(1 - s * s) - Math.sqrt(1 - s1 * s1));
-          s = s1;
-        } else {
-          x += (zn - z) * s / Math.sqrt(1 - s * s);
+        }
+        if (zn > z) {
+          var slope = s / Math.sqrt(1 - s * s);
+          if (Math.abs(x + (zn - z) * slope) >= WORLD) {
+            var edge = Math.sign(slope) * WORLD;
+            if (path) path.push([z + (edge - x) / slope, edge]);
+            return { hits: hits, path: path, exit: exit };
+          }
+          x += (zn - z) * slope;
         }
         z = zn;
         if (path) path.push([z, x]);
       }
       /* scattering kicks */
       var th = Math.asin(s), air = highland(p, (zs - zPrev) / X0_AIR), isPlane = ZP.indexOf(zs) >= 0;
-      var kick = Math.sqrt(air * air + (isPlane ? Math.pow(highland(p, P.tsi / X0_SI), 2) : 0));
+      var active = isPlane && Math.abs(x) <= HALF;
+      var kick = Math.sqrt(air * air + (active ? Math.pow(highland(p, P.tsi / X0_SI), 2) : 0));
       th += kick * r.gauss(); s = Math.sin(th);
-      if (isPlane) hits.push({ z: zs, x: x, xm: x + P.sig * r.gauss() });
+      // Reserve a noise draw at each plane so an edge miss does not
+      // reshuffle all subsequent rays in the common-seed comparison.
+      var smear = isPlane ? r.gauss() : 0;
+      if (active) hits.push({ z: zs, x: x, xm: x + P.sig * smear });
       if (Math.cos(th) <= 0) break;
       zPrev = zs;
     }
-    return { hits: hits, path: path };
+    return { hits: hits, path: path, exit: exit };
   }
   function slope(h) { var zm = 0, xm = 0; h.forEach(function (q) { zm += q.z; xm += q.xm; }); zm /= h.length; xm /= h.length; var a = 0, b = 0; h.forEach(function (q) { a += (q.z - zm) * (q.xm - xm); b += (q.z - zm) * (q.z - zm); }); return { t: a / b, zm: zm, xm: xm }; }
   function recTwo(h, P) {
@@ -114,15 +147,19 @@
     var c = el('w7-display'), r = G.size(c), x = r[0], w = r[1], h = r[2];
     if (!w) return;
     x.fillStyle = G.css('--display-bg'); x.fillRect(0, 0, w, h);
-    var maxX = 0.05; st.show.forEach(function (t) { t.path.forEach(function (q) { maxX = Math.max(maxX, Math.abs(q[1])); }); });
-    var sx = (w - 40) / 2.6, sy = Math.min((h - 50) / (2 * maxX * 1.1), sx * 400);
-    var Zx = function (z) { return 20 + (z - Z0) * sx; }, Xy = function (v) { return h / 2 - v * sy; };
-    x.fillStyle = 'rgba(115,147,255,0.12)'; x.fillRect(Zx(ZM0), 12, (ZM1 - ZM0) * sx, h - 36);
-    x.fillStyle = DFG + '0.55)'; x.font = G.plotFonts.readout; x.textAlign = 'center';
-    var narrow = w < 760;   /* on phones the B label goes on its own line below the view label */
-    x.fillText('B = ' + st.P.B.toFixed(2) + ' T  ' + G.t('(along y, out of the page)', '（沿 y，指出纸面）'), Zx(0), narrow ? 40 : 24);
-    ZP.forEach(function (z) { x.strokeStyle = DFG + '0.5)'; x.beginPath(); x.moveTo(Zx(z), 12); x.lineTo(Zx(z), h - 24); x.stroke(); });
-    x.fillText(G.t('tracker 1', '径迹室 1'), Zx(-0.8), h - 10); x.fillText(G.t('tracker 2', '径迹室 2'), Zx(0.8), h - 10);
+    var maxX = 0.06; st.show.forEach(function (t) { t.path.forEach(function (q) { maxX = Math.max(maxX, Math.abs(q[1])); }); });
+    var font = G.plotFonts.axisTick, fs = parseFloat(font);
+    var top = Math.min(0.32 * h, fs * 3 + 13), bottom = h - fs - 10;
+    var sx = (w - 40) / 2.4, sy = (bottom - top) / (2 * maxX * 1.08);
+    var Zx = function (z) { return 20 + (z - Z0) * sx; }, Xy = function (v) { return (top + bottom) / 2 - v * sy; };
+    var edgeTop = Math.max(top, Xy(HALF)), edgeBottom = Math.min(bottom, Xy(-HALF));
+    x.fillStyle = 'rgba(115,147,255,0.17)'; x.fillRect(Zx(ZM0), edgeTop, (ZM1 - ZM0) * sx, edgeBottom - edgeTop);
+    x.fillStyle = DFG + '0.88)'; x.font = font; x.textAlign = 'center';
+    x.fillText('Bᵧ = ' + st.P.B.toFixed(2) + ' T ' + G.t('· out of page', '· 指出纸面'), w / 2, top - 6, w - 20);
+    ZP.forEach(function (z) { x.strokeStyle = DFG + '0.72)'; x.beginPath(); x.moveTo(Zx(z), edgeTop); x.lineTo(Zx(z), edgeBottom); x.stroke(); });
+    x.fillText(G.t('tracker 1', '径迹室 1'), Zx(-0.8), h - 6, w * 0.36);
+    x.fillText(G.t('tracker 2', '径迹室 2'), Zx(0.8), h - 6, w * 0.36);
+    x.save(); x.beginPath(); x.rect(0, top, w, bottom - top); x.clip();
     st.show.forEach(function (t, i) {
       var last = i === st.show.length - 1;
       x.globalAlpha = last ? 1 : 0.35; x.strokeStyle = trackColor; x.lineWidth = last ? 2 : 1;
@@ -137,9 +174,8 @@
         }
       }
     });
-    x.globalAlpha = 1;
-    x.fillStyle = DFG + '0.5)'; x.textAlign = 'left';
-    x.fillText(G.t('top view · z → , x ↑ (x scale ×', '俯视图 · z →，x ↑（x 比例 ×') + +(sy / sx).toPrecision(2) + ')', 10, 24);
+    x.restore();
+    x.fillText(G.t('z →  x ↑  ·  x scale ×', 'z →  x ↑  ·  横向比例 ×') + +(sy / sx).toPrecision(2), w / 2, fs + 4, w - 16);
   }
   function drawHist() {
     var P = st.P, dth = KC * P.B * (ZM1 - ZM0) / P.p;
@@ -147,9 +183,11 @@
     var status = el('w7-acceptance');
     status.textContent = G.t('Six-hit fits ', '六点拟合 ') + count + ' / ' + st.N +
       G.t(' · last displayed track ', ' · 最后一条显示径迹 ') + last.hits.length + ' / 6 ' + G.t('hits', '个击中点');
+    if (last.exit) status.textContent += G.t(' · side exit at z = ', ' · 从磁铁侧面离开，z = ') + last.exit[0].toFixed(3) + ' m';
+    if (last.turned) status.textContent += G.t(' · turned inside magnet', ' · 在磁铁内折返');
     if (count < st.N) status.textContent += G.t(
-      '. Tracks that turn back cannot reach all six planes. Only complete tracks enter the fit. Raise the momentum or lower the field.',
-      '。折返的径迹无法到达全部六个平面。只拟合完整径迹。请提高动量或降低磁场。');
+      '. Only hits within ±0.50 m count. Raise momentum or lower the field to reach all six sensors.',
+      '。只记录 ±0.50 m 以内的击中。请提高动量或降低磁场，使径迹穿过全部六个传感器。');
     G.showPlot(el('w7-hist'), count >= 2);
     if (count < 2) {
       ['w7-defl', 'w7-meas', 'w7-ms', 'w7-tot', 'w7-bias', 'w7-sd'].forEach(function (id) { el(id).textContent = '—'; });
@@ -168,8 +206,8 @@
     el('w7-tot').textContent = (100 * Math.sqrt(meas * meas + ms * ms)).toFixed(2) + ' %';
     el('w7-bias').textContent = (100 * median(st.res)).toFixed(2) + ' %';
     el('w7-sd').textContent = (100 * sd).toFixed(2) + ' %';
-    // A few scattered tracks may still pass even if the nominal ray turns.
-    if (dth >= 1) ['w7-meas', 'w7-ms', 'w7-tot'].forEach(function (id) { el(id).textContent = '—'; });
+    // Near an aperture cut only the accepted tail may remain.
+    if (dth > maxSine) ['w7-defl', 'w7-meas', 'w7-ms', 'w7-tot'].forEach(function (id) { el(id).textContent = '—'; });
     report(status.textContent + '. ' + G.t('Deflection ', '偏转角 ') + el('w7-defl').textContent +
       G.t('. Predicted resolution ', '。预期分辨率 ') + el('w7-tot').textContent +
       G.t(', residual spread ', '，残差标准差 ') + el('w7-sd').textContent);
@@ -180,7 +218,7 @@
     el('w7-omitted').textContent = st.omitted.length ?
       G.t('Fewer than two six-hit fits at ', '六点拟合不足两条的动量为 ') + st.omitted.join(', ') + ' GeV/c.' : '';
     var plot = G.loglog(el('w7-curve'), {
-      lineLo: KC * P.B * (ZM1 - ZM0),
+      lineLo: KC * P.B * (ZM1 - ZM0) / maxSine,
       xlo: 0.3, xhi: 200, ylo: 1e-4, yhi: 1, pts: pts,
       line: function (pp) { var d = KC * P.B / pp, m = Math.SQRT2 * P.sig / Math.sqrt(0.08) / d, s = Math.sqrt(4 * Math.pow(highland(pp, P.tsi / X0_SI), 2) + Math.pow(highland(pp, 1.2 / X0_AIR), 2)) / d; return Math.sqrt(m * m + s * s); },
       xlabel: 'p [GeV/c]', ylabel: 'σ_p / p', lineLabel: G.t('measurement ⊕ scattering', '测量 ⊕ 散射')
@@ -202,7 +240,11 @@
     el('w7-t-out').textContent = Math.round(P.tsi * 1e6) + ' µm Si';
   }
   function run() { sync(); simulate(); drawAll(); }
-  ['w7-p', 'w7-B', 'w7-sig', 'w7-t'].forEach(function (id) { el(id).addEventListener('input', sync); el(id).addEventListener('change', run); });
+  function preview() {
+    sync();
+    el('w7-acceptance').textContent = G.t('Release the slider to update the fit.', '松开滑块后更新拟合。');
+  }
+  ['w7-p', 'w7-B', 'w7-sig', 'w7-t'].forEach(function (id) { el(id).addEventListener('input', preview); el(id).addEventListener('change', run); });
   el('w7-method').addEventListener('change', run);
   function fillMethod() {
     var v = el('w7-method').value || 'two';
@@ -215,7 +257,7 @@
   G.quiz(el('quiz'), 'w07', [
     { prompt: { en: 'A 10 GeV/c muon crosses a 1 m, 1.5 T dipole. What is its deflection angle?', zh: '10 GeV/c 缪子穿过 1 m、1.5 T 的二极磁铁，偏转角是多少？' },
       opts: [{ en: '4.5 mrad', zh: '4.5 mrad' }, { en: '45 mrad', zh: '45 mrad' }, { en: '0.45 rad', zh: '0.45 rad' }, { en: '1.5 mrad', zh: '1.5 mrad' }],
-      a: 1, why: { en: 'Δθ ≈ 0.2998 · B · L / p = 0.2998 × 1.5 × 1 / 10 = 0.045 rad. Over the 0.6 m from the magnet to plane 5 that is a 27 mm sideways shift, measured with 50 µm planes.', zh: 'Δθ ≈ 0.2998 · B · L / p = 0.2998 × 1.5 × 1 / 10 = 0.045 rad。从磁铁到第 5 个平面的 0.6 m 内，横向偏移 27 mm，用 50 µm 分辨率的平面测量。' } },
+      a: 1, why: { en: 'Δθ ≈ 0.2998 · B · L / p = 0.2998 × 1.5 × 1 / 10 = 0.045 rad. Plane 6 (copy 5) is 0.5 m past the magnet exit. The drift adds 0.5 m × 45 mrad ≈ 22.5 mm to the displacement in the magnet.', zh: 'Δθ ≈ 0.2998 · B · L / p = 0.2998 × 1.5 × 1 / 10 = 0.045 rad。第 6 个平面（副本编号 5）距磁铁出口 0.5 m。在磁铁内的偏移之外，这段漂移还增加 0.5 m × 45 mrad ≈ 22.5 mm 的横向偏移。' } },
     { prompt: { en: 'At high momentum, which term dominates σ<sub>p</sub>/p, and how does it scale?', zh: '高动量时，σ<sub>p</sub>/p 中哪一项占主导？如何标度？' },
       opts: [{ en: 'Multiple scattering, constant in p', zh: '多次散射，与 p 无关' }, { en: 'Position measurement, growing ∝ p', zh: '位置测量，∝ p 增长' }, { en: 'Energy loss, ∝ 1/p', zh: '能量损失，∝ 1/p' }, { en: 'Field integration, ∝ p²', zh: '场积分，∝ p²' }],
       a: 1, why: { en: 'The deflection falls as 1/p while the angle error from 50 µm hits stays fixed, so that term grows ∝ p. Scattering angles also fall as 1/p, so the scattering term is flat. Our Geant4 runs show 0.31% at 2 GeV rising to 1.13% at 20 GeV.', zh: '偏转角按 1/p 减小，而 50 µm 测点带来的角度误差不变，所以这一项 ∝ p 增长。散射角也按 1/p 减小，所以散射项与 p 无关。我们的 Geant4 结果：2 GeV 时 0.31%，20 GeV 时升至 1.13%。' } },

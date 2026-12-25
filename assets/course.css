@@ -400,6 +400,11 @@ html[data-lang="both"] :is(td, th) > span[lang="zh-Hans"] { display: block; colo
 }
 .evd:not(.evd-fallback) .evd-stage { background: linear-gradient(155deg, #20343e, #0a151e); }
 .evd-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 240px; }
+.evd-loading:not([hidden]) {
+  position: absolute; inset: 0; display: grid; align-content: center; justify-items: center;
+  background: var(--display-bg); color: var(--display-action);
+  padding: 1rem; text-align: center; overflow-wrap: anywhere;
+}
 .evd-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .evd-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .evd-leader {
@@ -473,13 +478,16 @@ html[data-lang="both"] :is(.evd-archive, .evd-steps, .evd-branch) [lang="en"] + 
   display: grid; place-items: center; padding: 0;
 }
 .evd-actions :is(.evd-next,.evd-previous) .ic { width: 19px; height: 19px; }
-.evd-actions .evd-view { display: none; gap: 7px; align-items: center; justify-content: center; }
-.evd-tray { justify-content: center; gap: 6px 14px; }
+.evd-actions .evd-view { display: inline-flex; margin-inline-start: auto; gap: 7px; align-items: center; justify-content: center; }
+.evd-tray { flex: 1 0 100%; justify-content: center; gap: 6px 14px; border-top: 1px solid var(--display-rule); padding-top: 6px; }
+.evd-actions:has(.evd-view[aria-expanded="false"]) + .evd-tray { display: none; }
 .evd-ctl .evd-rot { background: transparent; color: var(--display-det-hi); font-weight: 500; }
 .evd-ctl .evd-rot[aria-pressed="true"] { color: var(--display-action); background: #1c393b; }
 .evd-camera {
   display: grid; grid-template-columns: repeat(5,minmax(44px,1fr)); flex: 1 1 220px;
 }
+[data-scene="muography"] .evd-camera { display: flex; flex-wrap: wrap; justify-content: center; max-width: 30rem; gap: 3px; }
+[data-scene="muography"] .evd-camera button { flex: 1 0 44px; }
 .evd-camera button { display: grid; place-items: center; padding: 0; background: transparent; }
 .evd-camera svg.ic, .evd-view .ic { width: 20px; height: 20px; }
 .evd-reverse svg { transform: scaleX(-1); }
@@ -496,7 +504,6 @@ html[data-lang="both"] .evd-ctl [lang] { display: block; }
   .evd-actions :is(.evd-reveal,.evd-demo,.evd-next) { flex: 1 1 6rem; }
   .evd-actions:has(.evd-previous) .evd-next { flex: none; }
   .evd-tray { flex: 1 1 100%; padding-top: 6px; border-top: 1px solid var(--display-rule); }
-  .evd-actions:has(.evd-view[aria-expanded="false"]) + .evd-tray { display: none; }
 }
 @container event (max-width: 26rem) {
   .evd-actions button { padding-inline: 7px; }
@@ -810,6 +817,62 @@ html[data-lang="both"] :is(.hill-study, .hill-method) :is(summary,label,strong) 
 }
 html[data-lang="both"] .hill-results [lang] { display: block; }
 .evd-cap :is(.hill-study, .hill-method) { border-bottom: 1px solid var(--line); }
+/* Muography. Keep the choice, experiment and comparison together. */
+.hill-question {
+  display: flex; gap: .45rem .8rem; align-items: center; flex-wrap: wrap;
+  margin-top: .9rem; font: 520 1rem/1.45 var(--sans);
+}
+.hill-question label { flex: 1 1 21rem; text-wrap: balance; }
+.hill-question select, .hill-compare {
+  min-height: 44px; max-width: 100%; padding: .48rem .8rem;
+  border: 1px solid var(--line-strong); border-radius: 5px; font: inherit;
+  background: var(--surface); color: var(--fg); cursor: pointer;
+}
+.hill-question select { width: auto; min-width: min(9rem, 100%); }
+.hill-question .hill-compare { color: var(--accent); font-weight: 630; border-color: currentColor; }
+.hill-compare:hover, .hill-back:hover { text-decoration: underline; }
+.hill-compare:focus-visible, .hill-question select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+html[data-lang="both"] :is(.hill-question, .hill-compare, .hill-back) [lang] { display: block; }
+@media (min-width: 900px) and (min-height: 580px) {
+  .is-home [data-scene="muography"]:not(.evd-fallback) .evd-stage {
+    max-height: max(310px, calc(100dvh - var(--tb-h, 68px) - 245px));
+  }
+}
+@media (max-width: 550px) {
+  .hill-question select { flex: 1 1 6rem; min-width: min(7.75rem, 100%); padding-inline: .3rem; }
+  .hill-question .hill-compare { flex: 1 1 9rem; padding-inline: .35rem; text-wrap: balance; }
+}
+.hill-question + .evd-fig { margin-top: 12px; }
+.hill-back { display: inline-block; min-height: 44px; padding-block: 10px; color: var(--accent); text-decoration: underline; }
+.hill-results .hill-matched th { box-shadow: inset 3px 0 var(--accent); padding-left: 10px; }
+.hill-results tr.hill-matched { background-color: var(--accent-soft); }
+.hill-results .hill-matched small:last-child { font-weight: 650; color: var(--accent); }
+.hill-results :is(th,td) { overflow-wrap: anywhere; }
+.hill-delta {
+  display: flex; flex-wrap: wrap; gap: 3px 9px; align-items: center; min-width: 0;
+  padding-inline: 10px 18px; font: 520 .9rem/1.3 var(--sans);
+  color: var(--display-fg); font-variant-numeric: tabular-nums;
+}
+.hill-delta b { font-size: 1.15rem; color: var(--hit); }
+.hill-delta.is-preview b { color: var(--display-muted); }
+.hill-key { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; }
+.hill-key b { color: var(--hit); font-weight: 570; }
+.hill-key b:first-child { color: var(--display-pos); }
+.hill-key b:nth-child(2) { color: var(--display-neg); }
+.evd-fallback .hill-compare { margin: 6px 14px 15px; max-width: calc(100% - 28px); background: transparent; color: var(--display-action); border-color: currentColor; white-space: normal; text-align: start; overflow-wrap: anywhere; }
+.evd-fallback .hill-compare:focus-visible { outline-color: var(--hit); }
+.evd-actions .hill-restart { background: transparent; color: var(--display-det-hi); }
+@container event (max-width: 45rem) {
+  .hill-delta { padding-inline: 5px; flex: 1 1 4.5rem; justify-content: end; }
+  [data-scene="muography"] .evd-actions .evd-next { flex: 0 1 7rem; }
+  [data-scene="muography"] .evd-actions .evd-demo { flex: 1 1 35%; order: 0; }
+  [data-scene="muography"] .evd-actions .hill-restart { flex: 1 1 24%; }
+}
+@container event (max-width: 24rem) {
+  .hill-delta { font-size: .84rem; }
+  [data-scene="muography"] .evd-actions .evd-next { flex-basis: 32%; }
+}
+
 .hill-study { margin-top: 8px; }
 .evd-cap :is(.hill-study, .hill-method) > summary {
   min-height: 44px; padding: 10px 0; font-weight: 600; color: var(--accent); cursor: pointer;
