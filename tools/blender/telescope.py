@@ -226,10 +226,17 @@ def coordinate(point):
 # The same projected ray is used for the animated hit positions.
 beam = mat_emit('Muon', (1, .21, .014), 12)
 core = mat_emit('Ionisation', (1, .47, .045), 68)
-for z in levels:
+for index, z in enumerate(levels):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=.068, location=trajectory(z))
     bpy.context.object.data.materials.append(core)
-    print('Hit UV', z, coordinate(trajectory(z)))
+    # Reproduce the projected strips in assets/telescope.js after a geometry change.
+    x, y, _ = trajectory(z)
+    row = [coordinate(trajectory(z))[1]]
+    for side in (1, -1):
+        tip = (x, side * 1.545, z) if index % 2 else (side * 2.225, y, z)
+        u, v = coordinate(tip)
+        row.extend([round((u - .5) * 1.2, 5), round(.5 - v, 5)])
+    print('Strip', index, row)
 direction = Vector(trajectory(1))
 bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=.012, depth=14)
 bpy.context.object.rotation_euler = direction.to_track_quat('Z', 'Y').to_euler()

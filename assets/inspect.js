@@ -1,0 +1,305 @@
+/* On-demand viewer for the four planes exported by tools/blender/telescope.py. */
+(function () {
+  'use strict';
+  const opener = document.querySelector('.open-model');
+  if (!opener) return;
+
+  const poster = 'media/brand/telescope.webp';
+  const dialog = document.createElement('dialog');
+  if (!dialog.showModal) {
+    opener.addEventListener('click', () => location.assign(poster));
+    return;
+  }
+
+  const bi = (en, zh) => G4C.bi({ en, zh });
+  const icon = path => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
+    fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="${path}"/></svg>`;
+  const turn = icon('M8 4 4 8l4 4M4 8h8c5.5 0 9.5 2.3 9.5 5s-4 5-9.5 5-9.5-2.3-9.5-5');
+  opener.setAttribute('aria-haspopup', 'dialog');
+  dialog.className = 'model-inspector';
+  dialog.setAttribute('aria-labelledby', 'model-title');
+  dialog.innerHTML = `
+    <div class="model-head">
+      <div>
+        <h2 id="model-title">${bi('Muon telescope', '缪子望远镜')}</h2>
+        <div class="model-caption">${bi('Illustrative geometry', '几何示意')}</div>
+      </div>
+      <button class="model-close" type="button" autofocus>${icon('M6 6l12 12M18 6 6 18')}</button>
+    </div>
+    <div class="model-stage">
+      <canvas tabindex="0" role="img"></canvas>
+      <img alt="" hidden>
+      <div role="status"></div>
+    </div>
+    <div class="model-tools">
+      <div class="model-hint">${bi('Drag to rotate · Pinch or scroll to zoom', '拖动旋转，双指或滚轮缩放')}</div>
+      <div class="model-bar">
+        <label for="plane-spacing">${bi('Plane spacing', '探测面间距')}</label>
+        <input id="plane-spacing" type="range" min="100" max="200" step="5" value="100">
+        <output for="plane-spacing">1.00×</output>
+        <div class="model-actions">
+          <button class="model-left" type="button">${turn}</button>
+          <button class="model-right" type="button">${turn}</button>
+          <button class="model-reset" type="button">
+            ${icon('M3 4v6h6M3.5 10A8.5 8.5 0 1 1 5 17')}${bi('Reset', '重置')}
+          </button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(dialog);
+  const canvas = dialog.querySelector('canvas');
+  const image = dialog.querySelector('img');
+  const status = dialog.querySelector('[role=status]');
+  const range = dialog.querySelector('input');
+  const output = dialog.querySelector('output');
+  const close = dialog.querySelector('.model-close');
+  const left = dialog.querySelector('.model-left');
+  const right = dialog.querySelector('.model-right');
+  const reset = dialog.querySelector('.model-reset');
+
+  function labelControls() {
+    close.title = G4C.t('Close', '关闭');
+    left.title = G4C.t('Rotate left', '向左旋转');
+    right.title = G4C.t('Rotate right', '向右旋转');
+    for (const button of [close, left, right]) button.setAttribute('aria-label', button.title);
+    image.alt = G4C.t('A muon crosses four detector planes. Gold dots mark the hits.',
+      '缪子穿过四个探测面，金色亮点表示击中位置。');
+    canvas.setAttribute('aria-label', image.alt + G4C.t(' Use arrow keys to rotate and + or − to zoom.',
+      '方向键旋转，加减键缩放。'));
+  }
+
+  async function loadTelescope() {
+    const THREE = await EVD.loadThree();
+    if (!THREE.GLTFLoader) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'assets/vendor/three/GLTFLoader.js';
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+    const [gltf] = await Promise.all([
+      new THREE.GLTFLoader().loadAsync('media/brand/telescope.glb'),
+      EVD.loadOrbit()
+    ]);
+    return gltf.scene;
+  }
+
+  // A small cubemap gives the metal rails softbox reflections without a live reflection pass.
+  function studio() {
+    const colors = ['#689bff', '#a3f6ff', '#effaff', '#4078c5', '#ffdfb8', '#85b8ff'];
+    const faces = colors.map((color, i) => {
+      const face = document.createElement('canvas');
+      face.width = face.height = 128;
+      const ctx = face.getContext('2d');
+      ctx.fillStyle = '#081329';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = ctx.shadowColor = color;
+      ctx.shadowBlur = 16;
+      if (i < 2) ctx.fillRect(38, 6, 32, 116);
+      else ctx.fillRect(6, 25, 116, 38);
+      return face;
+    });
+    const texture = new THREE.CubeTexture(faces);
+    texture.encoding = THREE.sRGBEncoding;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  function addTrack(scene, levels) {
+    const direction = new THREE.Vector3(0.38, 1, 0.07);
+    // Keep the path legible even when a hit is behind a rail.
+    const ray = new THREE.Group();
+    const beam = new THREE.CylinderGeometry(1, 1, 1, 12);
+    for (const [radius, opacity] of [[0.07, 0.05], [0.035, 0.2], [0.014, 0.95]]) {
+      const light = new THREE.Mesh(beam, new THREE.MeshBasicMaterial({
+        color: 0xff850d, transparent: true, opacity, depthWrite: false, depthTest: false
+      }));
+      light.scale.set(radius, 1, radius);
+      light.renderOrder = 1;
+      ray.add(light);
+    }
+    ray.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
+    scene.add(ray);
+
+    const spot = document.createElement('canvas');
+    spot.width = spot.height = 128;
+    const ctx = spot.getContext('2d');
+    const glow = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    glow.addColorStop(0.12, '#fffad9');
+    glow.addColorStop(0.18, '#ffbd39');
+    glow.addColorStop(0.30, '#ff92086e');
+    glow.addColorStop(1, '#ff820000');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 128, 128);
+    const material = new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(spot), depthWrite: false, depthTest: false
+    });
+    const hits = levels.map(() => {
+      const hit = new THREE.Sprite(material);
+      hit.scale.setScalar(0.7);
+      hit.renderOrder = 2;
+      scene.add(hit);
+      return hit;
+    });
+    return function align(spacing) {
+      ray.scale.y = 2 * (Math.max(...levels) * spacing + 2.05) * direction.length();
+      hits.forEach((hit, i) => hit.position.copy(direction).multiplyScalar(levels[i] * spacing));
+    };
+  }
+
+  function createView(model) {
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const scene = new THREE.Scene();
+    scene.environment = studio();
+    const key = new THREE.DirectionalLight(0xe4f3ff, 1.35);
+    key.position.set(2, 6, 4);
+    const rim = new THREE.DirectionalLight(0x469aff, 1.2);
+    rim.position.set(-6, 2, -3);
+    scene.add(model, key, rim, new THREE.HemisphereLight(0xbcdfff, 0x4284d0, 0.48));
+    // Blend just the front face of each strip to avoid doubling the opacity.
+    model.traverse(part => {
+      if (!part.isMesh || !part.material.transparent) return;
+      const material = part.material;
+      material.side = THREE.FrontSide;
+      material.color.setRGB(0.002, 0.065, 0.13);
+      material.emissive.setRGB(0.001, 0.028, 0.05);
+      material.roughness = 0.46;
+      material.envMapIntensity = 0.25;
+    });
+
+    // Match the orthographic poster so that the apparent spacing is consistent at every layer.
+    const camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 50);
+    camera.position.set(7, 4.5, 10);
+    const controls = new THREE.OrbitControls(camera, canvas);
+    controls.enablePan = false;
+    controls.minZoom = 0.55;
+    controls.maxZoom = 3;
+    controls.rotateSpeed = 0.65;
+
+    const planes = model.children;
+    const levels = planes.map(plane => plane.position.y);
+    const align = addTrack(scene, levels);
+    let frame;
+    function draw() {
+      if (!dialog.open || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        if (dialog.open && dialog.dataset.state === 'ready') renderer.render(scene, camera);
+      });
+    }
+    function spacePlanes() {
+      const spacing = range.valueAsNumber / 100;
+      output.value = spacing.toFixed(2) + '×';
+      range.setAttribute('aria-valuetext', output.value);
+      planes.forEach((plane, i) => { plane.position.y = levels[i] * spacing; });
+      align(spacing);
+      // Keep the outer planes in frame, preserving the user's camera angle and zoom.
+      const aspect = canvas.clientWidth / canvas.clientHeight;
+      const halfHeight = Math.max(3.36 / aspect, 3.62 + 1.23 * (spacing - 1));
+      camera.top = halfHeight;
+      camera.bottom = -halfHeight;
+      camera.right = halfHeight * aspect;
+      camera.left = -camera.right;
+      camera.updateProjectionMatrix();
+      draw();
+    }
+    function resize() {
+      if (!dialog.open || !canvas.clientHeight) return;
+      renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+      spacePlanes();
+    }
+    function rotate(azimuth, elevation = 0) {
+      const position = new THREE.Spherical().setFromVector3(camera.position);
+      position.theta += azimuth;
+      position.phi = THREE.MathUtils.clamp(position.phi + elevation, 0.01, Math.PI - 0.01);
+      camera.position.setFromSpherical(position);
+      controls.update();
+    }
+    function restore() {
+      controls.reset();
+      range.value = range.defaultValue;
+      spacePlanes();
+    }
+    function zoom(scale) {
+      camera.zoom = THREE.MathUtils.clamp(camera.zoom * scale, controls.minZoom, controls.maxZoom);
+      camera.updateProjectionMatrix();
+      draw();
+    }
+    const step = Math.PI / 6;
+    range.addEventListener('input', spacePlanes);
+    left.addEventListener('click', () => rotate(step));
+    right.addEventListener('click', () => rotate(-step));
+    reset.addEventListener('click', restore);
+    canvas.addEventListener('keydown', event => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      switch (event.key) {
+        case 'ArrowLeft': rotate(step); break;
+        case 'ArrowRight': rotate(-step); break;
+        case 'ArrowUp': rotate(0, -step / 2); break;
+        case 'ArrowDown': rotate(0, step / 2); break;
+        case '+': case '=': zoom(1.1); break;
+        case '-': zoom(1 / 1.1); break;
+        case 'Home': restore(); break;
+        default: return;
+      }
+      event.preventDefault();
+    });
+    controls.addEventListener('change', draw);
+    return new ResizeObserver(resize);
+  }
+
+  let telescope;
+  let observer;
+  let contextLost = false;
+  function fallback() {
+    if (observer) observer.disconnect();
+    dialog.dataset.state = 'poster';
+    image.src = poster;
+    image.hidden = false;
+    status.innerHTML = bi('Interactive view unavailable', '暂时无法显示三维模型');
+  }
+  function showView() {
+    dialog.dataset.state = 'ready';
+    image.hidden = true;
+    status.textContent = '';
+    observer.observe(canvas);
+  }
+  opener.addEventListener('click', async () => {
+    labelControls();
+    dialog.dataset.state = 'loading';
+    image.hidden = true;
+    status.innerHTML = bi('Loading model…', '正在加载模型…');
+    dialog.showModal();
+    window.dispatchEvent(new CustomEvent('g4c:model', { detail: true }));
+    try {
+      if (!telescope) telescope = loadTelescope();
+      const model = await telescope;
+      if (!dialog.open) return;
+      if (!observer) observer = createView(model);
+      if (contextLost) fallback();
+      else showView();
+    } catch {
+      telescope = null;
+      fallback();
+    }
+  });
+  canvas.addEventListener('webglcontextlost', () => {
+    contextLost = true;
+    if (dialog.open) fallback();
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    contextLost = false;
+    if (observer && dialog.open) showView();
+  });
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    if (observer) observer.disconnect();
+    window.dispatchEvent(new CustomEvent('g4c:model', { detail: false }));
+    opener.focus({ preventScroll: true });
+  });
+})();
