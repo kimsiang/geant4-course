@@ -27,7 +27,8 @@ body { margin: 0; overflow: hidden; }
 body > .evd { position: fixed; inset: 0 auto auto 0; width: 640px; height: 361px;
               z-index: 1000; border-radius: 0; }
 .evd .evd-stage { position: absolute; bottom: 0; width: 100%; height: 289px; }
-.evd .evd-ctl { display: none; }
+.evd .evd-ctl, .evd .evd-strip { display: none; }
+.evd[data-scene]:not(.evd-fallback) > .evd-stage { max-height: none; }
 .evd .evd-glossary { display: none; }
 .evd .evd-info { flex-direction: row-reverse; padding: 9px 12px; }
 .evd .evd-hud { font-size: 13px; line-height: 1.36; }

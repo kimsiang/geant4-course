@@ -57,6 +57,29 @@ def check(page):
     }""")
     assert results == [180, 930], results
     assert page.evaluate("!viewer.state.hardware.material.depthWrite")
+    # A touch or click and a keyboard selection must be two ways of
+    # inspecting exactly the same archived crossing.
+    position = page.evaluate("""() => {
+        const p = viewer.E.hits[3].sprite.position.clone().project(viewer.state.projection);
+        const r = viewer.stage.getBoundingClientRect();
+        return [r.x + (1 + p.x) * r.width / 2, r.y + (1 - p.y) * r.height / 2];
+    }""")
+    if page.viewport_size['width'] < 600:
+        page.touchscreen.tap(*position)
+    else:
+        page.mouse.click(*position)
+    marker = page.locator(".evd-hit-marker")
+    buttons = page.locator(".evd-fit-data button")
+    expect(marker).to_have_attribute("data-plane", "4")
+    expect(buttons.nth(3)).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".evd-residual")).to_contain_text("Δp")
+    buttons.nth(1).press("Enter")
+    expect(marker).to_have_attribute("data-plane", "2")
+    expect(buttons.nth(3)).to_have_attribute("aria-pressed", "false")
+    expect(buttons.nth(1)).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("viewer.state.plane === 1 && viewer.userPaused")
+    page.locator(".evd-curve").click()
+    assert page.evaluate("!viewer.E.tracks[0].line.visible && viewer.E.hits.every(h => h.sprite.material.opacity > 0)")
     fit = page.locator(".evd-fit-data").text_content()
     page.locator(".evd-replay-event").click()
     assert page.evaluate("viewer.running && viewer.t < viewer.E.dur")
@@ -64,10 +87,27 @@ def check(page):
     assert page.evaluate("viewer.userPaused && viewer.t === viewer.E.dur")
     assert page.evaluate("viewer.evIndex === 0 && !!viewer.state.projection")
     assert page.locator(".evd-fit-data").text_content() == fit
+    expect(marker).to_have_attribute("data-plane", "2")
+    assert page.evaluate("!viewer.E.tracks[0].line.visible")
+    page.locator(".evd-curve").click()
+    assert page.evaluate("viewer.E.tracks[0].line.visible")
+    if page.viewport_size['width'] < 600:
+        page.evaluate("document.documentElement.style.fontSize = '32px'")
+        for selector in ('.evd-fit-data', '.evd-projection-key'):
+            assert page.locator(selector).evaluate("el => el.scrollWidth <= el.clientWidth")
+        page.evaluate("document.documentElement.style.fontSize = ''")
     page.locator(".evd-projection").click()
+    expect(marker).to_have_attribute("data-plane", "2")
     assert page.evaluate("viewer.camera.position.toArray()") == camera
     assert page.evaluate("!viewer.state.projection && viewer.state.hardware.material.depthWrite")
+    # A real camera movement must reproject the selected point.
+    marker_before = marker.get_attribute("style")
+    page.evaluate("viewer.rotate(25, 0)")
+    expect(marker).to_have_attribute("data-plane", "2")
+    assert marker_before != marker.get_attribute("style")
     page.locator(".evd-next").click()
+    expect(marker).to_be_hidden()
+    expect(page.locator(".evd-residual")).to_be_empty()
     page.locator(".evd-reveal").click()
     page.locator(".evd-play").click()
     assert page.evaluate("viewer.t < viewer.E.dur")
@@ -94,6 +134,17 @@ def main():
                     page.add_init_script("""localStorage.setItem('g4c.lang', '"both"')""")
                 check(page)
                 assert not errors, errors
+                if width < 600:
+                    page.add_init_script("""const get = HTMLCanvasElement.prototype.getContext;
+                        HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+                            return /webgl/.test(type) ? null : get.call(this, type, ...args);
+                        };""")
+                    page.reload()
+                    page.locator(".evd-stage").scroll_into_view_if_needed()
+                    page.locator(".evd-fallback .evd-fit summary").click()
+                    expect(page.locator(".evd-fit tbody tr")).to_have_count(6)
+                    expect(page.locator(".evd-fit")).to_contain_text("1.10355")
+                    assert not errors, errors
                 page.close()
                 print(f"Week 7 · {width}px · 180 crossings, 930 bend points, replay and 3D return passed")
             browser.close()

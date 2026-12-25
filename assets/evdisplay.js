@@ -125,6 +125,15 @@
       '<span class="sr" role="status" aria-atomic="true"></span>';
     this.stage = el.querySelector('.evd-stage');
     this.toolbar = el.querySelector('.evd-ctl');
+    // A short landscape viewport can show one row alongside the instrument.
+    this.strip = document.createElement('div');
+    this.strip.className = 'evd-strip';
+    this.strip.innerHTML = '<span></span><button type="button" disabled>' + bi({ en: 'Replay', zh: '回放' }) + '</button>';
+    this.strip.lastChild.onclick = function () {
+      self.stage.scrollIntoView({ block: 'start', behavior: 'instant' });
+      self.replayEvent();
+    };
+    this.stage.after(this.strip);
     this.info = el.querySelector('.evd-info');
     this.status = el.querySelector('[role="status"]');
     this.canvas = el.querySelector('canvas');
@@ -173,9 +182,10 @@
       this.btnExample.type = 'button';
       this.btnExample.className = 'evd-demo';
       this.btnExample.disabled = true;
-      this.btnExample.innerHTML = bi({ en: 'Show a hit', zh: '查看击中示例' });
+      this.btnExample.innerHTML = bi(this.def.exampleTitle || { en: 'Show a hit', zh: '查看击中示例' });
       this.btnExample.addEventListener('click', function () {
         self.toggleExample();
+        if (self.savedSample) self.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         self.status.innerHTML = self.hudEl.innerHTML;
       });
       viewButton.before(this.btnExample);
@@ -249,7 +259,7 @@
     this.btnPlay.addEventListener('click', function () {
       // Resume a partial track, but play a completed archive event from
       // its first crossing rather than waiting for the next event.
-      if (self.userPaused && self.def.archiveLength && self.t >= self.E.dur) self.t = 0;
+      if (self.userPaused && (self.def.archiveLength || self.savedSample) && self.t >= self.E.dur) self.t = 0;
       self.userPaused = !self.userPaused;
       self.setPlayLabel();
       self.sync();
@@ -299,7 +309,7 @@
         var video = this.recording.querySelector('video');
         if (video) video.pause();
         this.el.classList.remove('evd-fallback');
-        this.el.replaceChildren(this.stage, this.toolbar, this.info, this.status);
+        this.el.replaceChildren(this.stage, this.strip, this.toolbar, this.info, this.status);
       }
       this.init(context);
       canvas.addEventListener('webglcontextlost', this.fail.bind(this), { once: true });
@@ -330,6 +340,7 @@
       result.className = 'evd-result';
       result.innerHTML = '<strong>' + bi({ en: 'Recorded result', zh: '录像结果' }) + '</strong>' + bi(entry.result);
       panel.append(result);
+      if (this.def && this.def.recordedData) this.def.recordedData(panel, entry.events[0]);
     }
     var download = panel.querySelector('a');
     download.href = gif;
@@ -357,13 +368,15 @@
     this.renderer = this.scene = this.camera = this.controls = null;
     this.E = this.A = this.evGroup = this.glow = this.savedSample = this.state = null;
     this.labels = [];
+    if (this.componentKey) this.componentKey.remove();
     this.labelsEl.replaceChildren();
     this.labelsEl.style.visibility = '';
     if (this.sceneControls) this.sceneControls.remove();
+    if (this.hitMarker) this.hitMarker.remove();
     // Restore the hardware controls on retry after a lost projection view.
     this.toolbar.querySelector('.evd-tray').style.display = '';
     this.toolbar.querySelector('.evd-view').style.display = '';
-    if (this.btnExample) this.btnExample.innerHTML = bi({ en: 'Show a hit', zh: '查看击中示例' });
+    if (this.btnExample) this.btnExample.innerHTML = bi(this.def.exampleTitle || { en: 'Show a hit', zh: '查看击中示例' });
     // A lost context belongs to its canvas. Keep an unused one for the retry.
     var fresh = this.canvas.cloneNode(false);
     this.canvas.replaceWith(fresh);
@@ -400,6 +413,7 @@
     this.A = this.api(scene);
     this.state = {};
     if (def.build) def.build(this.A, this.state);
+    if (def.componentKey) this.buildKey();
     if (def.controls) {
       this.sceneControls = def.controls(this);
       this.toolbar.append(this.sceneControls);
@@ -407,6 +421,7 @@
     this.resize();
     this.evIndex = -1;
     this.ready = true;
+    this.strip.lastChild.disabled = false;
     this.el.querySelectorAll('.evd-ctl button').forEach(function (button) { button.disabled = false; });
     this.nextEvent();
     if (this.userPaused) this.showStill();
@@ -430,6 +445,34 @@
     }
     this.camera.updateProjectionMatrix();
     this.measureLabels();
+  };
+
+  // Keep full names and units at the user's text size. On small stages
+  // only the keyed markers move with the camera, leaving the beam visible.
+  Display.prototype.buildKey = function () {
+    var self = this, key = document.createElement('div');
+    key.className = 'evd-components';
+    this.labels.forEach(function (label, index) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', 'false');
+      button.innerHTML = '<b>' + (index + 1) + '</b><span>' + label.el.innerHTML + '</span>';
+      label.el.innerHTML = '<span class="evd-full-name">' + label.el.innerHTML + '</span>' +
+        '<span class="evd-marker" aria-hidden="true">' + (index + 1) + '</span>';
+      button.onclick = function () {
+        var active = button.getAttribute('aria-pressed') !== 'true';
+        self.labels.forEach(function (other, i) {
+          var selected = active && label === other;
+          key.children[i].setAttribute('aria-pressed', String(selected));
+          other.el.classList.toggle('evd-pointed', selected);
+          other.leader.classList.toggle('evd-pointed', selected);
+        });
+        self.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      };
+      key.append(button);
+    });
+    this.componentKey = key;
+    this.strip.after(key);
   };
 
   Display.prototype.measureLabels = function () {
@@ -549,8 +592,9 @@
   // Suspend the actual sample so a demonstration cannot advance its random
   // generator or counters. Returning restores the same frame, even on pause.
   Display.prototype.toggleExample = function () {
+    this.singleEvent = false;
     // Make both flashes visible even when bilingual labels fill the stage.
-    this.labelsEl.style.visibility = this.savedSample ? '' : 'hidden';
+    this.labelsEl.style.visibility = this.savedSample || this.name === 'muography' ? '' : 'hidden';
     this.btnNext.disabled = !this.savedSample;
     if (this.savedSample) {
       this.discardGroup();
@@ -558,12 +602,15 @@
       this.evGroup.visible = true;
       this.E = this.savedSample.event;
       this.t = this.savedSample.time;
+      this.userPaused = this.savedSample.paused;
+      this.setPlayLabel();
+      this.sync();
       this.savedSample = null;
-      this.btnExample.innerHTML = bi({ en: 'Show a hit', zh: '查看击中示例' });
+      this.btnExample.innerHTML = bi(this.def.exampleTitle || { en: 'Show a hit', zh: '查看击中示例' });
       this.updateHud(true);
       this.render();
     } else {
-      this.savedSample = { group: this.evGroup, event: this.E, time: this.t };
+      this.savedSample = { group: this.evGroup, event: this.E, time: this.t, paused: this.userPaused };
       this.evGroup.visible = false;
       this.evGroup = new THREE.Group();
       this.scene.add(this.evGroup);
@@ -695,6 +742,7 @@
       var n = Math.round(f * (R.N - 1));
       R.line.geometry.setDrawRange(0, f > 0 ? n + 1 : 0);
       if (R.head) { R.head.visible = f > 0 && f < 1; R.head.position.copy(R.dense[Math.min(n, R.N - 1)]); }
+      if (T.fadeAfter != null && t <= T.fadeAfter) R.line.material.opacity = T.opacity != null ? T.opacity : 0.95;
       if (T.fadeAfter != null && t > T.fadeAfter) R.line.material.opacity = Math.max(T.fadeTo != null ? T.fadeTo : 0.25, (T.opacity != null ? T.opacity : 0.95) - (t - T.fadeAfter) * 0.8);
     });
     E.hits.forEach(function (R) {
@@ -718,6 +766,12 @@
       this.lastHud = html;
       this.hudEl.innerHTML = html;
     }
+    if (this.E.short) {
+      var number = this.def.archiveLength ? this.evIndex % this.def.archiveLength() + 1 : this.evIndex + 1;
+      var prefix = this.savedSample ? bi({ en: 'Demo', zh: '示例' }) : '#' + number;
+      var summary = prefix + ' · ' + this.E.short(this.t);
+      if (summary !== this.lastShort) this.strip.firstChild.innerHTML = this.lastShort = summary;
+    }
   };
 
   Display.prototype.showStill = function () {
@@ -735,6 +789,7 @@
     if (this.state.orient) this.state.orient(this.camera);
     var cam = this.state.projection || this.camera;
     this.renderer.render(this.scene, cam);
+    if (this.state.markSelection) this.state.markSelection(cam);
     var w = this.stageWidth, h = this.stageHeight;
     if (!w || !h || !(this.cameraMoved || this.labelsChanged)) return;
     this.cameraMoved = false;
