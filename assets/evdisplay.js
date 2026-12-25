@@ -214,7 +214,7 @@
     views.forEach(function (view, index) {
       if (index % 2 === 0 && view.name !== 'reset') {
         pair = document.createElement('div');
-        pair.className = 'evd-pair';
+        pair.className = 'evd-camera-pair';
         cameraTools.append(pair);
       }
       var button = view.button = document.createElement('button');

@@ -487,8 +487,8 @@ html[data-lang="both"] :is(.evd-archive, .evd-steps, .evd-branch) [lang="en"] + 
   display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
   flex: 1 1 232px; max-width: 27rem; min-width: 0;
 }
-.evd-pair { display: flex; flex: 2 0 88px; max-width: 8rem; border-radius: 6px; background: #203640; }
-.evd-pair button { flex: 1 0 44px; }
+.evd-camera-pair { display: flex; flex: 2 0 88px; max-width: 8rem; border-radius: 6px; background: #203640; }
+.evd-camera-pair button { flex: 1 0 44px; }
 .evd-camera button { display: grid; place-items: center; padding: 0; background: transparent; }
 .evd-camera svg.ic, .evd-view .ic { width: 20px; height: 20px; }
 .evd-reverse svg { transform: scaleX(-1); }
