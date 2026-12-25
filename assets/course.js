@@ -498,7 +498,8 @@
         q.order.forEach(function (oi, pos) {
           var op = q.opts[oi];
           var b = document.createElement('button'); b.type = 'button'; b.id = 'q-' + key + '-' + qi + '-' + oi;
-          b.innerHTML = '<span class="o">' + 'abcdef'[pos] + '</span>' + G.bi(op);
+          var answer = op.en === op.zh ? '<span>' + op.en + '</span>' : G.bi(op);
+          b.innerHTML = '<span class="o">' + 'abcdef'[pos] + '</span>' + answer;
           b.addEventListener('click', function () {
             if (choose(qi, oi)) fb.focus();
           });

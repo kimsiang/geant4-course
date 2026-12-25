@@ -35,6 +35,11 @@ def hill(browser, base, captures, fallback):
         if captures:
             page.screenshot(path=captures/"hill.png")
         page.locator(".evd-view").click()
+        page.locator(".evd-closer").focus()
+        page.keyboard.press("Shift+Equal")
+        assert page.evaluate("viewer.camera.zoom")>1
+        page.locator(".evd-closer").press("-")
+        assert page.evaluate("viewer.camera.zoom")==1
         page.locator(".evd-closer").click()
         assert page.evaluate("viewer.camera.zoom")>1
         page.locator(".evd-closer").press("Home")

@@ -96,21 +96,16 @@
     var side = stacked ? { x: 0, y: 0, w: w, h: hgt * 0.58 } : { x: 0, y: 0, w: w * 0.62, h: hgt };
     var top = stacked ? { x: 0, y: hgt * 0.58, w: w, h: hgt * 0.42 } : { x: w * 0.62, y: 0, w: w * 0.38, h: hgt };
     /* side view, equal scale on both axes so angles are honest */
-    var s = Math.min(side.w / (p.L * 2.6), side.h * 0.70 / p.d);
-    var cx = side.x + side.w / 2, yU = side.y + side.h * 0.16, yD = yU + p.d * s;
+    var font = G.plotFonts.axisTick, fs = parseFloat(font);
+    var s = Math.min(side.w / (p.L * 2.6), Math.max(10, side.h - 3 * fs - 50) / p.d);
+    var cx = side.x + side.w / 2, yU = side.y + (side.h - p.d * s) / 2, yD = yU + p.d * s;
     x.save(); x.beginPath(); x.rect(side.x, side.y, side.w, side.h); x.clip();
     [yU, yD].forEach(function (y, i) {
       x.fillStyle = 'rgba(115,147,255,0.14)'; x.fillRect(cx - p.L / 2 * s, y - 2.5, p.L * s, 5);
       x.strokeStyle = DFG + '0.45)'; x.lineWidth = 1; x.strokeRect(cx - p.L / 2 * s + .5, y - 2.5 + .5, p.L * s - 1, 4);
-      x.fillStyle = DFG + '0.55)'; x.font = G.plotFonts.readout; x.textAlign = 'left';
-      x.fillText(i ? G.t('lower layer', '下层') : G.t('upper layer', '上层'), cx + p.L / 2 * s + 8, y + 3);
     });
-    /* dimension marks */
-    x.strokeStyle = DFG + '0.30)'; x.setLineDash([2, 3]);
+    x.strokeStyle = DFG + '0.52)'; x.setLineDash([2, 3]);
     x.beginPath(); x.moveTo(cx - p.L / 2 * s - 14, yU); x.lineTo(cx - p.L / 2 * s - 14, yD); x.stroke(); x.setLineDash([]);
-    x.fillStyle = DFG + '0.55)'; x.textAlign = 'right';
-    x.fillText('d = ' + p.d.toFixed(2) + ' m', cx - p.L / 2 * s - 20, (yU + yD) / 2 + 3);
-    x.textAlign = 'center'; x.fillText('L = ' + p.L.toFixed(2) + ' m', cx, yD + 20);
     var ext = 22 / s;
     st.rays.forEach(function (ry, i) {
       var slope = ry.t * Math.cos(ry.phi);
@@ -124,15 +119,30 @@
       if (ry.hit) { x.beginPath(); x.arc(cx + ry.x1 * s, yD, 2, 0, 2 * Math.PI); x.fill(); }
     });
     x.globalAlpha = 1;
-    x.fillStyle = DFG + '0.5)'; x.textAlign = 'left'; x.font = G.plotFonts.readout;
-    x.fillText(G.t('side view (x–z), last 60 tracks', '侧视图 (x–z)，最近 60 条径迹'), side.x + 10, side.y + side.h - 10);
+    // Keep dimensions outside the ray cloud. For very small gaps the two
+    // layer names sit above and below their respective planes.
+    x.fillStyle = DFG + '0.94)'; x.textAlign = 'center'; x.font = font;
+    var dims = 'L ' + p.L.toFixed(2) + ' m · d ' + p.d.toFixed(2) + ' m';
+    if (x.measureText(dims).width > side.w - 12) dims = 'L' + Math.round(100 * p.L) + ' d' + Math.round(100 * p.d) + ' cm';
+    x.fillText(dims, cx, fs + 3);
+    x.textAlign = 'right';
+    [yU, yD].forEach(function (y, i) {
+      var name = i ? G.t('lower layer', '下层') : G.t('upper layer', '上层');
+      if (x.measureText(name).width > side.w * 0.29) name = i ? G.t('lower', '下层') : G.t('upper', '上层');
+      x.lineWidth = 3; x.strokeStyle = G.css('--display-bg');
+      x.strokeText(name, side.w - 8, y + (i ? fs + 3 : -6));
+      x.fillText(name, side.w - 8, y + (i ? fs + 3 : -6));
+    });
+    var sideTitle = G.t('Side view (x–z) · last ', '侧视图 (x–z) · 最近 ') + st.rays.length;
+    x.textAlign = 'left';
+    x.fillText(x.measureText(sideTitle).width <= side.w - 20 ? sideTitle : 'x–z · ' + st.rays.length, 10, side.h - 8);
     x.restore();
     /* top view of the lower layer */
     x.save(); x.beginPath(); x.rect(top.x, top.y, top.w, top.h); x.clip();
     x.strokeStyle = 'rgba(220,227,232,0.16)'; x.beginPath();
     if (stacked) { x.moveTo(0, top.y + .5); x.lineTo(w, top.y + .5); } else { x.moveTo(top.x + .5, 0); x.lineTo(top.x + .5, hgt); }
     x.stroke();
-    var span = p.L * 2.4, ts = Math.min(top.w, top.h - 30) * 0.86 / span, tcx = top.x + top.w / 2, tcy = top.y + (top.h - 18) / 2 + 4;
+    var span = p.L * 2.4, ts = Math.min(top.w, top.h - fs - 20) * 0.86 / span, tcx = top.x + top.w / 2, tcy = top.y + (top.h - fs - 12) / 2;
     x.fillStyle = 'rgba(115,147,255,0.10)'; x.fillRect(tcx - p.L / 2 * ts, tcy - p.L / 2 * ts, p.L * ts, p.L * ts);
     x.strokeStyle = DFG + '0.45)'; x.strokeRect(tcx - p.L / 2 * ts + .5, tcy - p.L / 2 * ts + .5, p.L * ts - 1, p.L * ts - 1);
     st.land.forEach(function (pt) {
@@ -141,8 +151,9 @@
       x.fillStyle = pt[2] ? HIT : DFG + '0.22)';
       x.fillRect(px - 1, py - 1, 2.2, 2.2);
     });
-    x.fillStyle = DFG + '0.5)'; x.textAlign = 'left';
-    x.fillText(G.t('lower layer, top view (x–y)', '下层俯视图 (x–y)'), top.x + 10, top.y + top.h - 10);
+    x.fillStyle = DFG + '0.94)'; x.textAlign = 'left'; x.font = font;
+    var topTitle = G.t('Lower layer · top view (x–y)', '下层俯视图 (x–y)');
+    x.fillText(x.measureText(topTitle).width <= top.w - 20 ? topTitle : G.t('Lower · x–y', '下层 · x–y'), top.x + 10, top.y + top.h - 8);
     x.restore();
     el('w1-runlabel').textContent = G.t('Run ', '运行 ') + st.run + ' · ' + st.N.toLocaleString('en') + G.t(' tracks', ' 条径迹');
   }

@@ -136,6 +136,11 @@
   var RED = G.css('--display-neg'), BLUE = G.css('--display-pos'), GREEN = G.css('--display-neu');
   var HIT = G.css('--hit'), DFG = 'rgba(220,227,232,';
   function col(q) { return q < 0 ? RED : q > 0 ? BLUE : GREEN; }
+  // Keep diagnostics in a wrapping live region rather than in the bitmap.
+  var warning = document.createElement('div');
+  warning.id = 'w2-warning'; warning.className = 'legend'; warning.setAttribute('role', 'status');
+  warning.style.color = G.css('--thread-amber'); warning.style.overflowWrap = 'anywhere';
+  cv.after(warning);
   function drawDisplay() {
     var r = G.size(cv), x = r[0], w = r[1], h = r[2];
     if (!w) return;
@@ -143,13 +148,18 @@
     var p = st.p, H = p.half;
     /* world box (side view z horizontal), plus margin to show an outside vertex */
     var span = Math.max(H, Math.abs(st.z0)) * 1.15;
-    var sc = Math.min((w - 40) / (2 * span), (h - 60) / (2 * H) * 0.9);
-    var cx = w / 2, cy = h / 2 + 6;
-    x.strokeStyle = DFG + '0.45)'; x.lineWidth = 1;
+    x.font = G.plotFonts.axisTick;
+    var fs = parseFloat(x.font), title = 'World · G4_Galactic', size = fmtLen(2 * H) + G.t(' cube', ' 立方体');
+    var twoLines = x.measureText(title + ' · ' + size).width > w - 16;
+    var head = (twoLines ? 2.5 : 1.3) * fs + 10;
+    var sc = Math.min((w - 40) / (2 * span), (h - head - 26) / (2 * H) * 0.9);
+    var cx = w / 2, cy = head + (h - head - 20) / 2;
+    x.strokeStyle = DFG + '0.65)'; x.lineWidth = 1;
     x.strokeRect(cx - H * sc + .5, cy - H * sc + .5, 2 * H * sc, 2 * H * sc);
-    x.fillStyle = DFG + '0.5)'; x.font = G.plotFonts.readout; x.textAlign = 'left';
-    x.fillText('World · G4_Galactic · ' + fmtLen(2 * H) + G.t(' cube', ' 立方体'), cx - H * sc + 6, cy - H * sc + 14);
-    x.textAlign = 'center'; x.fillText('z →', cx + H * sc - 16, cy + H * sc - 8);
+    x.fillStyle = DFG + '0.92)'; x.textAlign = 'center';
+    x.fillText(twoLines ? title : title + ' · ' + size, cx, fs + 3);
+    if (twoLines) x.fillText(size, cx, 2.25 * fs + 3);
+    x.textAlign = 'right'; x.fillText('z →', cx + H * sc - 6, cy + H * sc - 8);
     var zx = function (z) { return cx + z * sc; };
     st.last.forEach(function (ev, k) {
       var a = 0.25 + 0.75 * (k + 1) / st.last.length, z1 = st.z0 + p.dir * ev.len;
@@ -171,16 +181,23 @@
     x.fillStyle = HIT; x.beginPath();
     var gx = zx(st.z0), d = p.dir;
     x.moveTo(gx - 8 * d, cy - 6); x.lineTo(gx, cy); x.lineTo(gx - 8 * d, cy + 6); x.closePath(); x.fill();
-    x.fillStyle = DFG + '0.6)'; x.textAlign = 'center';
-    x.fillText(G.t('gun', '粒子枪'), gx, cy - 12);
-    if (st.warn) {
-      x.fillStyle = G.css('--thread-amber'); x.textAlign = 'left';
-      var msg = st.warn === 'Event0401' ? G.t('Event0401: /gun/position refused, gun NOT moved', 'Event0401：/gun/position 被拒绝，枪位置未改变')
-        : st.warn === 'outward' ? G.t('vertex outside world, pointing out: zero-length track', '顶点在世界外且朝外：零长度径迹')
-        : G.t('vertex outside world (constructor, unchecked): track length includes the outside part', '顶点在世界外（构造函数，未检查）：径迹长度包含世界外部分');
-      x.fillText(msg, 12, h - 12);
+    x.fillStyle = DFG + '0.92)'; x.textAlign = 'center';
+    var gun = G.t('gun', '粒子枪'), inset = 6 + x.measureText(gun).width / 2;
+    var gunX = Math.max(inset, Math.min(w - inset, gx));
+    x.strokeStyle = G.css('--display-bg'); x.lineWidth = 3;
+    x.strokeText(gun, gunX, cy - 15); x.fillText(gun, gunX, cy - 15);
+    var message = {
+      Event0401: { en: 'Event0401 · /gun/position rejected. The gun stayed in place.', zh: 'Event0401 · /gun/position 被拒绝，粒子枪位置未改变。' },
+      outward: { en: 'The gun points away from the world. Track length is zero.', zh: '顶点在世界外且朝外，径迹长度为零。' },
+      inward: { en: 'The constructor placed the gun outside the world. Track length includes the outside segment.', zh: '构造函数将粒子枪放在世界外，径迹长度包含世界外部分。' }
+    }[st.warn];
+    warning.style.display = message ? '' : 'none';
+    if (warning.dataset.state !== String(st.warn)) {
+      warning.dataset.state = st.warn; warning.innerHTML = message ? G.bi(message) : '';
     }
-    el('w2-runlabel').textContent = 'Run ' + Math.max(0, st.run) + ' · ' + st.events.toLocaleString('en') + G.t(' events', ' 个事例');
+    var run = Math.max(0, st.run), count = st.events.toLocaleString('en');
+    el('w2-runlabel').innerHTML = G.bi({ en: 'Run ' + run + ' · ' + count + (st.events === 1 ? ' event' : ' events'),
+      zh: '运行 ' + run + ' · ' + count + ' 个事例' });
   }
   function drawHist() {
     var D = distToBoundary(), nb = 20, bins = new Array(nb).fill(0), esc = 0, sum = 0, n = 0, lam = st.lam;

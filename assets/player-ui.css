@@ -912,8 +912,16 @@ html[data-lang="both"] :is(.note-fields,.note-mode,.note-tools,.note-hint) [lang
   color: var(--reader-blue); text-decoration: underline; text-underline-offset: .2em;
   padding-block: .5rem; font-weight: 560; overflow-wrap: anywhere;
 }
+.player #s-toy .panels p.cap { max-width: 54ch; }
+.player .run :is(.step-head h3, .q-prompt, .panel-title, .box-label, .study-plan summary),
 .player :is(.step-head h3, .q-prompt, .panel-title, .box-label, .study-plan summary) [lang="en"],
 .player :is(.q-prompt, .step-head h3, .panel-title, .box-label, .lede)[lang="en"] {
   text-wrap: balance;
 }
-.player :is(.lede, .prose p, .cap, figcaption, .q-opts, .lab-reflection) { text-wrap: pretty; }
+.player .run .prose li, .player .run .toybox p[lang="en"],
+.player .hero .lede[lang="en"],
+.player :is(.prose p, .cap, figcaption, .q-opts, .lab-reflection) { text-wrap: pretty; }
+.note-required { color: var(--neg-ink); font: 650 .94rem/1.4 var(--sans); }
+html[data-lang="both"] .player :is(.display-head,.legend,.btns small,.note-preview summary,.note-preview legend,.note-required,.note-reviews strong,.note-reviews small) [lang="en"] + [lang="zh-Hans"]::before {
+  content: " / ";
+}

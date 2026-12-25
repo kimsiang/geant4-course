@@ -22,10 +22,13 @@ def check(context):
         mark = page.locator('#s-share .mark')
         mark.click()
         expect(page.locator('#note-prediction')).to_be_focused()
+        expect(page.locator('#note-prediction-error')).to_be_in_viewport()
+        expect(page.locator('#note-prediction')).to_have_attribute('aria-describedby', 'note-prediction-error note-prediction-hint')
         expect(mark).to_have_attribute('aria-pressed', 'false')
         for field in ('prediction', 'result', 'check'):
             page.locator('#note-' + field).fill(f'{week} {field} <test> ± 0.05')
         expect(mark).to_have_attribute('aria-pressed', 'false')
+        expect(page.locator('#note-prediction-error')).to_be_hidden()
         mark.click()
         assert page.evaluate("key => G4C.load('done.'+key)['s-share']", week) == 'solo'
         expect(page.locator('.note-index summary')).to_contain_text(f'{i}/12')

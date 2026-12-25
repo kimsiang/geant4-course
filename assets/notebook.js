@@ -127,8 +127,12 @@
     '<p class="note-hint">' + bi('Notes stay in this browser. Download a copy for your defence.',
       '记录保存在本浏览器中。可下载备份用于答辩。') + '</p>' +
     '<div class="note-fields">' + fields.map(function (f) {
-      return '<label for="note-' + f[0] + '"><strong>' + bi(f[1], f[2]) + '</strong><span>' + bi(f[3], f[4]) +
-        '</span><textarea id="note-' + f[0] + '" rows="5" dir="auto" maxlength="12000"></textarea></label>';
+      var id = 'note-' + f[0];
+      return '<label for="' + id + '"><strong id="' + id + '-name">' + bi(f[1], f[2]) +
+        '</strong><span id="' + id + '-hint">' + bi(f[3], f[4]) +
+        '</span><small class="note-required" hidden id="' + id + '-error">' +
+        bi('Complete this field to finish.', '请填写此栏后再完成。') + '</small>' +
+        '<textarea id="' + id + '" aria-labelledby="' + id + '-name" aria-describedby="' + id + '-hint" rows="5" dir="auto" maxlength="12000"></textarea></label>';
     }).join('') + '</div><div class="note-tools"><button type="button" class="btn note-download">' +
     bi('Download all notes (.md)', '下载全部记录 (.md)') + '</button><a href="#s-share">' + bi('Weekly task', '本周任务') + '</a><a href="#s-task">' + bi('Back to lab', '返回实验') +
     '</a></div><details class="note-index"><summary></summary><ol></ol></details>';
@@ -324,6 +328,12 @@
     reviews.querySelector('.note-review:not([hidden]) pre').focus();
     return false;
   }
+  function clearError(el) {
+    if (!el.hasAttribute('aria-invalid')) return;
+    el.removeAttribute('aria-invalid');
+    el.setAttribute('aria-describedby', el.id + '-hint');
+    d.getElementById(el.id + '-error').hidden = true;
+  }
   function restore() {
     choose();
     inputs.forEach(function (el, i) {
@@ -333,6 +343,7 @@
       } else if (saved !== el.value) {
         base[i] = el.value = saved;
       } else base[i] = saved;
+      if (el.value.trim() || route() !== 'solo') clearError(el);
     });
     rememberReview();
     showStatus(entry(week).some(Boolean));
@@ -340,7 +351,7 @@
   }
   function save(i) {
     var el = inputs[i], id = fields[i][0], saved = read(week, id);
-    el.removeAttribute('aria-invalid');
+    if (el.value.trim()) clearError(el);
     if (conflicts[i] !== undefined || base[i] !== saved) {
       compare(i, saved);
       rememberReview();
@@ -377,6 +388,7 @@
   picker.addEventListener('change', function () {
     G.save(fieldName(week, 'study'), route());
     choose();
+    inputs.forEach(clearError);
     refreshPreview();
     window.dispatchEvent(new CustomEvent('g4c:steps'));
   });
@@ -386,9 +398,12 @@
       if (route() === 'solo') {
         var empty = inputs.find(function (el) { return !el.value.trim(); });
         if (empty) {
+          d.getElementById(empty.id + '-error').hidden = false;
           empty.setAttribute('aria-invalid', 'true');
+          empty.setAttribute('aria-describedby', empty.id + '-error ' + empty.id + '-hint');
           status.textContent = local('Fill in all three fields to finish.', '请填完三栏后再完成。');
-          empty.focus();
+          empty.focus({ preventScroll: true });
+          d.getElementById(empty.id + '-error').scrollIntoView({ block: 'center', behavior: 'instant' });
           return false;
         }
       }
@@ -493,7 +508,18 @@
             var rendered = node.getClientRects().length || (getComputedStyle(node).display === 'contents' &&
               Array.from(node.children).some(function (child) { return child.getClientRects().length; }));
             return rendered && node.innerText.trim();
-          }).map(function (node) { return node.innerText.trim(); }).join('\n');
+          }).map(function (node) {
+            var text = node.innerText.trim();
+            // innerText omits CSS-generated separators. Preserve line breaks
+            // already inserted between stacked labels and keep hidden text out.
+            if (G.lang === 'both') node.querySelectorAll('[lang="en"] + [lang="zh-Hans"]').forEach(function (zh) {
+              var en = zh.previousElementSibling;
+              if (!en.getClientRects().length || !zh.getClientRects().length) return;
+              var a = en.innerText.trim(), b = zh.innerText.trim();
+              if (a && b) text = text.split(a + b).join(a + ' / ' + b);
+            });
+            return text;
+          }).join('\n');
         }
         var hud = visible('.evd-hud, .evd-result');
         if (!hud) {

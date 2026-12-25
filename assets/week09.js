@@ -212,19 +212,75 @@
   }
   function run() { st = parse(el('w9-macro').value); draw(); table(); }
   G.onRedraw(run);
-  el('w9-macro').addEventListener('input', function () { clearTimeout(run.t); run.t = setTimeout(run, 250); });
+  // A tab-local draft per example keeps a second edit from erasing the first.
+  var current = 'first', drafts = {}, draftKey = 'g4c.w09.macros.v1', tabStorage = true;
+  try {
+    var saved = JSON.parse(sessionStorage.getItem(draftKey) || '{}');
+    Object.keys(PRESETS).forEach(function (id) {
+      if (saved[id] && typeof saved[id].text === 'string') drafts[id] = saved[id];
+    });
+  } catch (e) { tabStorage = false; }
+  function backup() {
+    var editor = el('w9-macro');
+    if (editor.value === PRESETS[current]) return;
+    drafts[current] = { text: editor.value, axis: axis(), world: el('w9-world').checked };
+    try { sessionStorage.setItem(draftKey, JSON.stringify(drafts)); tabStorage = true; }
+    catch (e) { tabStorage = false; }
+  }
+  function showDrafts() {
+    var list = el('w9-drafts');
+    list.textContent = '';
+    Object.keys(drafts).forEach(function (id) {
+      var d = drafts[id];
+      if (id === current && el('w9-macro').value === d.text) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.restore = id;
+      btn.innerHTML = G.bi({en:'Restore my edits', zh:'恢复我的修改'}) + ' · ' +
+        document.querySelector('[data-w9preset="' + id + '"]').innerHTML;
+      btn.addEventListener('click', function () {
+        backup();
+        current = id;
+        el('w9-macro').value = d.text;
+        el('w9-view').value = d.axis === 'y' ? 'y' : 'x';
+        el('w9-world').checked = !!d.world;
+        run();
+        showDrafts();
+        el('w9-macro').focus();
+      });
+      list.appendChild(btn);
+    });
+    var exists = Object.keys(drafts).length > 0;
+    el('w9-backup').hidden = !exists;
+    var msg = tabStorage ? {en:'Edits kept in this tab, one draft per example.',zh:'本标签页为每个示例保留一份草稿。'} :
+      {en:'Storage unavailable. Copy your edits before reloading.',zh:'无法存储。刷新前请复制修改的内容。'};
+    if (exists && el('w9-status').dataset.state !== String(tabStorage)) {
+      el('w9-status').innerHTML = G.bi(msg);
+      el('w9-status').dataset.state = String(tabStorage);
+    }
+  }
+  el('w9-macro').addEventListener('input', function () {
+    backup();
+    showDrafts();
+    clearTimeout(run.t);
+    run.t = setTimeout(run, 250);
+  });
   el('w9-view').addEventListener('change', run);
   el('w9-world').addEventListener('change', run);
   document.querySelectorAll('[data-w9preset]').forEach(function (b) {
     b.addEventListener('click', function () {
+      backup();
       var preset = b.dataset.w9preset;
+      current = preset;
       el('w9-macro').value = PRESETS[preset];
       el('w9-view').value = preset === 'tf' ? 'y' : 'x';
       el('w9-world').checked = false;
       run();
+      showDrafts();
     });
   });
   el('w9-macro').value = PRESETS.first;
+  showDrafts();
   run();
 
   /* jagged-array demo: mask first, then flatten */

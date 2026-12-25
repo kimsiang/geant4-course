@@ -822,7 +822,9 @@ html[data-lang="both"] .hill-results [lang] { display: block; }
   display: flex; gap: .45rem .8rem; align-items: center; flex-wrap: wrap;
   margin-top: .9rem; font: 520 1rem/1.45 var(--sans);
 }
-.hill-question label { flex: 1 1 21rem; text-wrap: balance; }
+.hill-question > div { flex: 1 1 21rem; }
+.hill-question label { text-wrap: balance; }
+.hill-question small { display: block; color: var(--muted); font-weight: 430; line-height: 1.4; font-size: .88rem; }
 .hill-question select, .hill-compare {
   min-height: 44px; max-width: 100%; padding: .48rem .8rem;
   border: 1px solid var(--line-strong); border-radius: 5px; font: inherit;

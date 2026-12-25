@@ -226,8 +226,11 @@
       cameraTools.append(button);
     });
     cameraTools.addEventListener('keydown', function (event) {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      var view = views.find(function (item) { return item.key === event.key; });
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // US keyboards use Shift+= for '+'. Keep browser zoom shortcuts intact.
+      var key = event.key === '=' ? '+' : event.key;
+      if (event.shiftKey && key !== '+') return;
+      var view = views.find(function (item) { return item.key === key; });
       if (!view) return;
       event.preventDefault();
       view.button.click();

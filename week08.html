@@ -153,8 +153,8 @@ analysis-&gt;<mark>CloseFile()</mark>;                       <span class="c">// 
     <p class="cmd">/run/beamOn 20000<span lang="en">interactive toy model</span><span lang="zh-Hans">交互玩具模型</span></p>
     <div>
       <h2 id="h-toy" class="bi"><span lang="en">Break the chain one link at a time and watch what the analyst sees.</span><span lang="zh-Hans">一次断开链路的一环，看分析者看到什么。</span></h2>
-      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">Twenty thousand toy events are dealt to worker threads and written to files. Change the thread count or switch off one line of RunAction, and the right-hand column shows what <code>read_muons.py</code> would print.</p>
-      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">两万个玩具事例被分配到各工作线程并写入文件。改变线程数，或关掉 RunAction 中的某一行，右侧一栏显示 <code>read_muons.py</code> 会打印什么。</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">Twenty thousand toy events are dealt to worker threads and written to files. Change the thread count or switch off one line of RunAction, then check the output from <code>read_muons.py</code>.</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">两万个玩具事例被分配到各工作线程并写入文件。改变线程数，或关掉 RunAction 中的某一行，再查看 <code>read_muons.py</code> 的输出。</p>
       <div class="display" style="margin-top:20px">
         <div class="display-head"><span class="toy">TOY MODEL · <span lang="en">not Geant4</span><span lang="zh-Hans">非 Geant4</span></span><span><span lang="en">yellow: triggered events</span><span lang="zh-Hans">黄色：触发事例</span></span></div>
         <canvas id="w8-display" class="tele" aria-label="Events dealt to threads and written to output files"></canvas>

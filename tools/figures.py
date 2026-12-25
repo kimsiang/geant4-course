@@ -78,13 +78,14 @@ DATA_SCENES = {"w02", "w03", "w07"}
 
 def hill_question():
     prompt = bi("Which angles give the most extra arrivals?", "哪个角度区间新增的到达数最多？")
+    axis = bi("Measure from vertical. Positive angles point toward the void.", "以竖直方向为 0°，朝空洞一侧为正。")
     button = bi("Compare 20,000 pairs", "比较 20,000 对")
     edges = ["−90", "0", "25", "45", "65", "90"]
     choices = "".join(f'<option value="{i}">{lo}° – {hi}°</option>'
                       for i, (lo, hi) in enumerate(zip(edges, edges[1:])))
     return ('<div class="hill-question">'
-            f'<label for="hill-choice">{prompt}</label>'
-            f'<select id="hill-choice"><option value="">—</option>{choices}</select>'
+            f'<div><label for="hill-choice">{prompt}</label><small id="hill-axis">{axis}</small></div>'
+            f'<select id="hill-choice" aria-describedby="hill-axis"><option value="">—</option>{choices}</select>'
             f'<button type="button" aria-controls="hill-study" class="hill-compare">{button}</button>'
             '</div>')
 

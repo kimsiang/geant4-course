@@ -146,13 +146,24 @@
       G.t('. Mean loss ', '。平均损失 ') + el('w4-mloss').textContent +
       G.t(', mean deposit ', '，平均沉积 ') + el('w4-mdep').textContent);
   }
-  function sync() { var p = params(); el('w4-T-out').textContent = fmtE(p.T) + ' · βγ = ' + bgOf(p.T).toFixed(2); el('w4-t-out').textContent = fmtL(p.t); }
+  function sync() { var p = params(); el('w4-name').textContent = p.mat; el('w4-T-out').textContent = fmtE(p.T) + ' · βγ = ' + bgOf(p.T).toFixed(2); el('w4-t-out').textContent = fmtL(p.t); }
   function run() { sync(); simulate(3000); drawCurve(); drawHist(); }
   G.onRedraw(function () { drawCurve(); drawHist(); });
+  function fitMaterial() {
+    var menu = el('w4-mat'), compact = menu.clientWidth / parseFloat(getComputedStyle(menu).fontSize) < 12;
+    Array.from(menu.options).forEach(function (option) {
+      var mat = MAT[option.value];
+      var name = compact && mat.en === 'plastic scintillator' ? 'PVT plastic' :
+        compact && mat.en === 'liquid hydrogen' ? 'liquid H₂' : mat.en;
+      option.textContent = G.t(name, mat.zh);
+    });
+  }
+  G.onRedraw(fitMaterial);
   function fillMats() {
     var v = el('w4-mat').value || 'G4_PLASTIC_SC_VINYLTOLUENE';
-    el('w4-mat').innerHTML = Object.keys(MAT).map(function (k) { return '<option value="' + k + '">' + k + ' · ' + G.t(MAT[k].en, MAT[k].zh) + '</option>'; }).join('');
-    el('w4-mat').value = v;
+    el('w4-mat').innerHTML = Object.keys(MAT).map(function (k) { return '<option value="' + k + '">' + G.t(MAT[k].en, MAT[k].zh) + '</option>'; }).join('');
+    fitMaterial();
+    el('w4-mat').value = v; el('w4-name').textContent = v;
   }
   fillMats(); window.addEventListener('g4c:lang', fillMats);
   ['w4-T', 'w4-t'].forEach(function (id) { el(id).addEventListener('input', sync); el(id).addEventListener('change', run); });
