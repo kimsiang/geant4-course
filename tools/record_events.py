@@ -30,16 +30,24 @@ body > .evd { position: fixed; inset: 0 auto auto 0; width: 640px; height: 361px
 .evd .evd-ctl { display: none; }
 .evd .evd-glossary { display: none; }
 .evd .evd-info { flex-direction: row-reverse; padding: 9px 12px; }
-.evd .evd-hud { font-size: 12px; line-height: 1.4; }
+.evd .evd-hud { font-size: 13px; line-height: 1.36; }
+body > .evd[data-scene="muography"]:not(.evd-fallback) .evd-stage { height: 289px; min-height: 0; }
+/* The event number and three particle endpoints need four full lines. */
+[data-scene="w02"] .evd-stage { height: 271px; }
 [data-scene="w03"] .evd-info { gap: 6px; }
-[data-scene="w03"] .evd-tag { font-size: 11px; }
-[data-scene="w01"] .lbl:nth-child(-n+2) { translate: 68px 0; }
-[data-scene="w05"] .lbl:nth-child(-n+2) { translate: -50px 0; }
+.evd .hill-readout { gap: 0 18px; }
+.evd .hill-readout dl { display: flex; margin: 0; padding: 0; border: none; gap: 18px; }
+.evd .hill-readout dl > div { flex-direction: row; gap: 5px; }
+.evd .hill-readout :is(span,dd,dt) { font-size: 12px; }
+.evd[data-scene="muography"] .evd-info { padding: 8px 12px; gap: 10px; }
+[data-scene="w05"] .evd-observation > br + span[lang="en"] {
+  display: inline-block; text-wrap: balance;
+}
 :is([data-scene="w05"],[data-scene="w10"]) .evd-stage { right: 0; width: 410px; height: 100%; }
 :is([data-scene="w05"],[data-scene="w10"]) .evd-info {
-  display: block; position: absolute; width: 235px; top: 50%; transform: translateY(-50%);
+  display: block; position: absolute; width: 230px; top: 50%; transform: translateY(-50%);
 }
-.evd-tag { display: inline-block; margin-bottom: 10px; }
+.evd-tag { display: inline-block; margin-bottom: 10px; font-size: 12px; }
 .evd-hud svg { width: 100%; height: auto; }
 """
 

@@ -113,44 +113,21 @@
       [.71349, .26235, -.34055, -.29190, -.14308]
     ];
     const hits = strips.map(([v, x1, y1, x2, y2]) => {
-      const flash = glow(0xff993b, .25, .25);
-      const strip = glow(0x57fff9, 1, .037);
+      const flash = glow(0xffb666, .16, .16);
+      const strip = glow(0x8fe4da, 1, .027);
       strip.material.rotation = Math.atan2(y1 - y2, x1 - x2);
       strip.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0);
       flash.position.set((.5 - v) * slope, .5 - v, 0);
       return { v, flash, strip, length: Math.hypot(x1 - x2, y1 - y2) };
     });
     const head = glow(0xfff8dc, .073, .073);
-    const halo = glow(0xff8822, .20, .20);
+    const halo = glow(0xffac54, .13, .13);
     const trail = glow(0xffaa32, .018, .33);
     trail.material.rotation = -Math.atan(slope);
 
-    // Two depths of faint, drifting points outside the active area of the detector.
-    const random = EVD.rng(31415);
-    function field(count, size, color) {
-      const positions = [];
-      for (let i = 0; i < count; i++) {
-        const x = (random() - .5) * 1.2;
-        const y = random() - .5;
-        if (Math.abs(x) + Math.abs(y) * .9 < .55) continue;
-        positions.push(x, y, -random());
-      }
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      const material = new THREE.PointsMaterial({
-        map: texture, color, size, sizeAttenuation: false, depthWrite: false,
-        transparent: true, blending: THREE.AdditiveBlending
-      });
-      const dust = new THREE.Points(geometry, material);
-      scene.add(dust);
-      return dust;
-    }
-    const far = field(620, 3.2, 0x439acf);
-    const near = field(128, 5, 0x79dffe);
     const period = 4200;
     function draw(ms) {
       const phase = ms % period / period;
-      const angle = 2 * Math.PI * phase;
       const v = phase * 1.6 - .08;
       head.position.set((.5 - v) * slope, .5 - v, 0);
       halo.position.copy(head.position);
@@ -160,20 +137,13 @@
         const intensity = Math.exp(age < 0 ? age * 78 : -age * 12);
         hit.flash.material.opacity = intensity;
         hit.strip.scale.x = hit.length * THREE.MathUtils.clamp(age * 30, .02, 1.3);
-        hit.strip.material.opacity = intensity * 1.4;
+        hit.strip.material.opacity = intensity;
       }
-      near.position.set(.016 * Math.cos(angle), .022 * Math.sin(angle), 0);
-      far.position.y = .009 * Math.sin(angle);
-      near.material.opacity = .65 + .16 * Math.sin(angle);
-      far.material.opacity = .6;
       renderer.render(scene, camera);
     }
     function resize() {
       const ratio = Math.min(1.5, window.devicePixelRatio || 1);
       renderer.setPixelRatio(ratio);
-      const scale = Math.min(1, canvas.clientWidth / 600);
-      far.material.size = 3.2 * scale;
-      near.material.size = 5 * scale;
       renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
       draw(elapsed);
     }

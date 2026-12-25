@@ -298,11 +298,11 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     const scene = new THREE.Scene();
     scene.environment = studio();
-    const key = new THREE.DirectionalLight(0xe4f3ff, 1.35);
+    const key = new THREE.DirectionalLight(0xfff4e3, 1.5);
     key.position.set(2, 6, 4);
-    const rim = new THREE.DirectionalLight(0x469aff, 1.2);
+    const rim = new THREE.DirectionalLight(0x8fcadf, 1.15);
     rim.position.set(-6, 2, -3);
-    scene.add(model, key, rim, new THREE.HemisphereLight(0xbcdfff, 0x4284d0, 0.48));
+    scene.add(model, key, rim, new THREE.HemisphereLight(0xd9eef1, 0x817768, 0.55));
 
     // Match the orthographic poster so that the apparent spacing is consistent at every layer.
     const camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 50);

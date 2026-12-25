@@ -2,8 +2,8 @@
 html:has(.model-inspector[open]) { overflow: hidden; }
 .model-inspector::backdrop { background: #050b16; }
 .model-inspector {
-  --mint: #65f4d4;
-  --ice: #eff6ff;
+  --mint: #a9e0d4;
+  --ice: #f3f5f2;
   --gutter: clamp(14px, 3.6vmin, 40px);
   --control-edge: #7896b1;
   position: fixed;
@@ -16,7 +16,7 @@ html:has(.model-inspector[open]) { overflow: hidden; }
   padding: max(env(safe-area-inset-top), var(--gutter)) max(env(safe-area-inset-right), var(--gutter))
     max(env(safe-area-inset-bottom), var(--gutter)) max(env(safe-area-inset-left), var(--gutter));
   border: 0;
-  background: radial-gradient(ellipse at 32% 48%, #102739, #050b16);
+  background: linear-gradient(135deg, #1c3541, #0b141d);
   color: var(--ice);
   color-scheme: dark;
   font: 500 1rem/1.4 var(--sans);
@@ -212,7 +212,6 @@ html[data-lang="both"] .model-inspector :is(button, .model-lab) span[lang] + spa
   .model-inspector[open] {
     grid-template-rows: max-content minmax(210px, 1fr) max-content;
     grid-template-columns: minmax(0, 1fr);
-    background: radial-gradient(ellipse at 50% 28%, #102739, #050b16);
   }
   .model-stage { grid-area: 2 / 1; position: relative; top: 0; min-height: 210px; }
   html[data-lang="both"] .model-head h2 span[lang] + span[lang] { display: block; margin-left: 0; }

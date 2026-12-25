@@ -155,23 +155,198 @@
       fill.addEventListener('change', compare);
     });
 
+    // Sparse stands of trees give the 32 m ridge a scale reference. Batch
+    // the crowns and their ground shadows so orbiting costs two draws.
+    function addWoodland(T, slab, span) {
+      var random = EVD.rng(3851), vertices = [], shades = [], shadow = [];
+      var greens = [0x27483f, 0x365543, 0x47705a, 0x526943, 0x728050];
+      for (var patch = 0; patch < 36; patch++) {
+        var cx = (random() - .5) * 2 * (span - 7), cz = 5 + random() * (halfLength - 11);
+        var tint = new T.Color(greens[Math.floor(random() * greens.length)]);
+        for (var tree = 0; tree < 7; tree++) {
+          var x = cx + 12 * random() - 6, z = cz + 8 * random() - 4;
+          var h = 1.3 + random() * 3.6, width = h * (.13 + random() * .12);
+          var ground = surf(x), shade = .65 + random() * .6;
+          for (var level = 0; level < 4; level++) {
+            var base = ground + h * (.04 + level * .182);
+            var r = width * (1 - level * .18);
+            var apex = base + h * .43;
+            for (var branch = 0; branch < 8; branch++) {
+              var a = Math.PI * branch / 4 + level, b = a + Math.PI / 4;
+              var sun = shade * (.72 + .12 * level - .28 * Math.cos(a));
+              vertices.push(x, apex, z, x + r * Math.cos(a), base, z + r * Math.sin(a),
+                x + r * Math.cos(b), base - random() * h * .1, z + r * Math.sin(b));
+              for (var j = 0; j < 3; j++) shades.push(tint.r * sun, tint.g * sun, tint.b * sun);
+            }
+          }
+          shadow.push(x - width, surf(x - width) + .06, z, x, ground + .06, z + width,
+            x + .72 * h, surf(x + .72 * h) + .06, z - width);
+        }
+      }
+      var trees = new T.BufferGeometry();
+      trees.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+      trees.setAttribute('color', new T.Float32BufferAttribute(shades, 3));
+      slab.add(new T.Mesh(trees, new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true })));
+      var floor = new T.BufferGeometry();
+      floor.setAttribute('position', new T.Float32BufferAttribute(shadow, 3));
+      slab.add(new T.Mesh(floor, new T.MeshBasicMaterial({
+        color: 0x0f1b18, side: T.DoubleSide, transparent: true, opacity: .38, depthWrite: false
+      })));
+    }
+
+
+    // Look into the hill at z = 0. The exposed half follows the viewer when
+    // orbiting. The transport calculation always uses the complete hill.
+    function buildCutaway(A, S) {
+      var T = A.THREE, slab = A.group(), span = 94;
+      var profile = new T.Shape();
+      profile.moveTo(-span, -12);
+      for (var x = -span; x <= span; x++) profile.lineTo(x, surf(x));
+      profile.lineTo(span, -12);
+      profile.closePath();
+      var bore = new T.Path();
+      bore.absarc(0, 0, tunnelRadius, 0, 2 * Math.PI, false);
+      profile.holes.push(bore);
+      var rock = new T.ExtrudeGeometry(profile, { depth: halfLength, bevelEnabled: false, curveSegments: 28 });
+      // Local coordinates keep the grain glued to the rock. Lighter seams
+      // describe the cut stone, not different material densities.
+      var stone = new T.ShaderMaterial({
+        uniforms: {
+          cavity: { value: new T.Vector3(VOID.c[0], VOID.c[1], VOID.r) },
+          ridge: { value: new T.Vector2(H0, SIG) }
+        },
+        vertexShader: `
+          varying vec3 point;
+          varying vec3 face;
+          void main() {
+            point = position;
+            face = normal;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          }`,
+        fragmentShader: `
+          uniform vec3 cavity;
+          uniform vec2 ridge;
+          varying vec3 point;
+          varying vec3 face;
+          float grain(vec2 p) {
+            vec3 a = fract(vec3(p.xyx) * .1031);
+            a += dot(a, a.yzx + 33.33);
+            return fract((a.x + a.y) * a.z);
+          }
+          float noise2d(vec2 p) {
+            vec2 q = floor(p), f = fract(p);
+            f = f * f * (3. - 2. * f);
+            return mix(mix(grain(q), grain(q + vec2(1., 0.)), f.x),
+                       mix(grain(q + vec2(0., 1.)), grain(q + 1.), f.x), f.y);
+          }
+          void main() {
+            float edge = length(point.xy - cavity.xy) - cavity.z;
+            if (face.z < -.9 && edge < 0.) discard;
+            float surface = ridge.x * exp(-.5 * pow(abs(point.x) / ridge.y, 2.));
+            float depth = surface - point.y;
+            vec2 p = abs(face.x) > .9 ? point.zy : point.xy;
+            float grainValue = grain(floor(p * 5.));
+            vec3 shade;
+            if (face.y > .5 && depth < .1) {
+              // Low scrub along the crest. Keep the mathematical surface smooth.
+              vec2 uv = point.xz;
+              float patches = .55 * noise2d(uv * .11) + .25 * noise2d(uv * .45) + .2 * noise2d(uv * 1.9);
+              shade = mix(vec3(.16,.29,.255), vec3(.70,.73,.49), smoothstep(.21,.85,patches));
+              shade *= 1.06 - face.x * .66 - point.z * .004;
+              shade += (grain(floor(uv * 3.)) - .5) * .075;
+              shade += .12 * (1. - smoothstep(0., .8, point.z));
+            } else {
+              float relief = .6 * noise2d(p * .12) + .26 * noise2d(p * .46) + .14 * noise2d(p * 1.9);
+              float bed = p.y - .38 * surface + 2. * sin(p.x * .087) + 2.2 * relief;
+              bed += 1.5 * sin(p.x * .115 + p.y * .16);
+              float seam = noise2d(vec2(p.x * .04, bed * .57));
+              vec3 shale = mix(vec3(.145,.215,.26), vec3(.46,.50,.52), relief);
+              vec3 sandstone = mix(vec3(.33,.266,.22), vec3(.72,.602,.46), relief);
+              float layer = smoothstep(.22, .9, .76 * noise2d(vec2(p.x * .017, bed * .134)) + .34 * seam);
+              shade = mix(shale, sandstone, .8 * layer);
+              shade += .115 * smoothstep(.66, .95, seam) + (grainValue - .5) * .065;
+              float quartz = smoothstep(.84, .985, noise2d(vec2(p.x * .055, bed * 1.65)));
+              shade += vec3(.19,.16,.11) * quartz;
+              shade *= .55 + .43 * smoothstep(-12., 18., point.y);
+              shade = mix(vec3(.34,.38,.25), shade, smoothstep(.5, 2.3, depth));
+              shade += .25 * (1. - smoothstep(.02,.55,depth));
+              if (face.z < -.9) {
+                shade *= .72 + .28 * smoothstep(3., 6., length(point.xy));
+                shade = mix(vec3(.61,.89,.79), shade, smoothstep(.05,.64,edge));
+              } else {
+                shade *= .65;
+              }
+            }
+            gl_FragColor = vec4(shade, 1.);
+          }`
+      });
+      slab.add(new T.Mesh(rock, stone));
+      addWoodland(T, slab, span);
+
+      // A concave hemisphere cut into the rock, lit from the open side.
+      var shell = new T.SphereGeometry(VOID.r, 48, 28, 0, Math.PI);
+      var normals = shell.getAttribute('normal'), shades = [];
+      for (var i = 0; i < normals.count; i++) {
+        var light = Math.max(0, normals.getX(i) * .3 - normals.getY(i) * .65 + normals.getZ(i) * .6);
+        shades.push(.025 + .12 * light, .07 + .46 * light, .09 + .41 * light);
+      }
+      shell.setAttribute('color', new T.Float32BufferAttribute(shades, 3));
+      var hollow = new T.Mesh(shell, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide }));
+      hollow.position.fromArray(VOID.c);
+      slab.add(hollow);
+
+      // The front part of the tunnel is open along its crown. Show the
+      // lining and running rails without masking the detector at the centre.
+      var lining = new T.CylinderGeometry(tunnelRadius, tunnelRadius, halfLength, 44, 1, true, -2.13, 4.26);
+      var radial = lining.getAttribute('normal'), metal = [];
+      for (var j = 0; j < radial.count; j++) {
+        var k = .33 + .2 * radial.getX(j) + .12 * radial.getZ(j);
+        metal.push(k * .81, k * .98, k * 1.1);
+      }
+      lining.setAttribute('color', new T.Float32BufferAttribute(metal, 3));
+      var invert = new T.Mesh(lining, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+      invert.rotation.x = Math.PI / 2;
+      invert.position.z = -halfLength / 2;
+      slab.add(invert);
+      var hoops = [];
+      for (var z = 0; z <= halfLength; z += 5) {
+        for (var n = 0; n < 48; n++) {
+          if (z > 0 && z < halfLength && n > 3 && n < 20) continue;
+          for (var side = 0; side <= 1; side++) {
+            var theta = (n + side) * Math.PI / 24;
+            hoops.push(tunnelRadius * Math.cos(theta), tunnelRadius * Math.sin(theta), -z);
+          }
+        }
+      }
+      A.segments(hoops, { parent: slab, color: '#b7c9cf', opacity: .78 });
+      var mouth = new T.Mesh(new T.RingGeometry(2.55, 3.25, 48),
+        new T.MeshBasicMaterial({ side: T.DoubleSide, color: '#adbab9' }));
+      mouth.position.z = -halfLength;
+      slab.add(mouth);
+      [-1, 1].forEach(function (rail) {
+        A.line([[rail, -2.5, 0], [rail, -2.5, -halfLength]], { parent: slab, color: '#e9d6ad', opacity: .9 });
+      });
+      A.box(TEL, [4, 1.2, 4], { color: '#ffe6aa', fillColor: '#efa638', opacity: 1, fillOpacity: .96 });
+      A.sprite(TEL, 7, C.hit);
+      S.orient = function (camera) {
+        // Keep the exposed section facing the viewer on either side of the hill.
+        var side = camera.position.z >= 0 ? 1 : -1;
+        slab.scale.z = -side;
+        S.tunnel.anchor.z = side * halfLength;
+        S.tunnel.p.z = side * 24;
+      };
+    }
+
+
     EVD.scene('muography', {
-      compare: compareHill,
-      tag: TOY, camera: { pos: [150, 70, 190], target: [0, 8, 0], fov: 34, fitWidth: 230 },
+      compare: compareHill, xray: true,
+      tag: TOY, camera: { pos: [113, 107, 263], target: [9, 17, 0], fov: 22, fitWidth: 218 },
       build: function (A, S) {
-        A.surface(function (x) { return surf(x); }, -110, 110, -halfLength, halfLength, 44, 12, { color: C.det, opacity: 0.25 });
-        A.surface(function () { return -14; }, -110, 110, -halfLength, halfLength, 11, 6, { color: C.det, opacity: 0.08 });
-        A.cylinder([0, 0, 0], tunnelRadius, 2 * halfLength, 'z', { color: C.detHi, opacity: 0.16, fillOpacity: 0.035, seg: 16 });
-        A.sphere(VOID.c, VOID.r, { color: C.neu, opacity: 0.45, seg: 16 });
-        // A single section at the telescope provides a stable reference for depth.
-        var ridge = [];
-        for (var x = -110; x <= 110; x += 2) ridge.push([x, surf(x), 0]);
-        A.line(ridge, { color: C.detHi, opacity: 0.76 });
-        S.tel = A.box(TEL, [4, 1.2, 4], { color: C.hit, opacity: 0.9, fillOpacity: 0.25 });
-        A.label([0, -12, 47], { en: 'tunnel', zh: '隧道' }, '', [0, 0, halfLength]);
-        A.label([44, 38, 0], { en: 'hidden void', zh: '隐藏空洞' }, 'neu', VOID.c);
-        A.label([28, -19, 0], { en: 'muon telescope', zh: '缪子望远镜' }, 'hi', TEL);
-        A.label([-70, surf(-70) + 10, 0], { en: 'rock, 2.65 g/cm³', zh: '岩石 2.65 g/cm³' }, '', [-70, surf(-70), 0]);
+        if (A.THREE) buildCutaway(A, S);
+        S.tunnel = A.label([-54, -29, 24], { en: 'tunnel', zh: '隧道' }, '', [0, 0, halfLength]);
+        A.label([75, 49, 0], { en: 'hidden void', zh: '隐藏空洞' }, 'neu', VOID.c);
+        A.label([36, -25, 0], { en: 'muon telescope', zh: '缪子望远镜' }, 'hi', TEL);
+        A.label([-68, 45, 0], { en: 'rock, 2.65 g/cm³', zh: '岩石 2.65 g/cm³' }, '', [-52, surf(-52) - 5, 0]);
         S.random = EVD.rng(7);
         S.n = 0; S.hit = 0; S.solid = 0; S.voidHits = 0; S.Esum = 0;
       },
@@ -189,7 +364,7 @@
             var sStop = path.stop;
             var stop = [p0[0] + up[0] * sStop, p0[1] + up[1] * sStop, p0[2] + up[2] * sStop];
             var f = (top - sStop) / top;
-            tracks.push({ pts: [start, stop], t0: t0, t1: t0 + 0.9 * f, color: qcol(q), headSize: 4, opacity: 0.55, fadeAfter: t0 + 1.2, fadeTo: 0.12 });
+            tracks.push({ pts: [start, stop], t0: t0, t1: t0 + 0.9 * f, color: qcol(q), headSize: 4, opacity: 0.92, fadeAfter: t0 + 1.2, fadeTo: 0.66 });
             hits.push({ pos: stop, t: t0 + 0.9 * f, color: '#A9B7C2', size: 3.5, steady: 0.15, decay: 3 });
           }
           outcomes.push({ t: hits[k].t, through: path.through, solid: path.solid, energy: ray.energy, viaVoid: path.crossesVoid });
@@ -206,18 +381,77 @@
                 if (result.viaVoid) S.voidHits++;
               }
             }
-            return bi({ en: 'completed pairs', zh: '已完成配对' }) + ' ' + S.n + ' · ' +
-              bi({ en: 'arrivals via void', zh: '穿过空洞并到达' }) + ' ' + S.voidHits + '<br>' +
-              bi({ en: 'arrivals with void', zh: '有空洞到达数' }) + ' <b>' + S.hit + '</b> · ' +
-              bi({ en: 'solid rock', zh: '实心山体' }) + ' ' + S.solid + ' · ' +
-              bi({ en: 'extra', zh: '增加' }) + ' +' + (S.hit - S.solid) + '<br>' +
-              '<span class="m">' + bi({ en: 'mean starting energy of survivors', zh: '到达缪子的平均初始动能' }) + '</span> ' +
-              (S.hit ? fmt(S.Esum / S.hit, 1) + ' GeV' : '–');
+            return '<div class="hill-readout">' +
+              '<span>' + bi({ en: 'Completed pairs', zh: '已完成配对' }) + ' ' + S.n + '</span>' +
+              '<dl><div><dt>' + bi({ en: 'With void', zh: '有空洞' }) + '</dt><dd><b>' + S.hit + '</b></dd></div>' +
+              '<div><dt>' + bi({ en: 'Solid rock', zh: '实心山体' }) + '</dt><dd>' + S.solid + '</dd></div>' +
+              '<div><dt>' + bi({ en: 'Extra arrivals', zh: '增加到达数' }) + '</dt><dd>+' + (S.hit - S.solid) + '</dd></div></dl>' +
+              '<span>' + bi({ en: 'Arrivals via void', zh: '穿过空洞并到达' }) + ' ' + S.voidHits + '</span>' +
+              '<span>' + bi({ en: 'Mean starting energy of survivors', zh: '到达缪子的平均初始动能' }) + ' ' +
+              (S.hit ? fmt(S.Esum / S.hit, 1) + ' GeV' : '–') + '</span></div>';
           })
         };
       }
     });
   })();
+
+  // The opaque edges are presentation geometry, drawn outside the sensitive
+  // volumes. Batch them in a single lit mesh, even on the six-plane tracker.
+  var alloy = 0xb5c6cf, steel = 0x425969, gasket = 0x162b38, brass = 0xd5a56e;
+  function instrument(A, draw) {
+    if (!A.add) return;
+    var T = A.THREE, vertices = [], colors = [];
+    var unit = new T.BoxGeometry(1, 1, 1), pos = unit.getAttribute('position');
+    function part(x, y, z, w, h, d, finish) {
+      var tint = new T.Color(finish);
+      for (var i = 0; i < unit.index.count; i++) {
+        var j = unit.index.getX(i);
+        vertices.push(x + w * pos.getX(j), y + h * pos.getY(j), z + d * pos.getZ(j));
+        colors.push(tint.r, tint.g, tint.b);
+      }
+    }
+    draw(part);
+    unit.dispose();
+    var geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    var finish = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x475869, shininess: 24 });
+    A.add(new T.Mesh(geo, finish));
+    A.add(new T.HemisphereLight(0xe6f6ff, 0x61768c, 0.58));
+    A.add(new T.DirectionalLight(0xfff6e9, 0.76)).position.set(-3, 5, 3);
+    A.add(new T.DirectionalLight(0xb9ecff, 0.64)).position.set(4, 2, -4);
+  }
+
+  // A broad reflection across a translucent face keeps the far edge distinct
+  // from the near edge. Translucent materials leave the particle paths visible.
+  function slab(A, center, size, tint, opacity) {
+    var body = A.box(center, size, { color: tint, opacity: 0.82, fillOpacity: opacity });
+    if (!body) return;
+    var geo = body.userData.fill.geometry;
+    var pos = geo.getAttribute('position'), colors = geo.getAttribute('color');
+    for (var i = 0; i < pos.count; i++) {
+      var shade = colors.getX(i) * (1 - 0.53 * pos.getX(i) / size[0] - 0.4 * pos.getZ(i) / size[2]);
+      colors.setXYZ(i, shade, shade, shade);
+    }
+  }
+
+  function counter(A, part, y, side, thickness, tint) {
+    var r = side / 2, lip = side * 0.018;
+    slab(A, [0, y, 0], [side, thickness, side], tint, 0.37);
+    [-1, 1].forEach(function (sign) {
+      var edge = sign * (r + lip / 2);
+      part(0, y, edge, side, thickness, lip, steel);
+      part(edge, y, 0, lip, thickness, side + 2 * lip, gasket);
+      [-1, 1].forEach(function (face) {
+        var seam = y + face * thickness * 0.45;
+        part(0, seam, edge, side, thickness * 0.18, lip * 1.2, alloy);
+        part(edge, seam, 0, lip * 1.2, thickness * 0.18, side + 2 * lip, alloy);
+        var corner = sign * (r - lip * 2);
+        part(corner, y, face * (r + lip), lip * 2, thickness * 0.55, lip * 0.4, brass);
+      });
+    });
+  }
 
   /* ================================================================ primer: air shower */
   (function () {
@@ -266,17 +500,47 @@
       event.compressed = trueScale;
     }
     EVD.scene('shower', {
-      tag: TOY, camera: { pos: [22, 12, 30], target: [0, 10, 0], fov: 42, fitWidth: 24 },
+      tag: TOY, camera: { pos: [22, 14, 30], target: [0, 10.2, 0], fov: 41, fitWidth: 24 },
       controls: scaleControl,
       build: function (A, S) {
         S.random = EVD.rng(11);
         S.trueScale = false;
-        S.key = A.label([-9, 17, 0], scaleLabel(false), 'hi evd-scale-key');
-        A.surface(function () { return 0; }, -8, 8, -8, 8, 16, 16, { color: C.det, opacity: 0.3 });
+        S.key = A.label([-11, 19, 0], scaleLabel(false), 'hi evd-scale-key');
+        // A sea-level disc and a 1 km staff give the cascade depth
+        // without suggesting calibrated transverse distances in stretched mode.
+        if (A.add) {
+          var T = A.THREE;
+          var sea = A.add(new T.Mesh(new T.CircleGeometry(7, 96), new T.MeshBasicMaterial({
+            color: 0x386680, side: T.DoubleSide, transparent: true, opacity: 0.46, depthWrite: false
+          })));
+          sea.rotation.x = -Math.PI / 2;
+          // Fade the atmosphere towards the top, preserving the dashed
+          // neutrino lines and the true-scale comparison against the axis.
+          var air = new T.CylinderGeometry(7, 7, 20, 96, 1, true);
+          var pos = air.getAttribute('position'), colors = [];
+          for (var j = 0; j < pos.count; j++) {
+            var density = (10 - pos.getY(j)) / 20;
+            colors.push(0.16, 0.38, 0.55, density * 0.3);
+          }
+          air.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
+          A.add(new T.Mesh(air, new T.MeshBasicMaterial({
+            vertexColors: true, transparent: true, side: T.BackSide, depthWrite: false
+          }))).position.y = 10;
+          var ticks = [5.6, 0, -4.2, 5.6, 22, -4.2];
+          for (var km = 0; km <= 22; km++) {
+            var len = km % 5 === 0 ? 0.58 : 0.2;
+            ticks.push(5.6, km, -4.2, 5.6 + len, km, -4.2 - len * 0.75);
+          }
+          A.segments(ticks, { color: C.detHi, opacity: 0.76 });
+        }
         [[15, '15 km'], [10, '10 km'], [0, { en: 'Sea level', zh: '海平面' }]].forEach(function (h) {
-          var pts = []; for (var k = 0; k <= 48; k++) { var a = 2 * Math.PI * k / 48; pts.push([7 * Math.cos(a), h[0], 7 * Math.sin(a)]); }
-          A.line(pts, { color: C.det, opacity: h[0] ? 0.25 : 0.4 });
-          A.label([7.4, h[0], 0], h[1]);
+          var pts = [];
+          for (var k = 0; k <= 96; k++) {
+            var a = 2 * Math.PI * k / 96;
+            pts.push([7 * Math.cos(a), h[0], 7 * Math.sin(a)]);
+          }
+          A.line(pts, { color: C.detHi, opacity: h[0] ? 0.32 : 0.75 });
+          A.label([8.45, h[0], -6.34], h[1], 'evd-altitude');
         });
         A.line([[0, 0, 0], [0, 22, 0]], { color: C.det, opacity: 0.15, dashed: true, dash: 0.3, gap: 0.3 });
       },
@@ -292,21 +556,21 @@
           if (q === 0) {   // pi0 -> 2 gamma -> short electromagnetic cascade
             [-1, 1].forEach(function (s) {
               var d2 = [dir[0] + s * 0.08, -1, dir[2] - s * 0.08], len = 4 + R() * 3, end = [vtx[0] + d2[0] * len, vtx[1] - len, vtx[2] + d2[2] * len];
-              tracks.push({ pts: [vtx, end], t0: 0.95, t1: 1.6, color: C.neu, opacity: 0.6, headSize: 0.35, dashed: true, dash: 0.2, gap: 0.15, fadeAfter: 2.2, fadeTo: 0.1 });
+              tracks.push({ pts: [vtx, end], t0: 0.95, t1: 1.6, color: C.neu, opacity: 0.7, headSize: 0.35, dashed: true, dash: 0.2, gap: 0.15, fadeAfter: 2.2, fadeTo: 0.42 });
               for (var e = 0; e < 3; e++) {
                 var e2 = [end[0] + (R() - 0.5) * 1.2, end[1] - 1 - R() * 2, end[2] + (R() - 0.5) * 1.2];
-                tracks.push({ pts: [end, e2], t0: 1.6, t1: 2.0, color: R() < 0.5 ? C.neg : C.pos, opacity: 0.5, headSize: 0.25, fadeAfter: 2.4, fadeTo: 0.06 });
+                tracks.push({ pts: [end, e2], t0: 1.6, t1: 2.0, color: R() < 0.5 ? C.neg : C.pos, opacity: 0.64, headSize: 0.25, fadeAfter: 2.4, fadeTo: 0.38 });
               }
             });
             continue;
           }
           var lpi = 1.5 + R() * 4, dec = [vtx[0] + dir[0] * lpi, vtx[1] - lpi, vtx[2] + dir[2] * lpi];
-          tracks.push({ pts: [vtx, dec], t0: 0.95, t1: 0.95 + lpi * 0.12, color: qcol(q), headSize: 0.45, opacity: 0.85, fadeAfter: 3, fadeTo: 0.3 });
+          tracks.push({ pts: [vtx, dec], t0: 0.95, t1: 0.95 + lpi * 0.12, color: qcol(q), headSize: 0.45, opacity: 0.85, fadeAfter: 3, fadeTo: 0.58 });
           var tm = 0.95 + lpi * 0.12, mdir = [dir[0] + (R() - 0.5) * 0.06, -1, dir[2] + (R() - 0.5) * 0.06], h = dec[1];
           var g = [dec[0] + mdir[0] * h, 0, dec[2] + mdir[2] * h];
           tracks.push({ pts: [dec, g], t0: tm, t1: tm + h * 0.11, color: qcol(q), headSize: 0.5, opacity: 0.95 });
           tracks.push({ pts: [dec, [dec[0] - mdir[0] * 0.2 + (R() - 0.5) * 0.4, 0, dec[2] + (R() - 0.5) * 0.4]], t0: tm, t1: tm + h * 0.11, color: C.neu, opacity: 0.25, dashed: true, dash: 0.15, gap: 0.25, head: false });
-          hits.push({ pos: dec, t: tm, color: '#ffffff', size: 0.9, steady: 0, decay: 4 });
+          hits.push({ pos: dec, t: tm, color: '#ffffff', size: 0.9, steady: 0.28, decay: 4 });
           hits.push({ pos: g, t: tm + h * 0.11, color: C.hit, size: 1.1, steady: 0.4, decay: 2 });
           arrivals.push(tm + h * 0.11);
         }
@@ -346,14 +610,22 @@
     }
 
     EVD.scene('w01', {
-      tag: TOY, camera: { pos: [1.15, 0.75, 1.35], target: [0, 0.2, 0], fov: 34, fitWidth: 1.4 },
+      tag: TOY, camera: { pos: [1.15, 1.02, 1.35], target: [0, 0.23, 0], fov: 30, fitWidth: 1.08 },
       build: function (A, S) {
-        A.box([0, D, 0], [L, 0.012, L], { color: C.detHi, opacity: 0.8, fillOpacity: 0.08 });
-        A.box([0, 0, 0], [L, 0.012, L], { color: C.detHi, opacity: 0.8, fillOpacity: 0.08 });
-        A.label([L / 2 + 0.13, D, 0], { en: 'upper layer 30 × 30 cm', zh: '上层 30 × 30 cm' });
-        A.label([L / 2 + 0.13, 0, 0], { en: 'lower layer', zh: '下层' });
-        A.line([[-L / 2 - 0.05, 0, L / 2 + 0.05], [-L / 2 - 0.05, D, L / 2 + 0.05]], { color: C.mute, opacity: 0.6 });
-        A.label([-L / 2 - 0.12, D / 2, L / 2 + 0.05], 'd = 50 cm');
+        instrument(A, function (part) {
+          counter(A, part, D, L, 0.012, 0x75d8cd);
+          counter(A, part, 0, L, 0.012, 0x75d8cd);
+          var ticks = [];
+          for (var cm = 0; cm <= 50; cm += 2) {
+            var mark = cm % 10 ? 0.006 : 0.022;
+            ticks.push(-0.2, cm / 100, 0.2, -0.2 + mark, cm / 100, 0.2 - mark);
+          }
+          A.segments(ticks, { color: C.detHi, opacity: 0.78 });
+        });
+        A.label([0.35, D + 0.11, -0.16], { en: 'upper layer 30 × 30 cm', zh: '上层 30 × 30 cm' }, '', [L / 2, D, -L / 2]);
+        A.label([0.35, -0.07, -0.15], { en: 'lower layer', zh: '下层' }, '', [L / 2, 0, -L / 2]);
+        A.line([[-0.2, 0, 0.2], [-0.2, D, 0.2]], { color: C.detHi, opacity: 0.8 });
+        A.label([-0.33, D / 2, 0.25], 'd = 50 cm');
         S.random = EVD.rng(21);
         S.N = 0; S.k = 0;
       },
@@ -415,11 +687,27 @@
       glossary: 'Decay · ' + bi({ en: 'particle decays', zh: '粒子衰变' }) +
         '<br>Transportation · ' + bi({ en: 'leaves the world here', zh: '在此离开世界体' }),
       build: function (A) {
-        A.box([0, 0, 0], [side, side, side], { color: C.det, opacity: 0.52, fill: false });
+        A.box([0, 0, 0], [side, side, side], { color: C.detHi, opacity: 0.52, fillColor: 0x7099ae, fillOpacity: 0.064 });
+        // Registration marks define the empty volume. The four lower scales
+        // are in decimetres, with longer marks at each metre.
+        var corners = [], ticks = [], r = side / 2;
+        [-r, r].forEach(function (x) {
+          [-r, r].forEach(function (z) {
+            [-r, r].forEach(function (y) {
+              corners.push(x, y, z, x * 0.85, y, z, x, y, z, x, y * 0.85, z, x, y, z, x, y, z * 0.85);
+            });
+          });
+          for (var i = 1; i < 30; i++) {
+            var p = i / 10 - r, end = x * (i % 10 === 0 ? 0.89 : 0.96);
+            ticks.push(p, -r, x, p, -r, end, x, -r, p, end, -r, p);
+          }
+        });
+        A.segments(corners, { color: 0xb2ede6, opacity: 1 });
+        A.segments(ticks, { color: C.detHi, opacity: 0.66 });
         A.label([0, 2.12, 0], { en: 'world: 3 m cube, empty', zh: 'world：3 m 立方体，空' });
-        A.sprite([0, 0, -1], 0.08, C.mute);
-        A.label([0, -0.49, -1.35], { en: 'gun, z = −1 m', zh: '粒子枪 z = −1 m' });
-        A.arrow([0, 0, -1.4], [0, 0, 1], 0.35, { color: C.mute });
+        A.sprite([0, 0, -1], 0.12, C.hit);
+        A.label([0, -0.63, -1.9], { en: 'gun, z = −1 m', zh: '粒子枪 z = −1 m' }, '', [0, 0, -1]);
+        A.arrow([0, 0, -1.4], [0, 0, 1], 0.35, { color: C.hit });
       },
       event: function (i, A) {
         var ev = window.EVD_DATA.w02[i % window.EVD_DATA.w02.length], tracks = [], hits = [], lines = [];
@@ -429,8 +717,8 @@
           var len = 0; for (var k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]);
           var t0 = t.par ? (tEnd[t.par] || 0) : 0, t1 = t0 + len * 0.7;
           tEnd[t.id] = t1;
-          tracks.push({ pts: pts, t0: t0, t1: t1, color: qcol(nm[1]), dashed: nm[1] === 0, dash: 0.05, gap: 0.04, opacity: nm[1] === 0 ? 0.55 : 0.95, headSize: nm[1] === 0 ? 0.04 : 0.09, headColor: nm[1] === 0 ? C.neu : '#ffffff' });
-          if (t.end === 'Decay') hits.push({ pos: pts[pts.length - 1], t: t1, color: '#ffffff', size: 0.12, steady: 0.3, decay: 3 });
+          tracks.push({ pts: pts, t0: t0, t1: t1, color: qcol(nm[1]), dashed: nm[1] === 0, dash: 0.05, gap: 0.04, opacity: nm[1] === 0 ? 0.82 : 1, headSize: nm[1] === 0 ? 0.04 : 0.09, headColor: nm[1] === 0 ? C.neu : '#ffffff' });
+          if (t.end === 'Decay') hits.push({ pos: pts[pts.length - 1], t: t1, color: '#ffffff', size: 0.16, steady: 0.6, decay: 3 });
           lines.push('<span class="' + (nm[1] < 0 ? 'neg' : nm[1] > 0 ? 'pos' : 'neu') + '">' + nm[0] + '</span> <span class="m">' + bi({ en: 'ends by', zh: '终止于' }) + '</span> ' + t.end + (t.end === 'Decay' ? ' <span class="m">z =</span> ' + fmt(t.xyz[t.xyz.length - 1][2] / 1000, 2) + ' m' : ''));
         });
         var dur = 0; Object.keys(tEnd).forEach(function (k) { dur = Math.max(dur, tEnd[k]); });
@@ -468,14 +756,20 @@
     }
 
     EVD.scene('w03', {
-      tag: DATA, camera: { pos: [-8, 36, -2], target: [0, 0, 0], fov: 34, fitWidth: 30 },
+      tag: DATA, camera: { pos: [-12, 34, -4], target: [0, 0, 0], fov: 34, fitWidth: 27 },
       archiveLength: function () { return window.EVD_DATA.w03.length; },
       glossary: 'muIoni · ' + bi({ en: 'muon ionisation', zh: '缪子电离' }) +
         '<br>muBrems · ' + bi({ en: 'muon bremsstrahlung', zh: '缪子轫致辐射' }) +
         '<br>Transportation · ' + bi({ en: 'leaves the lead here', zh: '在此离开铅块' }),
       build: function (A) {
-        A.box([0, 0, 0], [10, 10, 10], { color: C.detHi, opacity: 0.5, fillOpacity: 0.035 });
-        A.label([7, 0, 0], { en: 'G4_Pb · 10 cm', zh: 'G4_Pb 铅块 · 10 cm' });
+        slab(A, [0, 0, 0], [10, 10, 10], 0xa6b7c6, 0.23);
+        var scale = [];
+        for (var mm = 1; mm < 100; mm++) {
+          var z = mm / 10 - 5;
+          scale.push(-5, 5, z, -5 + (mm % 10 === 0 ? 0.55 : 0.15), 5, z);
+        }
+        A.segments(scale, { color: 0xdae8ef, opacity: 0.78 });
+        A.label([10, 3, 0], { en: 'G4_Pb · 10 cm', zh: 'G4_Pb 铅块 · 10 cm' }, '', [5, 5, 0]);
         A.label([-2, 0, -10], 'μ⁻ 1 GeV →', 'neg');
       },
       event: function (i) {
@@ -658,18 +952,21 @@
         '<span>|Δt|<br>' + time(delta) + ' ns</span></div>';
     }
     EVD.scene('w05', {
-      tag: TOY, camera: { pos: [46, 18, 50], target: [0, 4, 0], fov: 34, fitWidth: 60 },
+      tag: TOY, camera: { pos: [46, 31, 50], target: [0, 5.4, 0], fov: 34, fitWidth: 49 },
       controls: runControls,
       resetRun: resetRun,
       build: function (A, S) {
-        [10, -10].forEach(function (y, k) {
-          A.box([0, y, 0], [10, 1, 10], { color: C.detHi, opacity: 0.7, fillOpacity: 0.08 });
-          A.box([5.6, y, 0], [1.2, 1.2, 1.2], { color: C.mute, opacity: 0.8, fillOpacity: 0.2 });
-          A.label([-9, y, 0], k ? { en: 'counter B', zh: '计数器 B' } : { en: 'counter A', zh: '计数器 A' });
+        instrument(A, function (part) {
+          [10, -10].forEach(function (y, k) {
+            counter(A, part, y, 10, 1, 0x76d4cb);
+            part(5.6, y, 0, 1.2, 1.2, 1.2, brass);
+            part(5.6, y, 0, 0.86, 1.24, 1.24, gasket);
+            A.label([-15, y, 8], k ? { en: 'counter B', zh: '计数器 B' } : { en: 'counter A', zh: '计数器 A' }, '', [-5, y, 5]);
+          });
         });
-        A.label([8.2, 11.6, 0], 'SiPM');
-        A.box([0, 20, 0], [30, 0.05, 30], { color: C.det, opacity: 0.25, fill: false });
-        A.label([16, 20, 0], { en: 'source plane 30 × 30 cm', zh: '源平面 30 × 30 cm' });
+        A.label([12, 11, -6], 'SiPM', 'hi', [5.6, 10, 0]);
+        A.box([0, 20, 0], [30, 0.05, 30], { color: C.detHi, opacity: 0.45, fillOpacity: 0.06 });
+        A.label([3, 24, 0], { en: 'source plane 30 × 30 cm', zh: '源平面 30 × 30 cm' });
         resetRun(S, false, exampleSeed);
       },
       event: function (i, A, S) {
@@ -771,16 +1068,38 @@
     }
     function fitLine(z, x) { var n = z.length, sz = 0, sx = 0, szz = 0, szx = 0; for (var k = 0; k < n; k++) { sz += z[k]; sx += x[k]; szz += z[k] * z[k]; szx += z[k] * x[k]; } var b = (n * szx - sz * sx) / (n * szz - sz * sz); return { b: b, a: (sx - b * sz) / n }; }
     EVD.scene('w07', {
-      tag: DATA, camera: { pos: [3.225, 1.5, -0.014], target: [0, 0, 0], fov: 36, fitWidth: 3.0 },
+      tag: DATA, camera: { pos: [3.225, 1.5, -0.014], target: [0, 0, 0], fov: 36, fitWidth: 2.9 },
       archiveLength: function () { return KEYS.length * window.EVD_DATA.w07[KEYS[0]].length; },
       controls: fitDetails,
       build: function (A) {
-        [-1, -0.8, -0.6, 0.6, 0.8, 1].forEach(function (z) { A.box([0, 0, z], [1, 1, 0.006], { color: C.detHi, opacity: 0.69, fillOpacity: 0.115 }); });
-        A.box([0, 0, 0], [1, 1, 1], { color: C.pos, opacity: 0.32, fillOpacity: 0.065 });
-        for (var x = -0.3; x <= 0.31; x += 0.3) for (var z = -0.3; z <= 0.31; z += 0.3) A.arrow([x, -0.35, z], [0, 1, 0], 0.5, { color: C.pos, opacity: 0.35 });
-        A.label([0, 0.62, 0], { en: 'magnet 1 m, B = 1.5 T ↑', zh: '磁铁 1 m，B = 1.5 T ↑' }, 'pos');
-        A.label([0, 0.6, -0.8], { en: 'tracker 1', zh: '径迹室 1' });
-        A.label([0, 0.6, 0.8], { en: 'tracker 2', zh: '径迹室 2' });
+        instrument(A, function (part) {
+          [-1, -0.8, -0.6, 0.6, 0.8, 1].forEach(function (z) {
+            A.box([0, 0, z], [1, 1, 0.006], { color: 0x95dbd5, opacity: 0.72, fillOpacity: 0.18 });
+            [-1, 1].forEach(function (s) {
+              part(0, s * 0.52, z, 1.02, 0.04, 0.036, alloy);
+              part(0, s * 0.55, z, 1.02, 0.02, 0.042, steel);
+              for (var i = 0; i < 8; i++) {
+                part((i - 3.5) * 0.12, s * 0.562, z, 0.086, 0.007, 0.028, brass);
+              }
+            });
+          });
+          // Pole faces above and below the field leave a clear sightline
+          // through all six crossings. The field itself spans exactly 1 m.
+          [-1, 1].forEach(function (s) {
+            part(0, s * 0.518, 0, 1, 0.036, 1, steel);
+            part(0, s * 0.58, 0, 0.94, 0.09, 0.94, gasket);
+            for (var i = 0; i < 3; i++) {
+              part(0, s * (0.551 + i * 0.03), 0, 0.96, 0.021, 0.96, 0xbb784d);
+            }
+            part(0, s * 0.65, 0, 1, 0.05, 1, steel);
+            part(0, s * 0.677, 0, 0.92, 0.005, 0.92, gasket);
+          });
+        });
+        A.box([0, 0, 0], [1, 1, 1], { color: C.pos, opacity: 0.24, fillOpacity: 0.045 });
+        for (var z = -0.3; z <= 0.31; z += 0.3) A.arrow([0, -0.35, z], [0, 1, 0], 0.65, { color: C.pos, opacity: 0.64 });
+        A.label([0, 1.02, 0], { en: 'magnet 1 m, B = 1.5 T ↑', zh: '磁铁 1 m，B = 1.5 T ↑' }, 'pos');
+        A.label([0, 0.82, -0.88], { en: 'tracker 1', zh: '径迹室 1' }, '', [0, 0.55, -0.8]);
+        A.label([0, 0.82, 0.88], { en: 'tracker 2', zh: '径迹室 2' }, '', [0, 0.55, 0.8]);
       },
       event: function (i, A, S) {
         var key = KEYS[i % KEYS.length], rows = window.EVD_DATA.w07[key];
@@ -889,16 +1208,18 @@
       return row;
     }
     EVD.scene('w10', {
-      tag: TOY, camera: { pos: [150, 70, 120], target: [0, 0, -10], fov: 41, fitWidth: 210 },
+      tag: TOY, camera: { pos: [150, 70, 120], target: [0, -6, -7], fov: 42, fitWidth: 190 },
       controls: spinControls,
       build: function (A, S) {
         S.random = EVD.rng(101);
-        A.box([0, 0, 0], [30, 30, 6], { color: C.detHi, opacity: 0.7, fillOpacity: 0.1 });
-        A.box([0, 45, 0], [80, 6, 80], { color: C.pos, opacity: 0.55, fillOpacity: 0.05 });
-        A.box([0, -45, 0], [80, 6, 80], { color: C.neg, opacity: 0.55, fillOpacity: 0.05 });
-        A.label([0, 56, 0], 'U · ID 11', 'pos');
-        A.label([0, -56, 0], 'D · ID 1', 'neg');
-        A.label([44, 26, -10], 'Cu', '', [15, 15, 0]);
+        slab(A, [0, 0, 0], [30, 30, 6], 0xe59f6b, 0.43);
+        instrument(A, function (part) {
+          counter(A, part, 45, 80, 6, C.pos);
+          counter(A, part, -45, 80, 6, C.neg);
+        });
+        A.label([-52, 52, 30], 'U · ID 11', 'pos', [-40, 45, 40]);
+        A.label([-60, -63, 49], 'D · ID 1', 'neg', [-40, -45, 40]);
+        A.label([33, 25, -25], 'Cu', '', [15, 15, 0]);
         [-30, 30].forEach(function (y) { A.arrow([-60, y * 0.5, 30], [1, 0, 0], 30, { color: C.mute, opacity: 0.45 }); });
         A.label([-36, 22, 30], 'B = 10 mT');
         S.U = 0; S.D = 0; S.hU = new Array(16).fill(0); S.hD = new Array(16).fill(0);

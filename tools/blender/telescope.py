@@ -1,7 +1,7 @@
 """Produce the course's illustrative four-station cosmic muon telescope.
 
 From the repository root, Blender 4.3 and ImageMagick:
-    blender -b -t 6 -P tools/blender/telescope.py -- 1680 36
+    blender -b -t 6 -P tools/blender/telescope.py -- 1680 12
     magick media/brand/telescope.webp -resize 840x700 -quality 87 media/brand/telescope-840.webp
 
 The GLB shares the same world-space geometry as the Cycles poster. For a quick
@@ -198,12 +198,14 @@ def softbox(location, color, power, width, height):
     lamp.rotation_euler = (-Vector(location)).to_track_quat('-Z', 'Y').to_euler()
 
 
-softbox((2, -4, 6), (.72, .88, 1), 680, 5.5, 1.1)
-softbox((-5, -2, 2.2), (.17, .51, 1), 800, 2, 5)
-softbox((2, 5, 2), (.16, .45, 1), 930, 3, 2)
-softbox((-1, 2, -4), (.08, .37, 1), 680, 4, 4)
-softbox((5, -1, .5), (.27, .72, 1), 320, .7, 5)
-softbox((0, -7, 0), (1, .79, .58), 125, 3, 3)
+# Broad neutral softboxes resolve the machined edges. A warm side light
+# picks out the contacts independently of the muon and readout channels.
+softbox((2, -4, 6), (1, .96, .87), 570, 5.5, 1.4)
+softbox((-5, -2, 2.2), (.54, .8, .82), 660, 2, 5)
+softbox((2, 5, 2), (.70, .88, .95), 680, 3, 2)
+softbox((-1, 2, -4), (.38, .62, .68), 340, 4, 4)
+softbox((5, -1, .5), (1, .69, .40), 340, .7, 5)
+softbox((0, -7, 0), (1, .85, .66), 150, 3, 3)
 
 bpy.ops.object.camera_add(location=(7, -10, 4.5))
 cam = scene.camera = bpy.context.object
@@ -248,8 +250,9 @@ source = tree.nodes.new('CompositorNodeRLayers')
 glare = tree.nodes.new('CompositorNodeGlare')
 glare.glare_type = 'FOG_GLOW'
 glare.quality = 'HIGH'
-glare.threshold = 1.1
-glare.size = 9 if size > 1000 else 8
+glare.threshold = 3.8
+glare.mix = -.62
+glare.size = 8 if size > 1000 else 7
 tree.links.new(source.outputs['Image'], glare.inputs['Image'])
 tree.links.new(glare.outputs['Image'], tree.nodes.new('CompositorNodeComposite').inputs['Image'])
 scene.render.filepath = str(dest / 'telescope.webp')

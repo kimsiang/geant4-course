@@ -104,8 +104,11 @@ def evd_figure(scene):
 
 def evd_section(scene):
     title = EVD[scene][0]
+    command = ""
+    if scene != "muography":
+        command = f'    <p class="cmd">/vis/open TSG{bi("event display", "事例显示")}</p>\n'
     return ('  <section class="run" aria-labelledby="h-evd">\n'
-            f'    <p class="cmd">/vis/open TSG{bi("event display", "事例显示")}</p>\n'
+            f'{command}'
             '    <div>\n'
             f'      <h2 id="h-evd" class="bi">{bi(*title)}</h2>\n'
             f'      {evd_figure(scene)}\n'
