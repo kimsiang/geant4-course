@@ -94,6 +94,121 @@ def check_capture(context):
     page.close()
 
 
+def check_conflicts(context):
+    a = context.new_page()
+    errors = []
+    a.on('pageerror', lambda e: errors.append(str(e)))
+    a.goto('/week08.html#notebook')
+    a.fill('#note-result', 'alpha')
+    b = context.new_page()
+    b.on('pageerror', lambda e: errors.append(str(e)))
+    b.goto('/week08.html#notebook')
+    b.fill('#note-result', 'beta')
+    a.bring_to_front()
+    row = a.locator('.note-review:visible')
+    expect(row).to_have_count(1)
+    expect(a.locator('.note-status')).to_contain_text('Two versions')
+    expect(a.locator('.note-download')).to_be_disabled()
+    a.locator('#note-result').press('End')
+    a.keyboard.type(' added')
+    assert b.evaluate("G4C.load('notebook.w08.result')") == 'beta'
+    a.reload()
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text('alpha added')
+    expect(row).to_contain_text('beta')
+    row.locator('[data-use=both]').click()
+    v = a.input_value('#note-result')
+    assert 'alpha added' in v and 'beta' in v
+    assert not errors, errors
+    expect(a.locator('.note-download')).to_be_enabled()
+    b.close()
+    a.evaluate('localStorage.clear()')
+    a.close()
+    print('Two tabs · conflict blocked, both copies survived reload and merged', flush=True)
+
+
+def check_assignments(context):
+    """Run all 12 group exercises with the opposite selector and verify both languages."""
+    page = context.new_page()
+    page.goto('/week08.html#notebook')
+    page.evaluate('localStorage.clear()')
+    expected = []
+    for n in range(1, 13):
+        page.goto(f'/week{n:02d}.html#s-share')
+        page.fill('#note-result', f'Participant result week {n}.')
+        page.locator('[name=study][value=group]').check()
+        group = page.locator('#s-share .prose > div').last
+        expected.append([group.locator(f'p[lang="{lang}"], pre').all_text_contents()
+                         for lang in ('en', 'zh-Hans')])
+        assert all(expected[-1])
+        page.locator('#s-share .mark').click()
+        page.locator('[name=study][value=solo]').check()
+        expect(page.locator('.note-credit')).to_be_visible()
+    for lang in ('en', 'zh', 'both'):
+        page.evaluate('l => G4C.setLang(l)', lang)
+        with page.expect_download() as download:
+            page.locator('.note-download').click()
+        report = download.value.path().read_text()
+        sections = report.split('\n## ')[1:]
+        assert len(sections) == 12
+        for n, (section, tasks) in enumerate(zip(sections, expected), 1):
+            assert f'Participant result week {n}.' in section
+            for j, code in enumerate(('en', 'zh')):
+                if lang in (code, 'both'):
+                    assert all(t in section for t in tasks[j]), (n, section, tasks[j])
+        print('All 12 group assignments and observations preserved in', lang, flush=True)
+    page.evaluate('localStorage.clear()')
+    page.close()
+
+
+def check_attachments(context):
+    """The only evidence in this profile is a saved case and a saved plan."""
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto('/week11.html#s-toy')
+    page.evaluate('localStorage.clear()')
+    page.reload()
+    page.click('[data-chk="1"]')
+    page.fill('#w11-notes', 'Report <b>only text</b>')
+    page.click('[data-blame="1"]')
+    page.fill('#w11-retest', 'Reran at z = −200 mm.')
+    page.click('#w11-save')
+    expect(page.locator('.note-index summary')).to_contain_text('1/12')
+    expect(page.locator('.note-download')).to_be_enabled()
+    page.click('.note-preview summary')
+    text = page.locator('.note-preview pre')
+    expect(text).to_contain_text('Report <b>only text</b>')
+    expect(text).to_contain_text('Reran at z = −200 mm.')
+    expect(text).to_contain_text('-800')
+    assert not text.locator('b').count()
+    page.locator('.note-preview [value=fault-1]').uncheck()
+    expect(page.locator('.note-download')).to_be_disabled()
+    # A fixture also exercises offline export on a page without the planner script.
+    page.evaluate("""() => {
+      G4C.save('w12.plan.v1', {r11Report:{en:'Plan A (95%)',zh:'计划甲（95%）'}});
+      window.dispatchEvent(new CustomEvent('g4c:evidence'));
+    }""")
+    expect(page.locator('.note-download')).to_be_enabled()
+    expect(text).not_to_contain_text('Reran')
+    page.locator('.note-preview [value=fault-1]').check()
+    page.evaluate("G4C.setLang('both')")
+    expect(text).to_contain_text('Plan A (95%)')
+    expect(text).to_contain_text('计划甲（95%）')
+    with page.expect_download() as dl:
+        page.locator('.note-download').click()
+    assert text.text_content() == dl.value.path().read_text()
+    page.locator('.note-preview [value=plan]').uncheck()
+    expect(text).not_to_contain_text('Plan A')
+    page.evaluate("document.documentElement.style.fontSize='32px'")
+    page.set_viewport_size({'width': 320, 'height': 740})
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert not errors, errors
+    page.evaluate('localStorage.clear()')
+    page.close()
+    print('Week 11 trace, retest and Week 12 plan · selection and preview match download.', flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chromium')
@@ -105,8 +220,11 @@ def main():
             context = browser.new_context(base_url=f'http://127.0.0.1:{server.server_port}',
                                           viewport={'width': 390, 'height': 844},
                                           has_touch=True, reduced_motion='reduce')
+            check_conflicts(context)
             check_capture(context)
             check(context)
+            check_assignments(context)
+            check_attachments(context)
             browser.close()
         finally:
             server.shutdown()

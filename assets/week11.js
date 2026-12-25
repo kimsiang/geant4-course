@@ -114,13 +114,21 @@
   el('w11-save').addEventListener('click', function () {
     var key = caseKey(cur);
     saved[cur] = copyDraft(drafts[cur]);
-    G.save(key, saved[cur]);
+    // Preserve the checked logs with the student's evidence, without
+    // changing what the decision tree can reveal on a later attempt.
+    var trace = Object.keys(saved[cur].checked).map(function (layer) {
+      var c = CASES[cur], log = c.ev[layer] || OK[layer];
+      return log ? 'L' + layer + ' · ' + LAYERS[layer].how + '\n' + log : '';
+    }).filter(Boolean).join('\n\n');
+    var snapshot = Object.assign({}, saved[cur], { trace: trace });
+    G.save(key, snapshot);
     G.save('w11.lastCase', cur);
     // G.save can fall back to memory, including after a quota error.
-    try { temporary[cur] = localStorage.getItem('g4c.' + key) !== JSON.stringify(saved[cur]); }
+    try { temporary[cur] = localStorage.getItem('g4c.' + key) !== JSON.stringify(snapshot); }
     catch (err) { temporary[cur] = true; }
     undo[cur] = null;
     renderRecord();
+    window.dispatchEvent(new CustomEvent('g4c:evidence'));
   });
   function replaceDraft(record) {
     undo[cur] = drafts[cur];
