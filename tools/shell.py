@@ -87,9 +87,7 @@ ICONS = {
     "cap": '<path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.3c3.3 2.3 7.7 2.3 11 0v-4.3M21.5 9.5v5"/>',
     "lang": '<path d="M4 5h9M8.5 3v2c0 4-2 7-5 8.5M6 9c1.2 2 3.3 3.6 6 4.4"/><path d="m12.5 21 4-9 4 9M14 17.8h5"/>',
 }
-LOGO = ('<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/>'
-        '<path d="M5 25 15.5 15" class="logo-mu"/><path d="M15.5 15c3.5-3 7-5.6 11.5-6.5" class="logo-pos"/>'
-        '<path d="M15.5 15c1.8 3.6 4.6 6.5 9 8.5" class="logo-neu"/><circle cx="15.5" cy="15" r="2.2" class="logo-v"/></svg>')
+LOGO = '<img class="logo" src="media/brand/muon-lab.svg" width="30" height="30" alt="">'
 
 
 def sprite():
@@ -422,7 +420,7 @@ def process(name, out_dir):
     text = re.sub(r"<title>(.*?)(?: · From Track to Truth)?</title>", lambda m: f"<title>{m.group(1)} · {BRAND}</title>", text, count=1)
     # ---- social preview
     text = re.sub(r"<!--shell:og-->.*?<!--/shell:og-->\n?", "", text, flags=re.S)
-    og = (f'<!--shell:og--><meta property="og:title" content="{html.escape(w_en)} · {BRAND}">'
+    og = (f'<!--shell:og--><link rel="icon" href="media/brand/muon-lab.svg" type="image/svg+xml"><meta property="og:title" content="{html.escape(w_en)} · {BRAND}">'
           f'<meta property="og:image" content="media/brand/{key}.webp"><meta name="theme-color" content="#060B16"><!--/shell:og-->\n')
     text = text.replace('<link rel="stylesheet" href="assets/fonts/fonts.css">', og + '<link rel="stylesheet" href="assets/fonts/fonts.css">', 1)
 
