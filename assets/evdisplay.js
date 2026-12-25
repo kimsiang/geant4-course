@@ -209,7 +209,14 @@
         { name: 'closer', key: '+', en: 'Zoom in', zh: '放大', zoom: 1, icon: 'M4 12h16M12 4v16' },
         { name: 'farther', key: '-', en: 'Zoom out', zh: '缩小', zoom: -1, icon: 'M4 12h16' });
     }
-    views.forEach(function (view) {
+    // Keep each opposing pair together when the camera tray wraps.
+    var pair;
+    views.forEach(function (view, index) {
+      if (index % 2 === 0 && view.name !== 'reset') {
+        pair = document.createElement('div');
+        pair.className = 'evd-pair';
+        cameraTools.append(pair);
+      }
       var button = view.button = document.createElement('button');
       button.type = 'button';
       button.disabled = true;
@@ -223,7 +230,7 @@
         } else if (view.zoom) self.zoomTo(self.camera.zoom + view.zoom * 0.15);
         else self.rotate(view.azimuth || 0, view.elevation || 0);
       });
-      cameraTools.append(button);
+      (view.name === 'reset' ? cameraTools : pair).append(button);
     });
     cameraTools.addEventListener('keydown', function (event) {
       if (event.altKey || event.ctrlKey || event.metaKey) return;

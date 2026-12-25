@@ -484,10 +484,11 @@ html[data-lang="both"] :is(.evd-archive, .evd-steps, .evd-branch) [lang="en"] + 
 .evd-ctl .evd-rot { background: transparent; color: var(--display-det-hi); font-weight: 500; }
 .evd-ctl .evd-rot[aria-pressed="true"] { color: var(--display-action); background: #1c393b; }
 .evd-camera {
-  display: grid; grid-template-columns: repeat(5,minmax(44px,1fr)); flex: 1 1 220px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  flex: 1 1 232px; max-width: 27rem; min-width: 0;
 }
-[data-scene="muography"] .evd-camera { display: flex; flex-wrap: wrap; justify-content: center; max-width: 30rem; gap: 3px; }
-[data-scene="muography"] .evd-camera button { flex: 1 0 44px; }
+.evd-pair { display: flex; flex: 2 0 88px; max-width: 8rem; border-radius: 6px; background: #203640; }
+.evd-pair button { flex: 1 0 44px; }
 .evd-camera button { display: grid; place-items: center; padding: 0; background: transparent; }
 .evd-camera svg.ic, .evd-view .ic { width: 20px; height: 20px; }
 .evd-reverse svg { transform: scaleX(-1); }

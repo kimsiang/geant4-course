@@ -21,6 +21,13 @@ html[data-lang="both"] #s-toy .display-head [lang="zh-Hans"] { display:block; }
 #w9-controls label:last-child { display:flex; align-items:center; min-height:44px; }
 #w9-controls input { flex:none; width:1.1rem; height:1.1rem; }
 #w9-link { margin:0.5rem 0; }
+#w9-backup { border-inline:1px solid var(--rule); background:var(--panel); }
+#w9-status { display:block; padding:10px 14px; color:var(--muted); font-size:.92rem; }
+#w9-drafts { border-inline:0; padding-top:0; }
+#w9-drafts:empty { display:none; }
+.btns button:is([data-restore],[data-w9preset]) { max-width:100%; min-width:0; overflow-wrap:anywhere; line-height:1.4; }
+html[data-lang=both] #w9-status [lang=zh-Hans] { display:block; }
+html[data-lang=both] :is([data-w9preset],[data-restore]) [lang=en] + [lang=zh-Hans]::before { content:" · "; }
 </style>
 </head>
 <body>
