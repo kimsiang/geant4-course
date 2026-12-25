@@ -1,0 +1,116 @@
+"""Exercise every local notebook and both ways to finish the weekly share activity."""
+import argparse
+from functools import partial
+from http.server import ThreadingHTTPServer
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+from record_events import LocalFiles, MEDIA
+
+
+def check(context):
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    for i in range(1, 13):
+        week = f'w{i:02d}'
+        page.goto(f'/week{i:02d}.html#s-task')
+        expect(page.locator('#s-task .lab-help[href="#s-err"]')).to_be_visible()
+        page.locator('#s-task [href="#notebook"]').click()
+        expect(page.locator('#notebook h3')).to_be_in_viewport()
+        mark = page.locator('#s-share .mark')
+        mark.click()
+        expect(page.locator('#note-prediction')).to_be_focused()
+        expect(mark).to_have_attribute('aria-pressed', 'false')
+        for field in ('prediction', 'result', 'check'):
+            page.locator('#note-' + field).fill(f'{week} {field} <test> ± 0.05')
+        expect(mark).to_have_attribute('aria-pressed', 'false')
+        mark.click()
+        assert page.evaluate("key => G4C.load('done.'+key)['s-share']", week) == 'solo'
+        expect(page.locator('.note-index summary')).to_contain_text(f'{i}/12')
+        if i == 8:
+            mark.click()
+            page.locator('[name=study][value=group]').check()
+            expect(mark).to_have_attribute('aria-pressed', 'false')
+            expect(page.locator('#s-share .prose')).to_contain_text('classmate')
+            mark.click()
+            assert page.evaluate("G4C.load('done.w08')['s-share']") == 'group'
+        assert not errors, errors
+        print(week, 'sample saved', flush=True)
+    page.reload()
+    expect(page.locator('#note-check')).to_have_value('w12 check <test> ± 0.05')
+    with page.expect_download() as download:
+        page.locator('.note-download').click()
+    report = download.value.path().read_text()
+    for i in range(1, 13):
+        assert f'w{i:02d} result <test> ± 0.05' in report
+    assert report.count('Independent study') == 11 and report.count('Group activity') == 1
+    page.locator('.note-index summary').click()
+    page.locator('.note-index a').nth(7).click()
+    expect(page.locator('#note-result')).to_have_value('w08 result <test> ± 0.05')
+    expect(page.locator('[value=group][name=study]')).to_be_checked()
+    page.evaluate("G4C.setLang('both');document.documentElement.style.fontSize='32px'")
+    page.set_viewport_size({'width': 320, 'height': 740})
+    page.evaluate('document.fonts.ready')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert not errors, errors
+    print('Download, reload, mixed study modes, weekly links and enlarged bilingual layout passed.')
+
+
+
+def check_capture(context):
+    page = context.new_page()
+    for n in (1, 2, 3, 5, 7, 10):
+        page.goto(f'/week{n:02d}.html#s-evd')
+        page.locator('.evd-stage').first.scroll_into_view_if_needed()
+        page.wait_for_function("""() => document.querySelector('.evd-result')?.offsetWidth ||
+            document.querySelector('.evd-view:enabled')""")
+        recorded = page.locator('.evd-result').is_visible()
+        if not recorded:
+            page.evaluate('EVD.displays[0].inspectResult()')
+            if n == 2:
+                page.locator('.evd-vertex').click()
+            if n == 3:
+                page.locator('.evd-steps summary').click()
+                page.locator('.evd-step-index button').nth(1).click()
+        if n == 7:
+            page.locator('.evd-fit summary').click()
+            if not recorded:
+                page.locator('.evd-fit-data button').nth(1).click()
+        page.locator('#s-evd .note-tools button').click()
+        text = page.locator('#note-result').input_value()
+        assert ('GEANT4 11.4' if n in (2, 3, 7) else 'TOY') in text, (n, text)
+        if recorded:
+            assert 'Recorded result' in text
+        elif n in (2, 3, 7):
+            assert {2: 'Decay vertex', 3: '-9.7', 7: 'Δp'}[n] in text, (n, text)
+        if n == 7:
+            assert '1.10355' in text
+        page.reload()
+        expect(page.locator('#note-result')).to_have_value(text)
+        print(f'Week {n} · {"recorded" if recorded else "interactive"} event and provenance saved')
+    page.evaluate("localStorage.clear()")
+    page.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--chromium')
+    args = parser.parse_args()
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(LocalFiles, directory=MEDIA.parent)) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            browser = pw.chromium.launch(executable_path=args.chromium)
+            context = browser.new_context(base_url=f'http://127.0.0.1:{server.server_port}',
+                                          viewport={'width': 390, 'height': 844},
+                                          has_touch=True, reduced_motion='reduce')
+            check_capture(context)
+            check(context)
+            browser.close()
+        finally:
+            server.shutdown()
+
+
+if __name__ == '__main__':
+    main()

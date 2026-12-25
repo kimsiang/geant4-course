@@ -331,12 +331,19 @@ SVG["tree"] = (svg(228, b, "The debugging tree as nine boxes from L0 statistics 
 
 # ------------------------------------------------------------------ W12: research workflow
 b = []
-wf = [("question", "问题", "1 sentence"), ("proposal", "提案", "criterion"), ("pilot run", "试跑", "ms/event"),
-      ("production", "生产", "seeds, tag"), ("analysis", "分析", "uncertainty"), ("validation", "验证", "rung, σ"), ("defence", "答辩", "10 min")]
-for k, (en, zh, sub) in enumerate(wf):
+wf = [
+    ("question", "问题", "1 sentence", "一句话"),
+    ("proposal", "提案", "criterion", "判据"),
+    ("pilot run", "试跑", "ms/event", "ms/事例"),
+    ("production", "生产", "seeds, tag", "种子与版本"),
+    ("analysis", "分析", "uncertainty", "不确定度"),
+    ("validation", "验证", "rung, σ", "层级与 σ"),
+    ("defence", "答辩", "10 min", "10 分钟"),
+]
+for k, (en, zh, sub, sub_zh) in enumerate(wf):
     x = 14 + k * 115
     b.append(R(x, 50, 100, 60, "s-fg" if k not in (5,) else "s-neu", "none", 1.3 if k != 5 else 1.9))
-    b.append(T(x + 50, 76, en, zh, "", "middle", 12)); b.append(T(x + 50, 96, sub, None, "m", "middle", 11))
+    b.append(T(x + 50, 76, en, zh, "", "middle", 12)); b.append(T(x + 50, 96, sub, sub_zh, "m", "middle", 11))
     if k < 6: b.append(L(x + 101, 80, x + 113, 80, "s-m", 1.2, arrow=True))
 b.append(P("M704 112 Q520 170 300 116", "s-m", 1.2, arrow=True, dash="4 3"))
 b.append(T(500, 166, "disagreement → back to the model or the question", "不一致 → 回到模型或问题", "m", "middle", 10.5))

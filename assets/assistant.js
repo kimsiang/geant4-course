@@ -359,6 +359,13 @@
     var h = sec.querySelector('.dl') || sec.querySelector('h2');
     var wrap = sec.querySelector('.ai-launches');
     if (!wrap) { wrap = d.createElement('div'); wrap.className = 'ai-launches'; if (h) h.insertAdjacentElement('afterend', wrap); else sec.insertBefore(wrap, sec.firstChild); }
+    if (sec.dataset.type === 'lab' && d.getElementById('s-err') && !wrap.querySelector('.lab-help')) {
+      var link = d.createElement('a');
+      link.className = 'lab-help';
+      link.href = '#s-err';
+      link.innerHTML = icon('errors') + bi('Common errors', '常见错误');
+      wrap.appendChild(link);
+    }
     wrap.appendChild(btn);
   }
   function init() {

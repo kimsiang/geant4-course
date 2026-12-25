@@ -166,3 +166,28 @@ html[data-lang="both"] #syl-sum > span { display: block; }
 @media (max-width: 460px) {
   .course-facts > span:last-child { display: none; }
 }
+
+/* Both entry points use the same saved research direction. */
+.path > span:nth-child(3) { font-size: .95rem; color: var(--muted); margin-bottom: 8px; }
+html[data-lang="both"] .path > span:nth-child(3) > span { display: block; }
+.path [data-track] {
+  align-self: start;
+  margin-top: auto;
+  padding: 9px 16px;
+  min-height: 44px;
+  max-width: 100%;
+  color: var(--action);
+  background: transparent;
+  border: 1px solid var(--action);
+  border-radius: 6px;
+  font: 630 .94rem/1.4 var(--sans);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.path [aria-pressed="true"] {
+  background: var(--action);
+  color: var(--bg);
+}
+.path [data-track]:hover { text-decoration: underline; text-underline-offset: .2em; }
+html[data-lang="both"] .path [data-track] span { display: block; }
+.last-viewed { color: var(--action); text-decoration: underline; text-underline-offset: .22em; }

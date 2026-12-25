@@ -745,6 +745,21 @@
     });
     return result;
   };
+  // Home and lesson pages must agree on the first unfinished required step.
+  // Keep optional steps in the displayed numbering even when skipped.
+  G.nextStep = function (key, items, states) {
+    var saved = steps(key);
+    for (var item of items) {
+      var status = states[item.id];
+      if (key !== 'setup' && item.type !== 'lab') continue;
+      if (!status.n || status.done || !G.required(key, item.id)) continue;
+      var ordered = item.steps || item.checks;
+      var i = ordered.findIndex(function (id) {
+        return item.checks.includes(id) && !saved[checkKey(id)];
+      });
+      if (i !== -1) return { id: ordered[i], number: i + 1, item: item.id };
+    }
+  };
   G.progress = function (key) {
     var boxes = document.querySelectorAll('input[data-progress], #s-review input[type=checkbox]');
     function restore() {
@@ -860,6 +875,16 @@
 
   function syncChoices() {
     qa('[name="route"]').forEach(function (input) { input.checked = input.value === G.route(); });
+    qa('[data-track]').forEach(function (button) {
+      var active = button.dataset.track === G.track();
+      button.hidden = false;
+      button.setAttribute('aria-pressed', String(active));
+      var physics = button.dataset.track === 'physics';
+      button.innerHTML = G.bi({
+        en: (active ? 'Selected · ' : 'Select ') + (physics ? 'physics' : 'muography'),
+        zh: (active ? '已选 · ' : '选择') + (physics ? '物理方向' : '缪子成像方向')
+      });
+    });
     qa('[name="track"]').forEach(function (input) { input.checked = input.value === G.track(); });
     qa('[data-starter]').forEach(function (input) { input.checked = G.load('starter', false); });
   }
@@ -872,6 +897,16 @@
   }
   syncChoices();
   window.addEventListener('pageshow', syncChoices);
+  qa('[data-track]').forEach(function (button) {
+    button.addEventListener('click', function () { changePlan('track', button.dataset.track); });
+  });
+  window.addEventListener('storage', function (event) {
+    if (event.key === 'g4c.track' || event.key === 'g4c.starter') {
+      syncChoices();
+      window.dispatchEvent(new CustomEvent('g4c:plan'));
+      if (q('#weeks') && G.home) G.home();
+    }
+  });
   qa('.plan-choice input').forEach(function (input) {
     input.addEventListener('change', function () { changePlan(input.name, input.value); });
   });
@@ -924,6 +959,7 @@
       var boxes = qa(section.id === 's-review' ? 'input[type=checkbox]' : 'input[data-progress]', section);
       return {
         id: section.id, type: section.dataset.type, min: Number(section.dataset.min),
+        steps: qa('.step-head input[data-progress]', section).map(function (box) { return box.id; }),
         checks: boxes.filter(function (box) { return !box.hasAttribute('data-optional'); })
           .map(function (box) { return box.id; })
       };
@@ -938,8 +974,13 @@
       section.appendChild(end);
       q('.mark', end).addEventListener('click', function () {
         var manual = G.load('done.' + key, {});
-        manual[section.id] = !manual[section.id];
+        var notebook = section.id === 's-share' && G.notebook;
+        var completing = !manual[section.id];
+        var value = completing && notebook ? notebook.complete() : completing;
+        if (completing && !value) return;
+        manual[section.id] = value;
         G.save('done.' + key, manual);
+        if (notebook) notebook.updateIndex();
         render();
       });
     });
@@ -1022,7 +1063,7 @@
     function render(event) {
       var states = G.activityState(key, activities);
       var plan = G.plan(key, activities);
-      var resumeStep;
+      var resumeStep = G.nextStep(key, activities, states);
       // G.progress restores each checkbox for the selected setup route,
       // including optional steps excluded from the lab's required total.
       Object.keys(stepLinks).forEach(function (id) {
@@ -1051,18 +1092,13 @@
           announcement.textContent = G.t(heading.en, heading.zh) + ' · ' +
             (ok ? G.t('Completed', '已完成') : remaining);
         }
-        var canResume = key === 'setup' || (wk && activity.type === 'lab');
-        if (canResume && status.n && !ok && !resumeStep && G.required(key, id)) {
-          var boxes = qa('.step-head input[data-progress]', section);
-          var next = boxes.findIndex(function (box) { return !box.hasAttribute('data-optional') && !box.checked; });
-          if (next >= 0) resumeStep = { id: boxes[next].id, number: next + 1, item: id };
-        }
         var mark = q('.mark', section);
         mark.disabled = !status.manual;
         mark.setAttribute('aria-pressed', String(ok));
         var label = status.manual ? { en: 'Mark as complete', zh: '标记为完成' } :
           { en: status.n + ' of ' + status.total + ' done', zh: '已完成 ' + status.n + ' / ' + status.total };
         if (ok) label = { en: 'Completed', zh: '已完成' };
+        if (id === 's-share' && G.notebook) label = G.notebook.label(G.load('done.' + key, {})[id]);
         mark.innerHTML = '<span class="tick" aria-hidden="true">' + icon('check') + '</span>' + G.bi(label);
         var out = q('[data-progress-out]', section);
         if (out) out.innerHTML = G.bi({
@@ -1750,7 +1786,7 @@
     var url = new URL(location.href);
     var requestedStage = url.searchParams.get('stage');
     var lastV = G.load('last', null);
-    var lastPage = lastV && SY[lastV.key];
+    var lastPage = lastV && Object.hasOwn(SY, lastV.key) && SY[lastV.key];
     var selected = activeTab ? Number(activeTab.dataset.stage) :
       lastPage ? (lastPage.week ? G.weeks[lastPage.week - 1].stage : 0) : 1;
     var opened = el ? Array.from(el.querySelectorAll('.unit-items[open]'), function (v) { return v.id; }) : [];
@@ -1879,7 +1915,8 @@
 
     var hrs = Math.round(allMin / 60), wh = Math.round(weekMin / 60);
     var planSummary = d.getElementById('plan-summary');
-    if (planSummary) planSummary.innerHTML = G.bi(G.track() === 'muography' ?
+    if (planSummary) planSummary.innerHTML = G.bi({ en: 'Change track', zh: '更改学习方向' }) +
+      ' · ' + G.bi(G.track() === 'muography' ?
       { en: 'Muography track', zh: '缪子成像方向' } : { en: 'Physics track', zh: '物理方向' });
     var trackStatus = d.getElementById('track-status');
     if (trackStatus) trackStatus.innerHTML = G.bi(G.track() === 'muography' ?
@@ -1907,36 +1944,46 @@
     var cp = d.getElementById('course-prog');
     var res = d.getElementById('resume');
     var resumeTxt = '';
-    if (lastV && SY[lastV.key]) {
+    if (lastV && Object.hasOwn(SY, lastV.key)) {
       var p = SY[lastV.key], it = p.items.filter(function (x) { return x.id === lastV.item; })[0];
-      var steps = it && (it.steps || it.checks);
-      var stepIndex = steps ? steps.indexOf(lastV.step) : -1;
-      var target = stepIndex >= 0 ? 'step-' + lastV.step : it && it.id;
-      var resumeLabel = p.week ? { en: 'Resume week ' + p.week, zh: '继续第 ' + p.week + ' 周' } :
-        lastV.key === 'primer' ? { en: 'Resume the primer', zh: '继续阅读入门背景' } :
-          { en: 'Resume setup', zh: '继续配置' };
-      if (stepIndex >= 0 && lastV.step === 'w01-s7') {
-        resumeLabel = { en: 'Resume Geant4 setup for Week 2', zh: '继续为第 2 周配置 Geant4' };
-      } else if (stepIndex >= 0 && lastV.key !== 'setup') {
-        var lab = '';
-        var labZh = '';
-        if (it.id === 's-scatter') {
-          lab = 'Lab 7.3, ';
-          labZh = '实验 7.3 ';
-        } else if (lastV.key === 'w12') {
-          lab = it.id === 's-mustart' ? 'Starter, ' : 'Proposal, ';
-          labZh = it.id === 's-mustart' ? '起点项目' : '提案';
-        }
-        resumeLabel.en += ' <span class="resume-detail">' + lab + 'Step ' + (stepIndex + 1) + '</span>';
-        resumeLabel.zh += ' <span class="resume-detail">' + labZh + '第 ' + (stepIndex + 1) + ' 步</span>';
+      var ordered = it && (it.steps || it.checks);
+      var stepIndex = ordered ? ordered.indexOf(lastV.step) : -1;
+      var previous = stepIndex >= 0 ? 'step-' + lastV.step : it && it.id;
+      var next = G.nextStep(lastV.key, p.items, G.activityState(lastV.key, p.items));
+      var target = next ? 'step-' + next.id : previous;
+      // Switching setup environments must not send the primary action to an
+      // installation procedure that has since become optional.
+      if (!next && lastV.key === 'setup' && it && !G.required('setup', it.id)) {
+        target = G.route();
+        stepIndex = -1;
+      }
+      var label = p.week ? { en: 'Week ' + p.week, zh: '第 ' + p.week + ' 周' } :
+        lastV.key === 'primer' ? { en: 'Primer', zh: '入门背景' } : { en: 'Setup', zh: '环境配置' };
+      if (next) {
+        var name = next.item === 's-scatter' ? ['Lab 7.3', '实验 7.3'] :
+          next.item === 's-check' ? ['Verification', '验证'] :
+          next.item === 's-mustart' ? ['Starter', '起点项目'] :
+          lastV.key === 'setup' ? [next.item === 's-wsl' ? 'WSL2' : 'conda', next.item === 's-wsl' ? 'WSL2' : 'conda'] :
+          [label.en, label.zh];
+        label = { en: name[0] + ' · Next step ' + next.number, zh: name[1] + ' · 继续第 ' + next.number + ' 步' };
+      } else if (stepIndex >= 0 && lastV.step === 'w01-s7') {
+        label = { en: 'Resume Geant4 setup for Week 2', zh: '继续为第 2 周配置 Geant4' };
+      } else {
+        label.en = 'Resume ' + label.en + (stepIndex >= 0 ? ' · Step ' + (stepIndex + 1) : '');
+        label.zh = '继续' + label.zh + (stepIndex >= 0 ? ' · 第 ' + (stepIndex + 1) + ' 步' : '');
       }
       if (res) {
         res.href = p.file + (target ? '#' + target : '');
-        res.innerHTML = G.bi(resumeLabel) + icon('arrow-r');
+        res.innerHTML = G.bi(label) + icon('arrow-r');
       }
-      if (it) resumeTxt = G.bi({ en: 'Last visited: ' + esc(it.en), zh: '上次学到：' + esc(it.zh) });
+      if (it) {
+        var n = ordered ? ordered.indexOf(lastV.step) : -1;
+        var last = G.bi({ en: 'Last viewed · ' + esc(it.en) + (n < 0 ? '' : ' · Step ' + (n + 1)),
+          zh: '上次浏览 · ' + esc(it.zh) + (n < 0 ? '' : ' · 第 ' + (n + 1) + ' 步') });
+        resumeTxt = '<a class="last-viewed" href="' + p.file + '#' + previous + '">' + last + '</a>';
+      }
     }
-    positionLink(target ? res : null, stepIndex >= 0);
+    positionLink(target ? res : null, !!target && target.startsWith('step-'));
     if (cp) cp.innerHTML = G.ring(pct, pct + '%', G.t('complete', '完成')) + '<div><b>' + G.bi({ en: 'Your progress', zh: '你的进度' }) + '</b><span>' +
       G.bi({ en: allDone + ' of ' + allItems + ' items · ' + pagesDone + ' of ' + (weekCount + 2) + ' pages', zh: '已完成 ' + allDone + ' / ' + allItems + ' 项 · ' + pagesDone + ' / ' + (weekCount + 2) + ' 页' }) + '</span>' + (resumeTxt ? '<span>' + resumeTxt + '</span>' : '') + '</div>';
   };

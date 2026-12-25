@@ -84,6 +84,77 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
+def check_plan_state(page):
+    from playwright.sync_api import expect
+
+    def fields():
+        return page.locator('#s-toy .controls input, #s-toy .controls select').evaluate_all(
+            'els => Object.fromEntries(els.map(e => [e.id, e.value]))')
+
+    # The compact link follows the changed efficiency control, even with both languages.
+    page.locator('#lang-both').click()
+    eps = page.locator('#w12-eps')
+    eps.press('End')
+    eps.press('ArrowLeft')
+    nearby = page.locator('#w12-quick')
+    assert 'exact interval' in nearby.inner_text() and '精确区间' in nearby.inner_text()
+    assert 0 <= nearby.bounding_box()['y'] - eps.bounding_box()['y'] < 70
+    assert nearby.get_attribute('href') == '#w12-out'
+    expect(page.locator('#w12-plot-summary')).to_contain_text('exact binomial')
+    assert page.locator('#w12-tools a').count() == 3
+    for target in ['w12-budget', 'w12-exposure', 'w12-defence']:
+        page.locator('#w12-tools [href="#' + target + '"]').click()
+        assert page.evaluate('document.activeElement.id') == target
+    page.locator('#w12m-a').fill('0.5')
+    page.locator('#w12-ex-b').click()
+    plan = fields()
+    assert len(plan) == 23 and plan['w12-eps'] == '99.9'
+    page.reload()
+    assert fields() == plan and page.locator('#w12-status').get_attribute('data-message') == 'draft'
+    page.locator('#w12-save').click()
+    assert page.locator('#w12-status').get_attribute('data-message') == 'saved'
+    page.locator('#w12-reset').click()
+    assert eps.input_value() == '1.3' and page.locator('#w12m-a').input_value() == '1'
+    page.locator('#w12-restore').click()
+    assert fields() == plan
+    with page.expect_download() as event:
+        page.locator('#w12-export').click()
+    text = event.value.path().read_text(encoding='utf-8')
+    for evidence in ['99.9%', '0.5 m²', '10^-1.3', 'exact binomial', '精确二项', 'm⁻²', '0.34 ms', '加权总分', 'A⊥ × ΔΩ']:
+        assert evidence in text, (evidence, text)
+    page.evaluate('sessionStorage.clear()')
+    page.reload()
+    assert fields() == plan
+    page.evaluate("localStorage.setItem('g4c.w12.plan.v1', '{}')")
+    page.reload()
+    assert page.locator('#w12-restore').is_disabled()
+    assert page.locator('#w12-status').get_attribute('data-message') == 'invalid'
+    page.evaluate("Storage.prototype.setItem = () => { throw Error('blocked'); }; void 0")
+    page.locator('#w12-save').click()
+    assert page.locator('#w12-status').get_attribute('data-message') == 'blocked'
+    print('Week 12 feedback, jump links, 23 inputs, export and storage recovery passed.')
+
+
+def check_workflow(page):
+    page.evaluate("G4C.setLang('zh')")
+    for w in [1280, 390, 320]:
+        page.set_viewport_size({'width': w, 'height': 844})
+        page.evaluate("document.fonts.ready")
+        svg = page.locator('#diagram-workflow svg:visible')
+        assert svg.count() == 1
+        text = svg.locator('text:visible').all_text_contents()
+        assert all(any(phrase in label for label in text)
+                   for phrase in ['一句话', '判据', 'ms/事例', '种子与版本', '不确定度', '层级与 σ', '10 分钟'])
+        assert svg.evaluate("""s => {
+            const a = s.getBoundingClientRect();
+            return [...s.querySelectorAll("text")].filter(t => t.getBoundingClientRect().width).every(t => {
+                const b=t.getBoundingClientRect();
+                return a.left<=b.left && a.right>=b.right && a.top<=b.top && a.bottom>=b.bottom;
+            });
+        }"""), w
+    print('Chinese capstone workflow passed at desktop and phone sizes.')
+
+
 def planner(chromium):
     from playwright.sync_api import sync_playwright
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=ROOT)) as server, sync_playwright() as pw:
@@ -125,6 +196,10 @@ def planner(chromium):
             assert page.locator('#w12-plot').evaluate(
                 "c => parseFloat(c.getContext('2d').font) >= 24 && c.clientHeight >= 352")
             assert page.evaluate("document.documentElement.scrollWidth <= 320")
+            page.evaluate("document.documentElement.style.fontSize='16px'")
+            page.set_viewport_size({'width': 390, 'height': 844})
+            check_plan_state(page)
+            check_workflow(page)
             assert not errors, errors
             print('Planner passed in English, Chinese and bilingual mode with a doubled-text check.')
         finally:

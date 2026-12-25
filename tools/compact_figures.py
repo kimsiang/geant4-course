@@ -183,7 +183,6 @@ b = [R(63, 24, 177, 15, "s-pos"), R(63, 215, 177, 15, "s-neg"), R(132, 110, 36, 
 save("spin", 302, b)
 
 stack("tree", [[(f"{label} · {en}", f"{label} · {zh}")] for label, en, zh in layers])
-workflow = [[(f"{en} · {detail}", f"{zh} · {translated}")] for (en, zh, detail), translated in
-            zip(wf, ("一句话", "判据", "ms/事例", "种子与版本", "不确定度", "层级与 σ", "10 分钟"))]
+workflow = [[(f"{en} · {detail}", f"{zh} · {translated}")] for en, zh, detail, translated in wf]
 workflow[5].append(("Disagreement? Revisit the model.", "不一致？回到模型或问题。"))
 stack("workflow", workflow)

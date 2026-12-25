@@ -68,6 +68,7 @@
     var uncertainty = (stat * 100).toFixed(1) + '%';
     var limit = isFinite(sigInf) ? sigInf.toFixed(1) + ' σ' : '∞';
     var threshold = isFinite(nFloor) ? nFloor.toFixed(0) : '∞';
+    el('w12-count-summary').textContent = 'N ≈ ' + count + ' · ' + sig.toFixed(1) + ' σ';
     var verdict = N > nFloor ? {
       en: 'The systematic dominates: more exposure barely helps. Reduce it (ratio to an open-sky run, better density model) before buying time.',
       zh: '系统误差占主导，延长曝光几乎无济于事。先降低它（与开阔天空测量取比值、改进密度模型），再考虑增加曝光时间。'
@@ -85,6 +86,27 @@
   ['w12m-th', 'w12m-tr', 'w12m-a', 'w12m-dw', 'w12m-d', 'w12m-x', 'w12m-s'].forEach(function (id) { var e = el(id); if (e) e.addEventListener('input', runMu); });
   window.addEventListener('g4c:lang', function () { if (el('w12m-out')) runMu(); });
   if (el('w12m-out')) runMu();
+
+  // Keep one detailed live region. Nearby visual summaries also link to its calculation.
+  function updateBudget(p, n, runs, time, ok) {
+    function link(key, en, zh, warning) {
+      var node = el('w12-' + key);
+      node.innerHTML = G.bi({ en: en, zh: zh });
+      node.toggleAttribute('data-warning', !!warning);
+    }
+    var sparse = n === null, impossible = !sparse && !Number.isFinite(n);
+    var count = Number.isFinite(n) ? n.toLocaleString('en-US') : '';
+    var decision = ok ? { en: 'Feasible', zh: '可行' } : { en: 'Over budget', zh: '超出预算' };
+    if (sparse) decision = { en: 'Too few misses · use an exact interval', zh: '未通过事例太少，请用精确区间' };
+    if (impossible) decision = { en: 'Systematic floor blocks target', zh: '系统误差下限使目标无法达到' };
+    el('w12-cost-summary').innerHTML = G.bi(decision) + (Number.isFinite(n) ? ' · ' + fmtT(time) : '');
+    link('quick', decision.en, decision.zh, !ok);
+    link('limit', count ? count + ' events per setting' : 'Revise the precision plan',
+      count ? '每个配置 ' + count + ' 个事例' : '请调整精度计划', !count);
+    link('configs', runs + ' configurations', runs + ' 个配置');
+    link('time', Number.isFinite(n) ? fmtT(time) + ' on ' + p.cores + ' cores' : 'Cost unavailable',
+      Number.isFinite(n) ? p.cores + ' 核耗时 ' + fmtT(time) : '暂无耗时估计', !ok);
+  }
 
   var st;
   function run() {
@@ -104,6 +126,7 @@
     draw();
     var verdict;
     if (N === null) {
+      updateBudget(p, N, runs, null, false);
       verdict = {
         en: 'Too few expected misses for a symmetric uncertainty. Plan with an exact binomial interval before estimating cost.',
         zh: '预计未通过的事例太少，无法可靠使用对称误差。请先用精确二项置信区间规划事例数，再估算耗时。'
@@ -118,6 +141,7 @@
     }
     var cpuH = N * runs * p.ms / 3.6e6, wallH = cpuH / p.cores;
     var ok = isFinite(wallH) && wallH <= p.days * 24 * 0.5;
+    updateBudget(p, N, runs, wallH, ok);
     if (!isFinite(N)) {
       verdict = {
         en: 'Impossible: the systematic floor meets or exceeds the target. Reduce the systematic or loosen the target.',
@@ -188,16 +212,23 @@
   function grade() {
     var tot = 0;
     W.forEach(function (k) { var v = +el(k[0]).value; el(k[0] + '-out').textContent = v; tot += v * k[1] / 100; });
+    el('w12-score-summary').textContent = tot.toFixed(1) + ' / 100';
     el('w12-grade').innerHTML = G.bi({ en: 'Weighted grade', zh: '加权总分' }) + '   <b>' + tot.toFixed(1) + '</b> / 100';
   }
 
   function labelObservables() {
     var options = el('w12-kind').options;
     var both = G.lang === 'both';
+    var room = el('w12-kind').clientWidth / parseFloat(getComputedStyle(el('w12-kind')).fontSize);
+    if (room < 15) {
+      options[0].textContent = both ? 'ε · 效率' : G.t('Efficiency', '效率');
+      options[1].textContent = both ? 'Mean · 均值' : G.t('Mean', '均值');
+      return;
+    }
     options[0].textContent = (both ? 'Efficiency · 效率' : G.t('Efficiency', '效率')) + ' ε = k/N';
     options[1].textContent = both ? 'Mean · 事例均值' : G.t('Mean per event', '事例均值');
   }
-  window.addEventListener('g4c:lang', labelObservables);
+  G.onRedraw(labelObservables);
   labelObservables();
   G.onRedraw(function () { if (st) { run(); } });
   ['w12-prec', 'w12-sys', 'w12-eps', 'w12-r', 'w12-ms', 'w12-cores', 'w12-pts', 'w12-vars', 'w12-days'].forEach(function (id) { el(id).addEventListener('input', run); });
@@ -206,6 +237,154 @@
   el('w12-ex-a').addEventListener('click', function () { [['w12-g1', 80], ['w12-g2', 95], ['w12-g3', 20], ['w12-g4', 70], ['w12-g5', 80], ['w12-g6', 100]].forEach(function (k) { el(k[0]).value = k[1]; }); grade(); });
   el('w12-ex-b').addEventListener('click', function () { [['w12-g1', 85], ['w12-g2', 60], ['w12-g3', 90], ['w12-g4', 80], ['w12-g5', 75], ['w12-g6', 55]].forEach(function (k) { el(k[0]).value = k[1]; }); grade(); });
   run(); grade();
+
+  // A draft belongs to this tab. Saving deliberately replaces the browser's shared checkpoint.
+  var fields = Array.from(document.querySelectorAll('#s-toy .controls :is(input[type=range],select)'));
+  var savedKey = 'w12.plan.v1', draftKey = 'g4c.w12.draft.v1';
+  function values() {
+    var record = {};
+    fields.forEach(function (input) { record[input.id] = input.value; });
+    return record;
+  }
+  var defaults = values();
+  function valid(record) {
+    if (!record || typeof record !== 'object') return false;
+    return fields.every(function (input) {
+      var value = record[input.id];
+      if (typeof value !== 'string') return false;
+      if (input.tagName === 'SELECT') return value === 'eff' || value === 'mean';
+      var probe = input.cloneNode(false);
+      probe.value = value;
+      return value === probe.value;
+    });
+  }
+  function apply(record) {
+    fields.forEach(function (input) { input.value = record[input.id]; });
+    run(); runMu(); grade();
+  }
+  var messages = {
+    start: { en: 'Save all three tools in this browser. Export the current inputs and assumptions for your proposal.',
+      zh: '可在本浏览器保存三项工具的设置，也可将当前输入和假设导出用于提案。' },
+    changed: { en: 'Draft kept in this tab. Save the plan to reopen it in a new tab.',
+      zh: '草稿暂存于此标签页。保存后可在新标签页恢复。' },
+    saved: { en: 'Plan saved in this browser.', zh: '计划已保存在本浏览器。' },
+    draft: { en: 'Draft restored for this tab.', zh: '已恢复本标签页的草稿。' },
+    restored: { en: 'Saved plan restored.', zh: '已恢复保存的计划。' },
+    reset: { en: 'Inputs reset. Any saved plan is still available.', zh: '已恢复默认值，之前保存的计划仍可使用。' },
+    blocked: { en: 'Browser storage unavailable. Export a copy before leaving.',
+      zh: '浏览器无法存储，请在离开前导出副本。' },
+    other: { en: 'The saved plan changed in another tab. Restore it or keep editing these inputs.',
+      zh: '另一个标签页已更改保存的计划。可恢复新计划或继续编辑当前输入。' },
+    invalid: { en: 'The saved inputs are incomplete or out of range. Check your settings and save again.',
+      zh: '保存的输入不完整或超出范围。请检查设置并重新保存。' }
+  };
+  function status(key) {
+    var node = el('w12-status');
+    if (node.dataset.message !== key) {
+      node.dataset.message = key;
+      node.innerHTML = G.bi(messages[key]);
+    }
+  }
+  function draft(key) {
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(values()));
+      status(key || 'changed');
+    } catch (_) { status('blocked'); }
+  }
+  function checkpoint() {
+    var record = G.load(savedKey, null);
+    el('w12-restore').disabled = !valid(record);
+    return record;
+  }
+  function resume() {
+    var record = checkpoint(), current = null;
+    try { current = JSON.parse(sessionStorage.getItem(draftKey)); }
+    catch (_) {
+      if (valid(record)) apply(record);
+      status('blocked');
+      return;
+    }
+    if (valid(current)) {
+      apply(current);
+      status(JSON.stringify(current) === JSON.stringify(record) ? 'restored' : 'draft');
+    } else if (valid(record)) {
+      apply(record);
+      status('restored');
+    } else status(record || current ? 'invalid' : 'start');
+  }
+  el('w12-save').addEventListener('click', function () {
+    var record = values();
+    try {
+      localStorage.setItem('g4c.' + savedKey, JSON.stringify(record));
+      checkpoint();
+      draft('saved');
+    } catch (_) { status('blocked'); }
+  });
+  el('w12-restore').addEventListener('click', function () {
+    var record = checkpoint();
+    if (!valid(record)) { status('invalid'); return; }
+    apply(record);
+    draft('restored');
+  });
+  el('w12-reset').addEventListener('click', function () {
+    apply(defaults);
+    draft('reset');
+  });
+  window.addEventListener('storage', function (event) {
+    if (event.key !== null && event.key !== 'g4c.' + savedKey) return;
+    checkpoint();
+    status('other');
+  });
+  fields.forEach(function (field) {
+    field.addEventListener(field.tagName === 'SELECT' ? 'change' : 'input', function () { draft(); });
+  });
+  ['w12-ex-a', 'w12-ex-b'].forEach(function (id) {
+    el(id).addEventListener('click', function () { draft(); });
+  });
+  resume();
+
+  function exportPlan() {
+    var title = G.lang === 'both' ? 'Week 12 · 提案计划' : G.t('Week 12 · Proposal plan', '第 12 周 · 提案计划');
+    var lines = ['# ' + title, '', new Date().toISOString()];
+    // Use the displayed units and explanations. Include the precise slider setting for logarithmic transmission.
+    var groups = [
+      ['w12-budget', 'w12-out', 'w12-model'],
+      ['w12-exposure', 'w12m-out', 'w12-flux'],
+      ['w12-defence', 'w12-grade', null]
+    ];
+    groups.forEach(function (group, i) {
+      lines.push('', '## ' + el(group[0]).innerText.replace(/\n/g, ' · '), '');
+      fields.forEach(function (input) {
+        var section = input.id.startsWith('w12m-') ? 1 : input.id.startsWith('w12-g') ? 2 : 0;
+        if (section !== i || (input.id === 'w12-r' && el('w12-kind').value === 'eff')) return;
+        var labels = input.closest('label').querySelectorAll('.ctl-row > span');
+        var label = Array.from(labels).filter(function (s) {
+          return getComputedStyle(s).display !== 'none';
+        }).map(function (s) { return s.textContent; }).join(' · ');
+        var value;
+        if (input.id === 'w12-kind') {
+          var efficiency = input.value === 'eff';
+          var en = efficiency ? 'Efficiency ε = k/N' : 'Mean per event', zh = efficiency ? '效率 ε = k/N' : '事例均值';
+          value = G.lang === 'both' ? en + ' · ' + zh : G.t(en, zh);
+        } else value = el(input.id + '-out').textContent;
+        if (input.id === 'w12m-tr') value += ' (10^' + input.value + ')';
+        lines.push('- ' + label + ' — ' + value);
+      });
+      lines.push('', el(group[1]).innerText.trim().replace(/\n/g, '  \n'));
+      if (i === 1) lines.push('', 'N = Iᵥ cos²θ × A⊥ × ΔΩ × T × ' + G.t('transmission', '透射率'), '',
+        'Z ≈ (ΔN/N) / √(1/N + sys²)');
+      if (group[2]) lines.push('', el(group[2]).innerText.trim());
+    });
+    var file = new Blob([lines.join('\n') + '\n'], { type: 'text/markdown;charset=utf-8' });
+    var anchor = document.createElement('a');
+    anchor.href = URL.createObjectURL(file);
+    anchor.download = 'Geant4-Week12-Plan.md';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(function () { URL.revokeObjectURL(anchor.href); }, 30000);
+  }
+  el('w12-export').addEventListener('click', exportPlan);
 
   G.quiz(el('quiz'), 'w12', [
     { prompt: { en: 'Which is a workable research question for a one-week project?', zh: '下面哪个是适合一周项目的研究问题？' },

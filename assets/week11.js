@@ -63,57 +63,137 @@
       why: { en: 'Nothing is broken: the run has 200 events instead of 20 000. Both "anomalies" are within 1.5σ. Ask the statistics question first; it costs one line of arithmetic.', zh: '什么都没坏：这次运行只有 200 个事例，而不是 20 000 个。两个“异常”都在 1.5σ 以内。先问统计问题，只需要一行算术。' } }
   ];
 
-  var cur = 0, checked = {}, verdict = null;
+  // Save one snapshot per case on request. Replay checked layers from the
+  // archived logs above, never from HTML or text in browser storage.
+  function caseKey(i) { return 'w11.v1.' + CASES[i].name; }
+  function copyDraft(record) {
+    record = record || {};
+    var checked = {}, choice = record.verdict;
+    LAYERS.forEach(function (_, i) {
+      if (record.checked && record.checked[i] === 1) checked[i] = 1;
+    });
+    return {
+      checked: checked,
+      verdict: Number.isInteger(choice) && LAYERS[choice] ? choice : null,
+      notes: typeof record.notes === 'string' ? record.notes.slice(0, 1200) : '',
+      retest: typeof record.retest === 'string' ? record.retest.slice(0, 1200) : ''
+    };
+  }
+  var saved = CASES.map(function (_, i) {
+    var record = G.load(caseKey(i), null);
+    return record && typeof record === 'object' ? copyDraft(record) : null;
+  });
+  var drafts = saved.map(copyDraft), undo = [], temporary = [];
+  var last = G.load('w11.lastCase', 0);
+  var cur = Number.isInteger(last) && CASES[last] ? last : 0;
+  function changed(i) {
+    return JSON.stringify(drafts[i]) !== JSON.stringify(saved[i] || copyDraft());
+  }
+  function caseBadge(i) {
+    if (changed(i)) return G.t('Draft', '草稿');
+    if (temporary[i]) return G.t('Tab only', '仅此标签页');
+    return saved[i] ? G.t('Saved', '已保存') : '';
+  }
+  function renderRecord() {
+    el('w11-c' + cur).querySelector('small').textContent = caseBadge(cur);
+    el('w11-restore').disabled = !saved[cur];
+    el('w11-undo').hidden = !undo[cur];
+    var status = !saved[cur] ? G.t('No saved copy.', '尚未保存。') :
+      temporary[cur] ? G.t('Storage unavailable. This copy lasts until you reload or leave.', '浏览器无法保存。刷新或离开本页后，记录将丢失。') :
+      G.t('Copy saved in this browser.', '副本已保存在此浏览器中。');
+    if (changed(cur)) status += G.t(' Draft changes are unsaved.', ' 草稿有未保存的更改。');
+    if (el('w11-status').textContent !== status) el('w11-status').textContent = status;
+  }
+  ['notes', 'retest'].forEach(function (field) {
+    el('w11-' + field).addEventListener('input', function () {
+      drafts[cur][field] = this.value;
+      undo[cur] = null;
+      renderRecord();
+    });
+  });
+  el('w11-save').addEventListener('click', function () {
+    var key = caseKey(cur);
+    saved[cur] = copyDraft(drafts[cur]);
+    G.save(key, saved[cur]);
+    G.save('w11.lastCase', cur);
+    // G.save can fall back to memory, including after a quota error.
+    try { temporary[cur] = localStorage.getItem('g4c.' + key) !== JSON.stringify(saved[cur]); }
+    catch (err) { temporary[cur] = true; }
+    undo[cur] = null;
+    renderRecord();
+  });
+  function replaceDraft(record) {
+    undo[cur] = drafts[cur];
+    drafts[cur] = copyDraft(record);
+    renderAll();
+  }
+  el('w11-reset').addEventListener('click', function () { replaceDraft(null); });
+  el('w11-restore').addEventListener('click', function () { replaceDraft(saved[cur]); });
+  el('w11-undo').addEventListener('click', function () {
+    drafts[cur] = undo[cur];
+    undo[cur] = null;
+    renderAll();
+    el('w11-reset').focus({ preventScroll: true });
+  });
   function renderCases() {
-    el('w11-cases').innerHTML = CASES.map(function (c, i) { return '<button type="button" id="w11-c' + i + '" class="' + (i === cur ? 'on' : '') + '">' + c.name + '</button>'; }).join('');
+    el('w11-cases').innerHTML = CASES.map(function (c, i) {
+      return '<button type="button" id="w11-c' + i + '">' + c.name + '<small></small></button>';
+    }).join('');
     CASES.forEach(function (c, i) {
       var button = el('w11-c' + i);
-      button.setAttribute('aria-pressed', String(i === cur));
       button.addEventListener('click', function () {
         cur = i;
-        checked = {};
-        verdict = null;
         renderAll();
-        el('w11-c' + i).focus({ preventScroll: true });
       });
     });
   }
   function renderAll() {
-    renderCases();
-    var c = CASES[cur];
+    var c = CASES[cur], draft = drafts[cur], checked = draft.checked, verdict = draft.verdict;
+    CASES.forEach(function (_, i) {
+      var button = el('w11-c' + i);
+      button.setAttribute('aria-pressed', String(i === cur));
+      button.classList.toggle('on', i === cur);
+      if (i !== cur) button.querySelector('small').textContent = caseBadge(i);
+    });
+    el('w11-case-title').textContent = c.name + G.t(' · Case record', ' · 案例记录');
+    el('w11-notes').value = draft.notes;
+    el('w11-retest').value = draft.retest;
+    renderRecord();
     el('w11-report').textContent = c.report;
     var n = Object.keys(checked).length;
     el('w11-tree').innerHTML = LAYERS.map(function (L, i) {
       var shown = checked[i], evid = shown ? (c.ev[i] || (i === 0 ? '' : OK[i]) || '') : '';
       if (shown && i === 0 && !c.ev[0]) evid = G.t('No numbers to compare: the run did not finish.', '没有可比较的数字：运行没有结束。');
-      var cls = verdict === null ? '' : (i === c.broken ? ' is-broken' : '');
+      var cls = verdict !== null && i > 0 && i === c.broken ? ' is-broken' : '';
       return '<li class="w11-node' + cls + '"><div class="w11-row"><span class="w11-q" id="w11-layer-' + i + '"><b>L' + i + '</b> ' + G.bi(L) + ' <small>' + esc(L.how) + '</small></span>' +
         '<span class="w11-act"><button type="button" aria-describedby="w11-layer-' + i + '" data-chk="' + i + '"' + (shown ? ' disabled' : '') + '>' + G.t('check', '检查') + '</button>' +
-        '<button type="button" aria-describedby="w11-layer-' + i + '" data-blame="' + i + '"' + (verdict !== null ? ' disabled' : '') + '>' + G.t('broken here', '坏在这里') + '</button></span></div>' +
+        '<button type="button" aria-describedby="w11-layer-' + i + '" data-blame="' + i + '"' + (verdict !== null ? ' disabled' : '') + '>' + (i === 0 ? G.t('within uncertainty', '统计涨落') : G.t('broken here', '坏在这里')) + '</button></span></div>' +
         (shown ? '<pre class="w11-ev" tabindex="-1" id="w11-evidence-' + i + '">' + esc(evid) + '</pre>' : '') + '</li>';
     }).join('');
     var out = el('w11-verdict');
     if (verdict === null) { out.innerHTML = G.t('Checks used: ', '已用检查次数：') + n; return; }
     var right = verdict === c.broken, skipped = [];
     for (var k = 0; k < c.broken; k++) if (!checked[k] && !(k === 0 && c.broken === 5)) skipped.push('L' + k);
-    out.innerHTML = '<span class="' + (right ? 'ok' : 'bad') + '">' + (right ? G.t('Correct: L', '正确：L') + c.broken : G.t('Not L', '不是 L') + verdict + G.t('. The fault is at L', '。故障在 L') + c.broken) + '</span> · ' +
+    out.innerHTML = '<span class="' + (right ? 'ok' : 'bad') + '">' + (right ? G.t('Correct: L', '正确：L') + c.broken : G.t('Not L', '不是 L') + verdict + (c.broken === 0 ? G.t('. L0 explains the deviation.', '。L0 可以解释偏差。') : G.t('. The fault is at L', '。故障在 L') + c.broken)) + '</span> · ' +
       G.t('checks used: ', '检查次数：') + n + (skipped.length ? ' · <span class="p">' + G.t('skipped before it: ', '在它之前跳过了：') + skipped.join(', ') + '</span>' : '') +
       '<br>' + G.bi(c.why);
   }
   el('w11-tree').addEventListener('click', function (event) {
     var button = event.target.closest('button');
     if (!button) return;
+    undo[cur] = null;
     if (button.hasAttribute('data-chk')) {
       var layer = button.dataset.chk;
-      checked[layer] = 1;
+      drafts[cur].checked[layer] = 1;
       renderAll();
       el('w11-evidence-' + layer).focus();
     } else {
-      verdict = Number(button.dataset.blame);
+      drafts[cur].verdict = Number(button.dataset.blame);
       renderAll();
       el('w11-verdict').focus();
     }
   });
+  renderCases();
   renderAll();
 
   /* ---- validation ladder ---- */
