@@ -404,7 +404,10 @@ html[data-lang="both"] .player .run h2.bi > [lang="zh-Hans"] {
 .player .pager a:hover { box-shadow: none; border-color: var(--reader-teal); }
 .player .pager a:hover strong { color: var(--reader-teal); text-decoration: underline; text-underline-offset: .16em; }
 .player .run :is(.prose, .q-prompt) { font-size: 1rem; }
-.player .run .prose p, .player .run .prose li { max-width: 72ch; }
+/* Inter's zero is wider than the average letter in the lessons. Keep
+   long paragraphs near 70 characters without narrowing plots or lab steps. */
+.player .run .prose p, .player .run .prose li { max-width: 56ch; }
+.player .done-cta :is(.btn-p, .btn-s) { min-height: 44px; }
 .player .run .prose .steps > li { max-width: none; }
 .player .run .prose p { line-height: 1.72; }
 .player .run .prose p[lang="zh-Hans"] { line-height: 1.8; max-width: 38em; }
