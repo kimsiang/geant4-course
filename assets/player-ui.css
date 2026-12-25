@@ -98,6 +98,22 @@ html.has-player body { background: var(--midnight); }
   margin: 16px 0 12px; padding-bottom: 20px; border-bottom: 1px solid var(--reader-line);
   font: 500 .8rem/1.25 var(--sans); font-variant-numeric: tabular-nums;
 }
+.nav-phase { border-bottom: 1px solid var(--night-line); }
+.nav-phase > summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 13px;
+  font: 650 1.04rem/1.3 var(--head);
+  color: var(--fg);
+}
+.nav-phase > summary::marker { color: var(--night-muted); font-size: .78em; }
+.nav-phase > summary:hover, .nav-phase[open] > summary::marker { color: var(--mint); }
+html[data-lang="both"] .nav-phase > summary [lang="zh-Hans"] {
+  margin-inline-start: .55em;
+  color: var(--night-muted);
+  font-size: .94em;
+}
+.nav-phase[open] { padding-bottom: 10px; }
 .player .nav-items { gap: 2px; }
 .player .nav-items a {
   margin-inline: -10px;
@@ -124,11 +140,31 @@ html.has-player body { background: var(--midnight); }
 .step-links li::marker { color: var(--mint); font-variant-numeric: tabular-nums; }
 .player .step-links a {
   display: block;
+  position: relative;
+  margin-inline: 0;
   min-height: 44px;
   padding: 10px 6px;
   font-size: .875rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+.player .step-links a[aria-current="step"] { background: #133038; color: var(--mint); }
+@media (max-width: 420px) {
+  .player .nav { scroll-padding-top: max(56px, 2.75rem); }
+  .player .step-links { margin-inline-start: 4px; }
+  .player .step-links ol { padding-inline-start: 1.25em; }
+  .player .step-links a { hyphens: auto; }
+}
+.player .step-links a .ic { display: none; }
+.player .step-links a.is-done { padding-right: 24px; }
+.player .step-links a.is-done .ic {
+  display: block;
+  position: absolute;
+  right: 4px;
+  top: 12px;
+  width: 16px;
+  height: 16px;
+  color: var(--mint);
 }
 html[data-lang="both"] .step-links a > span[lang="zh-Hans"] { display: block; color: var(--reader-muted); }
 html[data-lang="both"] .step-links a > span[lang="en"] + span[lang="zh-Hans"]::before { content: none; }
@@ -289,6 +325,12 @@ html[data-lang="both"] .player .stage b [lang="zh-Hans"]::before { content: " / 
 .player .run .item-tag { font-size: .79rem; letter-spacing: .05em; color: var(--reader-teal); }
 .player .run .item-tag .ic { width: 20px; height: 20px; padding: 0; background: none; color: inherit; }
 .player .run h2 { max-width: 37ch; font-size: clamp(1.6rem, 3cqi, 2.3rem); line-height: 1.14; letter-spacing: -.03em; }
+html[data-lang="both"] .player .run h2.bi > [lang="zh-Hans"] {
+  font-size: max(1.25rem, .78em);
+  line-height: 1.35;
+  font-weight: 650;
+  color: var(--fg);
+}
 .player .run > .cmd { color: var(--reader-muted); margin: 10px 0 18px; }
 .player .run[data-type="lab"] { border-top: 3px solid var(--reader-teal); }
 .player .step-head::before { color: var(--reader-teal); background: color-mix(in srgb, var(--reader-teal) 11%, transparent); }
@@ -521,4 +563,33 @@ html[data-lang="both"] .player :is(.code-head b, .copy-hint a) [lang="zh-Hans"]:
 @media print {
   .player .code-tools, .player .file > .copy, .player .copy-hint { display: none !important; }
   .player :is(.code, .files) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+/* Lead with the observed symptom and keep the simulated diagnostic available. */
+.lab-fix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 2rem;
+  margin-top: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--reader-line);
+}
+.lab-fix h3 { margin: 0; font-size: 1.125rem; line-height: 1.4; }
+.lab-fix p { margin: 0; line-height: 1.6; }
+html[data-lang="both"] .lab-fix p[lang="en"] + p[lang="zh-Hans"] { margin-top: 6px; }
+.lab-fix details { grid-column: 1 / -1; }
+.lab-fix summary {
+  cursor: pointer;
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 10px;
+  color: var(--reader-blue);
+  font-weight: 600;
+  font-size: .92rem;
+}
+.lab-fix summary:hover { text-decoration: underline; }
+html[data-lang="both"] .lab-fix summary [lang="zh-Hans"]::before { content: " / "; }
+.lab-fix .g4ex { margin-top: 4px; }
+@container (min-width: 42rem) {
+  .lab-fix { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }

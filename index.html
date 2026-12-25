@@ -48,6 +48,14 @@
       <div class="intro-actions">
         <a class="intro-start" href="week01.html" id="resume"><span lang="en">Start Week 1</span><span lang="zh-Hans">开始第 1 周</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-r"/></svg></a>
         <a class="intro-outline" href="#syllabus"><span lang="en">Browse syllabus</span><span lang="zh-Hans">浏览大纲</span></a>
+        <div class="resume-handoff" hidden>
+          <button type="button" id="copy-position" aria-describedby="position-status">
+            <svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>
+            <span></span>
+          </button>
+          <span id="position-status" role="status" aria-atomic="true"></span>
+          <input type="text" id="position-url" readonly hidden aria-labelledby="copy-position" aria-describedby="position-status">
+        </div>
       </div>
       <div class="course-facts">
           <span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><span lang="en">12 weeks</span><span lang="zh-Hans">12 周</span></span>

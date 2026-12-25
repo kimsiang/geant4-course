@@ -91,7 +91,7 @@
     <p class="cmd">/vis/open TSG<span lang="en">event display</span><span lang="zh-Hans">事例显示</span></p>
     <div>
       <h2 id="h-evd" class="bi"><span lang="en">Your Monte Carlo, drawn ray by ray.</span><span lang="zh-Hans">把你的蒙特卡罗一条一条画出来。</span></h2>
-      <figure class="evd-fig"><div data-scene="w01" data-poster="media/evd-w01.gif" data-label="3D animation: rays enter a two-layer telescope; some cross both layers and light them, the running efficiency is shown"></div><figcaption class="evd-cap"><span lang="en"><b>TOY MODEL: the Week 1 Monte Carlo, drawn.</b> Two 30 × 30 cm layers 50 cm apart; directions uniform in cos θ over the downward hemisphere and entry points uniform on the upper layer, exactly as in telescope_transmission.py. Yellow: a layer crossed. The random sample shows ε = k/N and the binomial standard uncertainty. If none or all cross, it gives a one-sided 95% confidence limit. Use “Show a hit” to see a crossing outside the sample. Track colour (more μ⁺ than μ⁻) is decoration.</span><span lang="zh-Hans"><b>玩具模型：把第 1 周的蒙特卡罗画出来。</b>两层 30 × 30 cm 的探测层相距 50 cm；方向在向下半球内按 cos θ 均匀抽样，入射点在上层均匀分布，与 telescope_transmission.py 完全相同。黄色：穿过了该层。随机样本显示 ε = k/N 及其二项分布标准不确定度。全部穿过或全部未穿过时，显示 95% 单侧置信界限。点击“查看击中示例”可查看一个不计入样本的穿透事例。径迹颜色（μ⁺ 多于 μ⁻）仅作装饰。</span></figcaption></figure>
+      <figure class="evd-fig"><div data-scene="w01" data-poster="media/evd-w01.gif" data-label="Two-layer telescope simulation. Conditional transmission probability is the fraction of tracks crossing the upper layer that also reach the lower layer."></div><figcaption class="evd-cap"><span lang="en"><b>TOY MODEL. Conditional transmission probability.</b> Two 30 × 30 cm layers 50 cm apart; directions uniform in cos θ over the downward hemisphere and entry points uniform on the upper layer, exactly as in telescope_transmission.py. Yellow: a layer crossed. The random sample shows ε = k/N and the binomial standard uncertainty. If none or all cross, it gives a one-sided 95% confidence limit. Use “Show a hit” to see a crossing outside the sample. Track colour (more μ⁺ than μ⁻) is decoration.</span><span lang="zh-Hans"><b>玩具模型。双层望远镜的条件透射概率。</b>两层 30 × 30 cm 的探测层相距 50 cm；方向在向下半球内按 cos θ 均匀抽样，入射点在上层均匀分布，与 telescope_transmission.py 完全相同。黄色：穿过了该层。随机样本显示 ε = k/N 及其二项分布标准不确定度。全部穿过或全部未穿过时，显示 95% 单侧置信界限。点击“查看击中示例”可查看一个不计入样本的穿透事例。径迹颜色（μ⁺ 多于 μ⁻）仅作装饰。</span></figcaption></figure>
     </div>
   </section>
 
@@ -293,17 +293,22 @@ hit = (np.abs(x1) &lt; L / 2) &amp; (np.abs(y1) &lt; L / 2)</pre>
       <ol class="steps">
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Set up a clean Python environment</span><span lang="zh-Hans">建立干净的 Python 环境</span></h3><label class="done" for="w01-s1"><input type="checkbox" id="w01-s1" data-progress="w01"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
-          <div class="code"><div class="code-head"><span class="l"><b>terminal</b><span class="tag analysis">ANALYSIS</span></span><button class="copy" type="button" data-copy="c-s1">copy</button></div>
-<pre id="c-s1">python3 -m venv ~/g4c &amp;&amp; source ~/g4c/bin/activate
-pip install numpy
-python3 -c "import numpy; print(numpy.__version__)"</pre></div>
-          <p lang="en">On Windows without WSL, use PowerShell instead (if activation is blocked, run <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once). In mainland China add <code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code> to <code>pip install</code>. From Week 2 on you need Linux, macOS or WSL2: see <a href="setup.html?from=w01-s1">Week 0 · Set up your computer</a>.</p>
-          <p lang="zh-Hans">在没有 WSL 的 Windows 上，请改用 PowerShell（如果激活被阻止，先运行一次 <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>）。在中国大陆，给 <code>pip install</code> 加上 <code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code>。从第 2 周起需要 Linux、macOS 或 WSL2：见<a href="setup.html?from=w01-s1">第 0 周 · 配置你的电脑</a>。</p>
-          <div class="code"><div class="code-head"><span class="l"><b>Windows PowerShell</b><span class="tag analysis">ANALYSIS</span></span><button class="copy" type="button" data-copy="c-s1w">copy</button></div>
-<pre id="c-s1w">py -3 -m venv $HOME\g4c
-$HOME\g4c\Scripts\Activate.ps1
-pip install numpy
+          <p lang="en">Choose the block for your system. Use <code>python</code> in the activated environment for the rest of the lab.</p>
+          <p lang="zh-Hans">按系统选择下面的一组命令。激活环境后，本实验余下的步骤都使用 <code>python</code>。</p>
+          <div class="code"><div class="code-head"><span class="l"><b>macOS · Linux · WSL</b><span class="tag analysis">ANALYSIS</span></span><button class="copy" type="button" data-copy="c-s1">copy</button></div>
+<pre id="c-s1">python3 -m venv ~/g4c
+source ~/g4c/bin/activate
+python -m pip install numpy
 python -c "import numpy; print(numpy.__version__)"</pre></div>
+          <div class="code"><div class="code-head"><span class="l"><b>Windows PowerShell</b><span class="tag analysis">ANALYSIS</span></span><button class="copy" type="button" data-copy="c-s1w">copy</button></div>
+<pre id="c-s1w">py -3 -m venv "$HOME\g4c"
+&amp; "$HOME\g4c\Scripts\Activate.ps1"
+python -m pip install numpy
+python -c "import numpy; print(numpy.__version__)"</pre></div>
+          <p lang="en">If PowerShell blocks activation, open Command Prompt and run <code>"%USERPROFILE%\g4c\Scripts\activate.bat"</code>. Then run the two <code>python</code> commands above.</p>
+          <p lang="zh-Hans">如果 PowerShell 阻止激活，请在命令提示符中执行 <code>"%USERPROFILE%\g4c\Scripts\activate.bat"</code>，再运行上面两条 <code>python</code> 命令。</p>
+          <p lang="en">In mainland China add <code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code> to <code>python -m pip install</code>. From Week 2 on you need Linux, macOS or WSL2: see <a href="setup.html?from=w01-s1">Week 0 · Set up your computer</a>.</p>
+          <p lang="zh-Hans">在中国大陆，给 <code>python -m pip install</code> 加上 <code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code>。从第 2 周起需要 Linux、macOS 或 WSL2：见<a href="setup.html?from=w01-s1">第 0 周 · 配置你的电脑</a>。</p>
         </li>
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Save and run the script</span><span lang="zh-Hans">保存并运行脚本</span></h3><label class="done" for="w01-s2"><input type="checkbox" id="w01-s2" data-progress="w01"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
@@ -386,7 +391,7 @@ if __name__ == "__main__":
             print(f"N={N:&gt;7d} eps={eps:.4f} sigma={sigma:.4f} "
                   f"rel.unc.={sigma/eps:.2%}")</pre></div>
           <div class="code"><div class="code-head"><span class="l"><b>terminal</b></span><button class="copy" type="button" data-copy="c-s2">copy</button></div>
-<pre id="c-s2">python3 telescope_transmission.py</pre></div>
+<pre id="c-s2">python telescope_transmission.py</pre></div>
           <div class="code out"><div class="code-head"><span class="l"><b><span lang="en">expected output</span><span lang="zh-Hans">预期输出</span></b></span></div>
 <pre>N=   1000 eps=0.0570 sigma=0.0073 rel.unc.=12.86%
 N=  10000 eps=0.0485 sigma=0.0021 rel.unc.=4.43%
@@ -484,7 +489,43 @@ N= 100000 eps=0.1341 sigma=0.0011 rel.unc.=0.80%</pre></div>
     <p class="item-tag"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-errors"/></svg><span class="t"><span lang="en">Reading</span><span lang="zh-Hans">阅读</span></span><span class="d"><span lang="en">12 min</span><span lang="zh-Hans">12 分钟</span></span></p>
     <p class="cmd">G4Exception<span lang="en">common errors</span><span lang="zh-Hans">常见错误</span></p>
     <div>
-      <h2 id="h-err" class="bi"><span lang="en">Six mistakes that run without a single error message.</span><span lang="zh-Hans">六个不会报任何错的错误。</span></h2>
+      <h2 id="h-err" class="bi"><span lang="en">Check a surprising result</span><span lang="zh-Hans">排查异常结果</span></h2>
+      <p lang="en">These mistakes can pass silently. Each sample log illustrates what went wrong.</p>
+      <p lang="zh-Hans">这些错误可能不会触发报错。展开示例日志，查看原因。</p>
+      <div class="lab-fix" id="fix-mc0004">
+        <h3 class="bi"><span lang="en">The uncertainty reads zero</span><span lang="zh-Hans">不确定度为零</span></h3>
+        <div>
+          <p lang="en">Use a one-sided 95% limit. For zero hits, the upper limit is 1 − 0.05<sup>1/N</sup>. For all hits, the lower limit is 0.05<sup>1/N</sup>.</p>
+          <p lang="zh-Hans">给出 95% 单侧置信界限。零次击中时，上限为 1 − 0.05<sup>1/N</sup>。全部击中时，下限为 0.05<sup>1/N</sup>。</p>
+        </div>
+        <details>
+          <summary><span lang="en">Sample log</span><span lang="zh-Hans">示例日志</span> MC0004</summary>
+<div class="g4ex" role="note" lang="en"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
+*** G4Exception : MC0004
+      issued by : sigma = sqrt(eps*(1-eps)/N)
+k = 0 (or k = N) gives sigma = 0.
+  The binomial approximation fails at the boundary. For k = 0 quote
+  the 95% upper limit eps &lt; 3/N ("rule of three").
+*** This is just a warning message. ***
+<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
+<div class="g4ex" role="note" lang="zh-Hans"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
+*** G4Exception : MC0004
+      issued by : sigma = sqrt(eps*(1-eps)/N)
+k = 0（或 k = N）时 σ = 0。
+  二项近似在边界处失效。k = 0 时应给出 95% 上限
+  ε &lt; 3/N（“三法则”）。
+*** This is just a warning message. ***
+<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
+        </details>
+      </div>
+      <div class="lab-fix" id="fix-mc0001">
+        <h3 class="bi"><span lang="en">The isotropic run gives ε ≈ 0.17</span><span lang="zh-Hans">各向同性模拟得到 ε ≈ 0.17</span></h3>
+        <div>
+          <p lang="en">Run with <code>--model isotropic</code> to sample cos θ uniformly. Expect ε ≈ 0.049 for this telescope.</p>
+          <p lang="zh-Hans">用 <code>--model isotropic</code> 对 cos θ 均匀抽样。这个望远镜应得到 ε ≈ 0.049。</p>
+        </div>
+        <details>
+          <summary><span lang="en">Sample log</span><span lang="zh-Hans">示例日志</span> MC0001</summary>
 <div class="g4ex" role="note" lang="en"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
 *** G4Exception : MC0001
       issued by : sample_directions()
@@ -503,75 +544,16 @@ theta sampled uniformly in [0, pi/2].
   各向同性意味着 cosθ 均匀。
 *** This is just a warning message. ***
 <span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
-
-<div class="g4ex" role="note" lang="en"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
-*** G4Exception : MC0002
-      issued by : your report
-Transmission quoted as a bare number ("eps = 0.0482").
-  A Monte Carlo estimate without sigma cannot agree or disagree
-  with anything. Quote eps = 0.0482 +/- 0.0007 (N = 100000).
-*** This is just a warning message. ***
-<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
-<div class="g4ex" role="note" lang="zh-Hans"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
-*** G4Exception : MC0002
-      issued by : 你的报告
-透射概率只给了一个裸数（“eps = 0.0482”）。
-  没有 σ 的蒙特卡罗估计无法与任何东西比较是否一致。
-  应写作 eps = 0.0482 ± 0.0007（N = 100000）。
-*** This is just a warning message. ***
-<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
-
-<div class="g4ex" role="note" lang="en"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
-*** G4Exception : MC0003
-      issued by : your report
-eps called "the acceptance" or "the efficiency".
-  eps is a conditional transmission probability. Acceptance A*Omega
-  [m^2 sr] needs a flux; efficiency needs a detector response.
-*** This is just a warning message. ***
-<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
-<div class="g4ex" role="note" lang="zh-Hans"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
-*** G4Exception : MC0003
-      issued by : 你的报告
-把 ε 称为“接受度”或“效率”。
-  ε 是条件透射概率。接受度 AΩ [m² sr] 需要通量，
-  效率需要探测器响应。
-*** This is just a warning message. ***
-<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
-
-<div class="g4ex" role="note" lang="en"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
-*** G4Exception : MC0004
-      issued by : sigma = sqrt(eps*(1-eps)/N)
-k = 0 (or k = N) gives sigma = 0.
-  The binomial approximation fails at the boundary. For k = 0 quote
-  the 95% upper limit eps &lt; 3/N ("rule of three").
-*** This is just a warning message. ***
-<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
-<div class="g4ex" role="note" lang="zh-Hans"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
-*** G4Exception : MC0004
-      issued by : sigma = sqrt(eps*(1-eps)/N)
-k = 0（或 k = N）时 σ = 0。
-  二项近似在边界处失效。k = 0 时应给出 95% 上限
-  ε &lt; 3/N（“三法则”）。
-*** This is just a warning message. ***
-<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
-
-<div class="g4ex" role="note" lang="en"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
-*** G4Exception : MC0005
-      issued by : transmission_probability(..., seed=0)
-Runs sharing one seed merged as if independent.
-  With the same seed, the N=1000 and N=10000 runs reuse the same
-  first random numbers. Give every run you combine its own seed.
-*** This is just a warning message. ***
-<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
-<div class="g4ex" role="note" lang="zh-Hans"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
-*** G4Exception : MC0005
-      issued by : transmission_probability(..., seed=0)
-把共用同一种子的运行当作独立样本合并。
-  种子相同时，N=1000 与 N=10000 的运行用到相同的前若干个随机数。
-  要合并的每次运行都必须有自己的种子。
-*** This is just a warning message. ***
-<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
-
+        </details>
+      </div>
+      <div class="lab-fix" id="fix-mc0006">
+        <h3 class="bi"><span lang="en">Almost every track hits both layers</span><span lang="zh-Hans">几乎所有径迹都穿过两层</span></h3>
+        <div>
+          <p lang="en">Check the units. Enter the side length and gap in metres, <code>L=0.3</code> and <code>d=0.5</code>.</p>
+          <p lang="zh-Hans">检查单位。边长和间距都用米，分别输入 <code>L=0.3</code> 和 <code>d=0.5</code>。</p>
+        </div>
+        <details>
+          <summary><span lang="en">Sample log</span><span lang="zh-Hans">示例日志</span> MC0006</summary>
 <div class="g4ex" role="note" lang="en"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
 *** G4Exception : MC0006
       issued by : transmission_probability(N, L=30, d=0.5)
@@ -588,6 +570,86 @@ Mixed units: L in cm, d in m.
   统一使用一套单位；文档字符串规定为米。
 *** This is just a warning message. ***
 <span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
+        </details>
+      </div>
+      <div class="lab-fix" id="fix-mc0005">
+        <h3 class="bi"><span lang="en">Two runs reuse the same random numbers</span><span lang="zh-Hans">两次运行使用了相同的随机数</span></h3>
+        <div>
+          <p lang="en">Use a different <code>--seed</code> for each run you combine. Record each seed so you can replay it.</p>
+          <p lang="zh-Hans">合并样本时，为每次运行指定不同的 <code>--seed</code>。记下每次用的种子，确保结果可复现。</p>
+        </div>
+        <details>
+          <summary><span lang="en">Sample log</span><span lang="zh-Hans">示例日志</span> MC0005</summary>
+<div class="g4ex" role="note" lang="en"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
+*** G4Exception : MC0005
+      issued by : transmission_probability(..., seed=0)
+Runs sharing one seed merged as if independent.
+  With the same seed, the N=1000 and N=10000 runs reuse the same
+  first random numbers. Give every run you combine its own seed.
+*** This is just a warning message. ***
+<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
+<div class="g4ex" role="note" lang="zh-Hans"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
+*** G4Exception : MC0005
+      issued by : transmission_probability(..., seed=0)
+把共用同一种子的运行当作独立样本合并。
+  种子相同时，N=1000 与 N=10000 的运行用到相同的前若干个随机数。
+  要合并的每次运行都必须有自己的种子。
+*** This is just a warning message. ***
+<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
+        </details>
+      </div>
+      <div class="lab-fix" id="fix-mc0002">
+        <h3 class="bi"><span lang="en">The result is missing an error bar</span><span lang="zh-Hans">结果缺少误差棒</span></h3>
+        <div>
+          <p lang="en">Report the uncertainty and sample size together. The Step 2 run gives ε = 0.0482 ± 0.0007 for N = 100,000.</p>
+          <p lang="zh-Hans">同时报告不确定度和样本量。第 2 步中，N = 100,000 时得到 ε = 0.0482 ± 0.0007。</p>
+        </div>
+        <details>
+          <summary><span lang="en">Sample log</span><span lang="zh-Hans">示例日志</span> MC0002</summary>
+<div class="g4ex" role="note" lang="en"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
+*** G4Exception : MC0002
+      issued by : your report
+Transmission quoted as a bare number ("eps = 0.0482").
+  A Monte Carlo estimate without sigma cannot agree or disagree
+  with anything. Quote eps = 0.0482 +/- 0.0007 (N = 100000).
+*** This is just a warning message. ***
+<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
+<div class="g4ex" role="note" lang="zh-Hans"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
+*** G4Exception : MC0002
+      issued by : 你的报告
+透射概率只给了一个裸数（“eps = 0.0482”）。
+  没有 σ 的蒙特卡罗估计无法与任何东西比较是否一致。
+  应写作 eps = 0.0482 ± 0.0007（N = 100000）。
+*** This is just a warning message. ***
+<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
+        </details>
+      </div>
+      <div class="lab-fix" id="fix-mc0003">
+        <h3 class="bi"><span lang="en">The report calls ε an efficiency</span><span lang="zh-Hans">报告中把 ε 称作效率</span></h3>
+        <div>
+          <p lang="en">Call ε the conditional transmission probability. Of all tracks entering the upper layer, what fraction reach the lower one?</p>
+          <p lang="zh-Hans">将 ε 写作条件透射概率。穿过上层的径迹中，有多少也穿过下层？</p>
+        </div>
+        <details>
+          <summary><span lang="en">Sample log</span><span lang="zh-Hans">示例日志</span> MC0003</summary>
+<div class="g4ex" role="note" lang="en"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
+*** G4Exception : MC0003
+      issued by : your report
+eps called "the acceptance" or "the efficiency".
+  eps is a conditional transmission probability. Acceptance A*Omega
+  [m^2 sr] needs a flux; efficiency needs a detector response.
+*** This is just a warning message. ***
+<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
+<div class="g4ex" role="note" lang="zh-Hans"><span class="w">-------- WWWW ------- G4Exception-START -------- WWWW -------</span>
+*** G4Exception : MC0003
+      issued by : 你的报告
+把 ε 称为“接受度”或“效率”。
+  ε 是条件透射概率。接受度 AΩ [m² sr] 需要通量，
+  效率需要探测器响应。
+*** This is just a warning message. ***
+<span class="w">-------- WWWW -------- G4Exception-END --------- WWWW -------</span></div>
+        </details>
+      </div>
     </div>
   </section>
 
@@ -616,18 +678,18 @@ Mixed units: L in cm, d in m.
     <p class="cmd">/vis/ogl/export week01.gif<span lang="en">share this week</span><span lang="zh-Hans">分享本周成果</span></p>
     <div class="share">
       <figure class="fig">
-        <img src="media/stills/week01-telescope.png" width="720" height="900" alt="Animated toy Monte Carlo: muon tracks through a two-layer telescope while the relative uncertainty falls along a 1/√N line" loading="lazy">
+        <img src="media/stills/week01-telescope.png" width="720" height="900" alt="Two-layer telescope. The relative uncertainty in conditional transmission probability decreases as 1/√N." loading="lazy">
         <div class="recording-controls">
           <a href="media/week01-telescope.gif" download><span lang="en">Download GIF</span><span lang="zh-Hans">下载 GIF</span></a>
         </div>
-        <figcaption><span lang="en">Toy model, isotropic beam, L = 0.3 m, d = 0.5 m.</span><span lang="zh-Hans">玩具模型，各向同性束流，L = 0.3 m，d = 0.5 m。</span></figcaption>
+        <figcaption><span lang="en">Conditional transmission probability for an isotropic toy beam, L = 0.3 m, d = 0.5 m.</span><span lang="zh-Hans">各向同性玩具束流的条件透射概率，L = 0.3 m，d = 0.5 m。</span></figcaption>
       </figure>
       <div class="prose">
         <h2 id="h-share" class="bi"><span lang="en">Ten times the data is not ten times the precision.</span><span lang="zh-Hans">十倍的数据，不等于十倍的精度。</span></h2>
         <p lang="en">Share the three lines from Step 2 with the GIF and one observation. For the class comparison, replace <code>12345</code> with your own nonnegative integer seed. This command selects the isotropic model and its reference of 0.04901, even after trying other beams.</p>
         <p lang="zh-Hans">分享第 2 步的三行输出、GIF 和一个观察结果。全班比较时，把 <code>12345</code> 换成自己选的非负整数种子。即使试过其他束流，这条命令也会指定各向同性模型及其参考值 0.04901。</p>
         <div class="code"><div class="code-head"><span class="l"><b>terminal</b><span class="tag analysis">ANALYSIS</span></span><button class="copy" type="button" data-copy="c-share">copy</button></div>
-<pre id="c-share">python telescope_transmission.py --model isotropic --seed 12345 --validate</pre></div>
+<pre id="c-share" class="wrap-code">python telescope_transmission.py --model isotropic --seed 12345 --validate</pre></div>
         <p lang="en">Post both output lines so classmates can reproduce your pull. With independent seeds, about two thirds of pulls should fall within ±1σ and about one in twenty outside ±2σ.</p>
         <p lang="zh-Hans">把两行输出发到课程群，让同学能复现你的标准化偏差。若种子相互独立，约三分之二的偏差应落在 ±1σ 以内，约二十分之一落在 ±2σ 之外。</p>
       </div>
