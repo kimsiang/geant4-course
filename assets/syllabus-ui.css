@@ -53,7 +53,7 @@ html[data-lang="both"] .stage-tabs button small [lang="zh-Hans"] { display: bloc
   gap: clamp(12px, 1.6vw, 24px); text-decoration: none; color: var(--fg); border-radius: 5px;
 }
 .unit-img { display: block; width: 100%; height: 74px; object-fit: cover; border-radius: 5px; background: #101c31; }
-#weeks .unit-info h4 { margin: 4px 0 6px; font: 600 clamp(1.1rem, 1.6vw, 1.4rem)/1.22 var(--head); color: var(--fg); }
+#weeks .unit-info h4 { margin: 4px 0 6px; font: 600 clamp(1.1rem, 1.6vw, 1.4rem)/1.22 var(--head); color: var(--fg); text-wrap: balance; }
 .unit-info small { display: block; }
 .unit-link:hover h4, .unit-link:focus-visible h4 { text-decoration: underline; text-underline-offset: 3px; }
 .unit-arrow { display: inline-grid; place-items: center; width: 36px; height: 36px; color: var(--stage-accent); border-radius: 50%; }

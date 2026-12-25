@@ -62,7 +62,8 @@
     for (var i = 0; i < n; i++) { var ev = crossing(); st.counts.push(ev.length + 1); st.N++; if (i === n - 1) st.last = ev; }
   }
 
-  var DFG = 'rgba(220,227,232,', AMBER = '#E2B04A', LIGHT = '#DCE3E8', RED = '#FF6369';
+  var DFG = 'rgba(220,227,232,';
+  var AMBER = G.css('--thread-amber'), LIGHT = G.css('--display-fg'), RED = G.css('--display-neg');
   function drawDisplay() {
     var r = G.size(cv), x = r[0], w = r[1], h = r[2];
     if (!w) return;

@@ -194,14 +194,20 @@ musrSim.cc（musrsim-sms，提交 767208f）自建的 FTFP_BERT 只注册了
     <p class="cmd">/tf/B<span lang="en">interactive toy model</span><span lang="zh-Hans">交互玩具模型</span></p>
     <div>
       <h2 id="h-toy" class="bi"><span lang="en">Turn the field, the polarization and the counters, and watch what the fit can still tell you.</span><span lang="zh-Hans">调节磁场、极化和计数器，看拟合还能告诉你什么。</span></h2>
-      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">Press play to watch the spin and its emission lobe turn past the counters. Every slider reruns the whole experiment and refits it. Untick spin-aware decay to see what Course-W10-a does to the data.</p>
-      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">按播放，看自旋和它的发射瓣扫过计数器。每拖动一个滑块，整个实验都会重新运行并重新拟合。取消勾选“自旋相关衰变”，看 Course-W10-a 对数据做了什么。</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">Press Play to watch the spin and its emission lobe turn past the counters. Use the time slider to inspect a moment. The other sliders rerun the experiment and update the fit. Untick spin-aware decay to see what Course-W10-a does to the data.</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">按“播放”，观察自旋和发射瓣扫过计数器。拖动时间滑块可查看某一时刻的状态。调节其他滑块会重新运行实验并更新拟合结果。取消勾选“自旋相关衰变”，看 Course-W10-a 对数据做了什么。</p>
       <div class="display" style="margin-top:20px">
-        <div class="display-head"><span class="toy">TOY MODEL · <span lang="en">not Geant4</span><span lang="zh-Hans">非 Geant4</span></span><button type="button" id="w10-play" style="font:500 0.75rem var(--mono);color:#DCE3E8;background:transparent;border:1px solid rgba(220,227,232,0.45);border-radius:3px;padding:3px 10px;cursor:pointer">▶ play</button></div>
+        <div class="display-head" style="align-items:center">
+          <span class="toy" style="flex:1 1 8.5rem"><span lang="en" style="display:block">TOY MODEL · not Geant4</span><span lang="zh-Hans">玩具模型 · 非 Geant4</span></span>
+          <button type="button" id="w10-play" class="btn" aria-controls="w10-display w10-t" style="min-width:min(6.5rem,100%);color:var(--display-fg);border-color:var(--display-muted)">
+            <span id="w10-start"><span lang="en">Play</span> <span lang="zh-Hans">播放</span></span>
+            <span id="w10-pause" hidden><span lang="en">Pause</span> <span lang="zh-Hans">暂停</span></span>
+          </button>
+        </div>
         <canvas id="w10-display" class="tele" aria-label="Side view: target, two counters, the muon spin and its positron emission lobe"></canvas>
       </div>
       <div class="controls">
-        <label class="ctl" for="w10-t"><span class="ctl-row"><span lang="en">time after the muon stops</span><span lang="zh-Hans">缪子停下后的时间</span><output id="w10-t-out" for="w10-t">0</output></span><input id="w10-t" type="range" min="0" max="5" step="0.01" value="0"></label>
+        <label class="ctl" for="w10-t"><span class="ctl-row"><span lang="en">time after the muon stops</span><span lang="zh-Hans">缪子停下后的时间</span><output id="w10-t-out" for="w10-t" aria-live="off">0</output></span><input id="w10-t" type="range" min="0" max="5" step="0.01" value="0"></label>
         <label class="ctl" for="w10-B"><span class="ctl-row"><span>/tf/B</span><output id="w10-B-out" for="w10-B">10 mT</output></span><input id="w10-B" type="range" min="1" max="40" step="1" value="10"></label>
         <label class="ctl" for="w10-P"><span class="ctl-row"><span>/gun/muonPolarizFraction</span><output id="w10-P-out" for="w10-P">100%</output></span><input id="w10-P" type="range" min="0" max="100" step="5" value="100"></label>
         <label class="ctl" for="w10-a"><span class="ctl-row"><span lang="en">counter half-angle α</span><span lang="zh-Hans">计数器半张角 α</span><output id="w10-a-out" for="w10-a">44°</output></span><input id="w10-a" type="range" min="10" max="80" step="1" value="44"></label>

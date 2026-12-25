@@ -98,6 +98,22 @@ html.has-player body { background: var(--midnight); }
   margin: 16px 0 12px; padding-bottom: 20px; border-bottom: 1px solid var(--reader-line);
   font: 500 .8rem/1.25 var(--sans); font-variant-numeric: tabular-nums;
 }
+@media (min-width: 1100px) {
+  .player .nav-tools { border-bottom: 1px solid var(--night-line); margin-bottom: 8px; }
+  .player :is(.nav-week, .nav-title) { display: none; }
+  /* The visible counter in the sticky header is aria-hidden. Keep the spoken count here. */
+  .player .nav-prog {
+    position: absolute;
+    width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    padding: 0; margin: 0; border: none;
+  }
+  html[data-lang="both"] .topbar .tb-title [lang="zh-Hans"] {
+    display: block;
+    margin-top: 4px;
+    color: var(--night-muted);
+    font-size: .9em;
+  }
+}
 .nav-phase { border-bottom: 1px solid var(--night-line); }
 .nav-phase > summary {
   cursor: pointer;
@@ -368,6 +384,11 @@ html[data-lang="both"] .player .run h2.bi > [lang="zh-Hans"] {
 @media (max-width: 760px) {
   .has-player .tb-in { gap: 8px; }
   .has-player .tb-prog .pbar { width: 36px; }
+  .has-player .tb-week {
+    display: flex; order: 1; flex: 1 0 100%; flex-wrap: nowrap;
+    padding: 0 4px 2px; border: 0; white-space: nowrap;
+  }
+  .has-player .tb-title { font-size: .83rem; line-height: 1.4; }
 }
 @media (max-width: 620px) {
   .player .crumbs { padding-block: 4px; gap: 0 6px; font-size: .79rem; }
@@ -406,7 +427,7 @@ html[data-lang="both"] .player .run h2.bi > [lang="zh-Hans"] {
 
 /* Technical identifiers can be longer than a phone column in either language. */
 .player .run :is(p, h3, .code-head, summary, .dl) { overflow-wrap: anywhere; }
-.player .dl .btn-s { max-width: 100%; }
+.player .dl .btn-s { max-width: 100%; line-height: 1.4; }
 @media (max-width: 620px) {
   html[data-lang="both"] .player :is(.hero-cta, .done-cta) a > span[lang="en"] + span[lang="zh-Hans"]::before { content: none; }
   .player :is(.hero-cta, .done-cta) .btn-p {
@@ -459,6 +480,14 @@ html[data-lang="both"] .player .q-undo [lang="zh-Hans"] { display: block; }
 .player .q-retry, .player .score button { min-height: 44px; line-height: 1.4; font-weight: 600; }
 .player .score button:disabled { color: var(--reader-muted); cursor: default; }
 html[data-lang="both"] .player :is(.q-retry, .score) [lang="zh-Hans"] { display: block; }
+@container (max-width: 720px) {
+  html[data-lang="both"] .done-stats li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 2px 10px;
+  }
+  html[data-lang="both"] .done-stats .ic { grid-row: span 2; align-self: start; }
+}
 
 .player .hero-cta a { max-width: 100%; overflow-wrap: anywhere; }
 .player .hero h1, .player .meta, .player .run, .player .nav-in, .player main > footer { overflow-wrap: anywhere; }
@@ -466,7 +495,12 @@ html[data-lang="both"] .player :is(.q-retry, .score) [lang="zh-Hans"] { display:
 @media (max-width: 620px) {
   .player .hero-cta a { flex-wrap: wrap; justify-content: center; }
   .player .step-head { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
-  .player .step-head::before, .player .step-head .done { white-space: normal; }
+  .player .step-head::before { height: auto; min-height: 30px; }
+}
+@container (max-width: 16rem) {
+  .player .step-head { grid-template-columns: minmax(0, 1fr) max-content; }
+  .player .step-head .done { display: grid; grid-template-columns: 20px auto; gap: 2px 6px; }
+  .player .step-head .done input { grid-row: span 2; margin: 0; }
 }
 
 .player :is(.step-head, .week-prep, [id^="fix-"], #ask-setup) {

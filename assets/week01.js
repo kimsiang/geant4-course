@@ -84,7 +84,8 @@
   }
 
   /* ---------- drawing ---------- */
-  var RED = '#FF6369', BLUE = '#7393FF', HIT = '#F2D06B', DFG = 'rgba(220,227,232,';
+  var RED = G.css('--display-neg'), BLUE = G.css('--display-pos');
+  var HIT = G.css('--hit'), DFG = 'rgba(220,227,232,';
   function drawDisplay() {
     var r = G.size(cv), x = r[0], w = r[1], hgt = r[2];
     if (!w) return;

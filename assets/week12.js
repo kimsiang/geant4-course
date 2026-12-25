@@ -25,7 +25,15 @@
     return p.kind === 'eff' ? (1 - p.eps) / (p.eps * s * s) : (p.r * p.r) / (p.eps * s * s);
   }
   function fmtN(n) { return !isFinite(n) ? '∞' : n >= 1e9 ? (n / 1e9).toFixed(1) + 'G' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(0) + 'k' : String(Math.round(n)); }
-  function fmtT(h) { return !isFinite(h) ? '∞' : h < 1 ? (h * 60).toFixed(0) + ' min' : h < 48 ? h.toFixed(1) + ' h' : (h / 24).toFixed(1) + ' d'; }
+  function fmtT(h) { return !isFinite(h) ? '∞' : h < 1 ? (h * 60).toFixed(0) + '\u00a0min' : h < 48 ? h.toFixed(1) + '\u00a0h' : (h / 24).toFixed(1) + '\u00a0d'; }
+
+  function showReadout(id, rows, verdict, tone) {
+    function column(language) {
+      var values = rows.map(function (row) { return row[language]; }).join('\n');
+      return values + '<span class="verdict ' + tone + '">' + verdict[language] + '</span>';
+    }
+    el(id).innerHTML = G.bi({ en: column('en'), zh: column('zh') });
+  }
 
   /* muography exposure estimate: N = Iv cos^2(theta) A dOmega T trans; significance with a floor */
   function runMu() {
@@ -42,15 +50,24 @@
     var N = I * A * dw * d * 86400 * tr, stat = 1 / Math.sqrt(Math.max(N, 1e-9));
     var sig = x / Math.sqrt(stat * stat + sy * sy), sigInf = sy > 0 ? x / sy : Infinity;
     var nFloor = sy > 0 ? 1 / (sy * sy) : Infinity;
-    var lines = [
-      ['', G.t('open-sky intensity I(θ)', '开阔天空强度 I(θ)') + '   ' + I.toFixed(1) + ' m⁻² s⁻¹ sr⁻¹'],
-      ['', G.t('muons in this bin', '该 bin 内的缪子数') + '   N = ' + (N >= 1e4 ? N.toExponential(2) : N.toFixed(0)) + '   ' + G.t('(stat ', '（统计 ') + (stat * 100).toFixed(1) + '%)'],
-      ['', G.t('significance of the void', '空洞的显著性') + '   ' + sig.toFixed(1) + ' σ   ' + G.t('(limit with infinite time: ', '（时间无限长时的上限：') + (isFinite(sigInf) ? sigInf.toFixed(1) + ' σ' : '∞') + ')'],
-      [sig >= 5 ? 'ok' : sig >= 3 ? '' : 'bad', isFinite(nFloor) && N > nFloor
-        ? G.t('The systematic dominates: more exposure barely helps. Reduce it (ratio to an open-sky run, better density model) before buying time.', '系统误差占主导：延长曝光几乎无济于事。先降低它（与开阔天空测量取比值、改进密度模型），再考虑加时间。')
-        : G.t('Statistics dominate: significance grows as √time until N ≈ 1/sys² = ', '统计误差占主导：显著性按 √时间 增长，直到 N ≈ 1/系统误差² = ') + (isFinite(nFloor) ? nFloor.toFixed(0) : '∞') + '.']
-    ];
-    el('w12m-out').innerHTML = lines.map(function (l) { return '<span class="' + l[0] + '">' + l[1] + '</span>'; }).join('\n');
+    var intensity = I.toFixed(1) + ' m⁻² s⁻¹ sr⁻¹';
+    var count = N >= 1e4 ? N.toExponential(2) : N.toFixed(0);
+    var uncertainty = (stat * 100).toFixed(1) + '%';
+    var limit = isFinite(sigInf) ? sigInf.toFixed(1) + ' σ' : '∞';
+    var threshold = isFinite(nFloor) ? nFloor.toFixed(0) : '∞';
+    var verdict = N > nFloor ? {
+      en: 'The systematic dominates: more exposure barely helps. Reduce it (ratio to an open-sky run, better density model) before buying time.',
+      zh: '系统误差占主导，延长曝光几乎无济于事。先降低它（与开阔天空测量取比值、改进密度模型），再考虑增加曝光时间。'
+    } : {
+      en: 'Statistics dominate: significance grows as √time until N ≈ 1/sys² = ' + threshold + '.',
+      zh: '统计误差占主导，显著性按 √时间 增长，直到 N ≈ 1/系统误差² = ' + threshold + '。'
+    };
+    showReadout('w12m-out', [
+      { en: 'Open-sky intensity I(θ)   ' + intensity, zh: '开阔天空强度 I(θ)   ' + intensity },
+      { en: 'Muons in this bin   N = ' + count + ' (stat ' + uncertainty + ')', zh: '该 bin 内的缪子数   N = ' + count + '（统计 ' + uncertainty + '）' },
+      { en: 'Significance of the void   ' + sig.toFixed(1) + ' σ', zh: '空洞的显著性   ' + sig.toFixed(1) + ' σ' },
+      { en: 'Limit with infinite time   ' + limit, zh: '时间无限长时的上限   ' + limit }
+    ], verdict, sig >= 5 ? 'ok' : sig >= 3 ? '' : 'bad');
   }
   ['w12m-th', 'w12m-tr', 'w12m-a', 'w12m-dw', 'w12m-d', 'w12m-x', 'w12m-s'].forEach(function (id) { var e = el(id); if (e) e.addEventListener('input', runMu); });
   window.addEventListener('g4c:lang', function () { if (el('w12m-out')) runMu(); });
@@ -73,17 +90,33 @@
     st = { p: p, N: N, runs: runs, cpuH: cpuH, wallH: wallH };
     draw();
     var ok = isFinite(wallH) && wallH <= p.days * 24 * 0.5;
-    var lines = [
-      ['', G.t('events per configuration', '每个配置的事例数') + '   ' + fmtN(N)],
-      ['', G.t('configurations', '配置数') + ' = ' + p.pts + ' × (1 + ' + p.vars + ' ' + G.t('systematic variations', '系统变化') + ') = ' + runs],
-      ['', G.t('CPU time', 'CPU 时间') + '   ' + fmtT(cpuH) + '    ' + G.t('wall time on ', '墙钟时间（') + p.cores + G.t(' cores', ' 核）') + '   ' + fmtT(wallH)],
-      [!isFinite(N) ? 'bad' : ok ? 'ok' : 'bad', !isFinite(N)
-        ? G.t('Impossible: the systematic floor is above the target. More events cannot help; reduce the systematic or loosen the target.', '不可能：系统误差下限高于目标。再多事例也无济于事；降低系统误差或放宽目标。')
-        : ok ? G.t('Feasible: production uses at most half the time budget, leaving the rest for validation and the defence.', '可行：生产最多占用一半时间预算，其余留给验证和答辩。')
-          : G.t('Not feasible as stated: narrow the question, accept a looser target, or cut configurations.', '按现在的设定不可行：收窄问题、放宽目标，或减少配置。')]
+    var verdict;
+    if (!isFinite(N)) {
+      verdict = {
+        en: 'Impossible: the systematic floor meets or exceeds the target. Reduce the systematic or loosen the target.',
+        zh: '无法达到：系统误差下限已达到或超过目标。请降低系统误差或放宽目标。'
+      };
+    } else if (ok) {
+      verdict = {
+        en: 'Feasible: production uses at most half the time budget, leaving the rest for validation and the defence.',
+        zh: '可行：生产最多占用一半时间预算，其余留给验证和答辩。'
+      };
+    } else {
+      verdict = {
+        en: 'Not feasible as stated: narrow the question, accept a looser target, or cut configurations.',
+        zh: '按现在的设定不可行：收窄问题、放宽目标，或减少配置。'
+      };
+    }
+    var settings = p.pts + ' × (1 + ' + p.vars + ') = ' + runs;
+    var rows = [
+      { en: 'Events per configuration   ' + fmtN(N), zh: '每个配置的事例数   ' + fmtN(N) },
+      { en: 'Configurations   ' + settings, zh: '配置数   ' + settings },
+      { en: 'CPU time   ' + fmtT(cpuH), zh: 'CPU 时间   ' + fmtT(cpuH) },
+      { en: 'Wall time on ' + p.cores + ' cores   ' + fmtT(wallH), zh: '墙钟时间（' + p.cores + ' 核）   ' + fmtT(wallH) }
     ];
-    el('w12-out').innerHTML = lines.map(function (l) { return '<span class="' + l[0] + '">' + l[1] + '</span>'; }).join('\n');
-    report(lines[0][1] + '. ' + lines[2][1] + '. ' + lines[3][1]);
+    showReadout('w12-out', rows, verdict, ok ? 'ok' : 'bad');
+    var summary = [rows[0], rows[2], rows[3], verdict];
+    report(summary.map(function (row) { return G.t(row.en, row.zh); }).join('. '));
   }
 
   function draw() {
@@ -99,7 +132,7 @@
     x.fillStyle = G.css('--neu') + '22'; x.fillRect(L, Y(p.prec), R - L, B - Y(p.prec));
     x.strokeStyle = G.css('--neu'); x.setLineDash([5, 4]); x.beginPath(); x.moveTo(L, Y(p.prec)); x.lineTo(R, Y(p.prec)); x.stroke();
     /* systematic floor */
-    if (p.sys > 0) { x.strokeStyle = G.css('--neg'); x.beginPath(); x.moveTo(L, Y(p.sys)); x.lineTo(R, Y(p.sys)); x.stroke(); }
+    if (p.sys > 0) { x.setLineDash([2, 3]); x.strokeStyle = G.css('--neg'); x.beginPath(); x.moveTo(L, Y(p.sys)); x.lineTo(R, Y(p.sys)); x.stroke(); }
     x.setLineDash([]);
     /* statistical and total curves */
     [[function (n) { return statRel(p, n); }, G.css('--muted'), 1.2], [function (n) { var s = statRel(p, n); return Math.sqrt(s * s + p.sys * p.sys); }, G.css('--hist'), 2]].forEach(function (k) {
@@ -117,11 +150,6 @@
     [1, 0.1, 0.01, 0.001, 0.0001].forEach(function (v) { var ty = Y(v); x.beginPath(); x.moveTo(L, ty); x.lineTo(L + 7, ty); x.stroke(); x.fillText((v * 100) + '%', L - 5, ty + 4); });
     x.fillText(G.t('events per configuration', '每个配置的事例数'), R, h - 2);
     x.save(); x.translate(12, T); x.rotate(-Math.PI / 2); x.fillText(G.t('relative uncertainty', '相对不确定度'), 0, 0); x.restore();
-    x.textAlign = 'left';
-    x.fillStyle = G.css('--hist'); x.fillText('— ' + G.t('total', '总计'), L + 8, B - 26);
-    x.fillStyle = G.css('--muted'); x.fillText('— ' + G.t('statistical, 1/√N', '统计，1/√N'), L + 70, B - 26);
-    x.fillStyle = G.css('--neg'); x.fillText('- - ' + G.t('systematic floor', '系统误差下限'), L + 8, B - 10);
-    x.fillStyle = G.css('--neu'); x.fillText('- - ' + G.t('target', '目标'), L + 160, B - 10);
   }
 
   /* defence weights, Definition 12.2 */
@@ -129,9 +157,17 @@
   function grade() {
     var tot = 0;
     W.forEach(function (k) { var v = +el(k[0]).value; el(k[0] + '-out').textContent = v; tot += v * k[1] / 100; });
-    el('w12-grade').innerHTML = G.t('weighted grade', '加权总分') + '   <b>' + tot.toFixed(1) + '</b> / 100';
+    el('w12-grade').innerHTML = G.bi({ en: 'Weighted grade', zh: '加权总分' }) + '   <b>' + tot.toFixed(1) + '</b> / 100';
   }
 
+  function labelObservables() {
+    var options = el('w12-kind').options;
+    var both = G.lang === 'both';
+    options[0].textContent = (both ? 'Efficiency · 效率' : G.t('Efficiency', '效率')) + ' ε = k/N';
+    options[1].textContent = both ? 'Mean · 事例均值' : G.t('Mean per event', '事例均值');
+  }
+  window.addEventListener('g4c:lang', labelObservables);
+  labelObservables();
   G.onRedraw(function () { if (st) { run(); } });
   ['w12-prec', 'w12-sys', 'w12-eps', 'w12-r', 'w12-ms', 'w12-cores', 'w12-pts', 'w12-vars', 'w12-days'].forEach(function (id) { el(id).addEventListener('input', run); });
   el('w12-kind').addEventListener('change', run);

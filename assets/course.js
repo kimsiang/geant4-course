@@ -366,6 +366,10 @@
         var oi = q.order[pos];
         b.disabled = true; b.classList.toggle('right', oi === q.a); b.classList.toggle('wrong', oi === pick && !ok);
         b.setAttribute('aria-pressed', String(oi === pick));
+        if (oi === q.a || oi === pick) {
+          var label = oi === q.a ? { en: 'Correct answer', zh: '正确答案' } : { en: 'Your answer', zh: '你的答案' };
+          b.insertAdjacentHTML('beforeend', '<span class="q-result">' + G.bi(label) + '</span>');
+        }
       });
       fb.innerHTML = '<b class="' + (ok ? 'right' : 'wrong') + '">' + (ok ? G.bi({ en: 'Correct.', zh: '正确。' }) : G.bi({ en: 'Not quite. The answer is (' + 'abcdef'[q.order.indexOf(q.a)] + ').', zh: '不对。正确答案是 (' + 'abcdef'[q.order.indexOf(q.a)] + ')。' })) + '</b>' +
         '<p lang="en">' + q.why.en + '</p><p lang="zh-Hans">' + q.why.zh + '</p>';
@@ -380,6 +384,8 @@
           option.disabled = false;
           option.classList.remove('right', 'wrong');
           option.removeAttribute('aria-pressed');
+          var result = option.querySelector('.q-result');
+          if (result) result.remove();
         });
         fb.replaceChildren();
         retry.remove();
@@ -858,7 +864,8 @@
           announcement.textContent = G.t(heading.en, heading.zh) + ' · ' +
             (ok ? G.t('Completed', '已完成') : remaining);
         }
-        if (wk && activity.type === 'lab' && status.n && !ok && !resumeStep && G.required(key, id)) {
+        var canResume = key === 'setup' || (wk && activity.type === 'lab');
+        if (canResume && status.n && !ok && !resumeStep && G.required(key, id)) {
           var boxes = qa('.step-head input[data-progress]', section);
           var next = boxes.findIndex(function (box) { return !box.hasAttribute('data-optional') && !box.checked; });
           if (next >= 0) resumeStep = { id: boxes[next].id, number: next + 1, item: id };
@@ -889,6 +896,11 @@
         if (resumeStep) {
           var lab = resumeStep.item === 's-scatter' ? '7.3' : wk;
           var name = { en: 'Lab ' + lab, zh: '实验 ' + lab };
+          if (key === 'setup') {
+            var route = resumeStep.item === 's-wsl' ? 'WSL2' : 'conda';
+            name = resumeStep.item === 's-check'
+              ? { en: 'verification', zh: '验证' } : { en: route, zh: route };
+          }
           if (wk === 12) name = resumeStep.item === 's-mustart'
             ? { en: 'starter', zh: '起点项目' } : { en: 'proposal', zh: '提案' };
           lbl = { en: 'Continue ' + name.en + ', Step ' + resumeStep.number,
@@ -915,9 +927,10 @@
         if (key !== 'w12' && st[1]) stats += '<li>' + icon('lab') + G.bi({ en: 'Lab: <b>' + st[0] + ' of ' + st[1] + '</b> steps ticked', zh: '实验：已勾选 <b>' + st[0] + ' / ' + st[1] + '</b> 步' }) + '</li>';
         if (key === 'w12') {
           var proposal = states['s-task'], starter = states['s-mustart'];
+          var includeStarter = G.required(key, 's-mustart');
           stats += '<li>' + icon('lab') + G.bi({
-            en: 'Proposal ' + proposal.n + '/' + proposal.total + ' · Muography starter ' + starter.n + '/' + starter.total,
-            zh: '提案 ' + proposal.n + '/' + proposal.total + ' · 缪子成像起点项目 ' + starter.n + '/' + starter.total
+            en: 'Proposal ' + proposal.n + '/' + proposal.total + ' · Muography starter ' + starter.n + '/' + starter.total + (includeStarter ? '' : ' (optional)'),
+            zh: '提案 ' + proposal.n + '/' + proposal.total + ' · 缪子成像起点项目 ' + starter.n + '/' + starter.total + (includeStarter ? '' : '（选做）')
           }) + '</li>';
         }
         if (left) { var f = fmtMin(left); stats += '<li>' + icon('clock') + G.bi({ en: 'About <b>' + f.en + '</b> left', zh: '还剩约 <b>' + f.zh + '</b>' }) + '</li>'; }

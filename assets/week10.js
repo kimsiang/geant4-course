@@ -111,31 +111,46 @@
 
   function drawDisplay() {
     var c = el('w10-display'), r = G.size(c), x = r[0], w = r[1], h = r[2];
-    if (!w) return;
+    if (!w || !h) return;
     var P = st.P;
+    var positive = G.css('--display-pos'), negative = G.css('--display-neg');
+    var neutral = G.css('--display-neu'), ink = G.css('--display-fg'), hit = G.css('--hit');
+    var field = 'B = ' + P.B + ' mT  ⊗ ' + G.t('into the page (+x)', '指入纸面 (+x)');
+    var emission = G.t('green: 1 + a·P·cos θ  (a = ', '绿色：1 + a·P·cos θ（a = ') + (st.S.a ? '1/3' : '0') + ')';
+    x.font = G.plotFonts.tick;
+    var stacked = x.measureText(field).width + x.measureText(emission).width + 36 > w;
+    // Keep the counter labels clear of the readouts above and below the model.
+    var margin = stacked ? 54 : 40;
+    var cx = w / 2, cy = h / 2, sc = Math.min(w / 120, h / 120, (cy - margin) / 48); // px per mm
     x.fillStyle = G.css('--display-bg'); x.fillRect(0, 0, w, h);
-    var cx = w * 0.5, cy = h * 0.5, sc = Math.min(w, h) / 120;     // px per mm
     /* field box + label */
-    x.fillStyle = 'rgba(115,147,255,0.07)'; x.fillRect(0, 0, w, h);
-    x.font = G.plotFonts.readout; x.fillStyle = 'rgba(220,227,232,0.6)'; x.textAlign = 'left';
-    x.fillText('B = ' + P.B + ' mT  ⊗ ' + G.t('into the page (+x)', '指入纸面 (+x)'), 10, h - 10);
+    x.fillStyle = positive; x.globalAlpha = 0.07; x.fillRect(0, 0, w, h); x.globalAlpha = 1;
+    x.fillStyle = G.css('--display-muted'); x.textAlign = 'left';
+    x.fillText(field, 10, h - (stacked ? 26 : 10));
     x.fillText('z → ' + G.t('beam', '束流') + '   y ↑', 10, 16);
     /* counters: 80 mm wide, 6 mm thick, at y = ±45 */
-    [[45, '#7393FF', 'CounterU · ID 11'], [-45, '#FF6369', 'CounterD · ID 1']].forEach(function (k) {
-      x.fillStyle = k[1] + '55'; x.strokeStyle = k[1];
-      x.fillRect(cx - 40 * sc, cy - (k[0] + 3) * sc, 80 * sc, 6 * sc); x.strokeRect(cx - 40 * sc, cy - (k[0] + 3) * sc, 80 * sc, 6 * sc);
-      x.fillStyle = k[1]; x.fillText(k[2], cx - 40 * sc, k[0] > 0 ? cy - (k[0] + 3) * sc - 6 : cy - (k[0] - 3) * sc + 13);
+    [[45, positive, 'CounterU · ID 11'], [-45, negative, 'CounterD · ID 1']].forEach(function (k) {
+      x.fillStyle = k[1]; x.strokeStyle = k[1]; x.globalAlpha = 1 / 3;
+      x.fillRect(cx - 40 * sc, cy - (k[0] + 3) * sc, 80 * sc, 6 * sc);
+      x.globalAlpha = 1;
+      x.strokeRect(cx - 40 * sc, cy - (k[0] + 3) * sc, 80 * sc, 6 * sc);
+      x.fillText(k[2], cx - 40 * sc, k[0] > 0 ? cy - (k[0] + 3) * sc - 6 : cy - (k[0] - 3) * sc + 13);
     });
     /* acceptance cones (toy) */
     var ta = Math.tan(P.alpha * Math.PI / 180);
-    x.setLineDash([3, 4]); x.strokeStyle = 'rgba(220,227,232,0.35)';
+    x.setLineDash([3, 4]); x.strokeStyle = ink; x.globalAlpha = 0.35;
     [1, -1].forEach(function (sg) { x.beginPath(); x.moveTo(cx - 52 * ta * sc, cy - sg * 52 * sc); x.lineTo(cx, cy); x.lineTo(cx + 52 * ta * sc, cy - sg * 52 * sc); x.stroke(); });
     x.setLineDash([]);
     /* target 30 x 6 mm (z extent 6) */
-    x.fillStyle = 'rgba(200,205,210,0.5)'; x.fillRect(cx - 3 * sc, cy - 15 * sc, 6 * sc, 30 * sc);
+    x.fillStyle = ink; x.globalAlpha = 0.5; x.fillRect(cx - 3 * sc, cy - 15 * sc, 6 * sc, 30 * sc);
+    x.globalAlpha = 1;
     /* beam */
-    x.strokeStyle = '#F2D06B'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, cy); x.lineTo(cx - 3 * sc, cy); x.stroke();
-    x.fillStyle = '#F2D06B'; x.fillText('μ⁺ 29.8 MeV/c', 10, cy - 8);
+    x.strokeStyle = hit; x.lineWidth = 2; x.beginPath(); x.moveTo(0, cy); x.lineTo(cx - 3 * sc, cy); x.stroke();
+    x.fillStyle = hit;
+    if (cx - 30 * sc < x.measureText('μ⁺ 29.8 MeV/c').width + 16) {
+      x.fillText('μ⁺ 29.8', 10, cy - 24);
+      x.fillText('MeV/c', 10, cy - 8);
+    } else x.fillText('μ⁺ 29.8 MeV/c', 10, cy - 8);
     /* emission lobe 1 + aP cos(theta) around the spin, in the y-z plane */
     var wv = 2 * Math.PI * GAM * P.B, sy = -Math.sin(wv * P.t), sz = -Math.cos(wv * P.t), a = st.S.a * P.P;
     x.beginPath();
@@ -143,18 +158,19 @@
       var th = k / 120 * 2 * Math.PI, ny = Math.sin(th), nz = Math.cos(th), rr = 22 * sc * (1 + a * (sy * ny + sz * nz));
       var px = cx + rr * nz, py = cy - rr * ny; if (k) x.lineTo(px, py); else x.moveTo(px, py);
     }
-    x.closePath(); x.fillStyle = 'rgba(79,201,138,0.18)'; x.fill(); x.strokeStyle = '#4FC98A'; x.lineWidth = 1.2; x.stroke();
+    x.closePath(); x.fillStyle = neutral; x.globalAlpha = 0.18; x.fill();
+    x.globalAlpha = 1; x.strokeStyle = neutral; x.lineWidth = 1.2; x.stroke();
     /* spin arrow */
     var L = 30 * sc * Math.max(0.15, P.P);
-    x.strokeStyle = '#DCE3E8'; x.fillStyle = '#DCE3E8'; x.lineWidth = 2.4;
+    x.strokeStyle = ink; x.fillStyle = ink; x.lineWidth = 2.4;
     var ex = cx + L * sz, ey = cy - L * sy;
     x.beginPath(); x.moveTo(cx, cy); x.lineTo(ex, ey); x.stroke();
     var an = Math.atan2(ey - cy, ex - cx);
     x.beginPath(); x.moveTo(ex, ey); x.lineTo(ex - 9 * Math.cos(an - 0.4), ey - 9 * Math.sin(an - 0.4)); x.lineTo(ex - 9 * Math.cos(an + 0.4), ey - 9 * Math.sin(an + 0.4)); x.closePath(); x.fill();
-    x.fillStyle = 'rgba(220,227,232,0.85)'; x.textAlign = 'right';
+    x.textAlign = 'right';
     x.fillText('t = ' + P.t.toFixed(2) + ' µs   ωt = ' + ((wv * P.t * 180 / Math.PI) % 360).toFixed(0) + '°', w - 10, 16);
-    x.fillStyle = '#4FC98A'; x.fillText(G.t('green: 1 + a·P·cos θ  (a = ', '绿色：1 + a·P·cos θ（a = ') + (st.S.a ? '1/3' : '0') + ')', w - 10, h - 10);
-    x.textAlign = 'left';
+    x.textAlign = stacked ? 'left' : 'right';
+    x.fillStyle = neutral; x.fillText(emission, stacked ? 10 : w - 10, h - 10);
   }
 
   function frame(c) {
@@ -225,17 +241,45 @@
   var tmr;
   ['w10-B', 'w10-P', 'w10-a', 'w10-g', 'w10-N'].forEach(function (id) { el(id).addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(run, 60); }); });
   el('w10-spin').addEventListener('change', run);
-  el('w10-t').addEventListener('input', scrub);
-  var playing = null;
-  el('w10-play').addEventListener('click', function () {
-    if (playing) { cancelAnimationFrame(playing); playing = null; el('w10-play').textContent = '▶ ' + G.t('play', '播放'); return; }
-    el('w10-play').textContent = '❚❚ ' + G.t('pause', '暂停');
-    var last = performance.now();
-    (function step(now) {
-      var v = +el('w10-t').value + (now - last) / 1000 * 0.25; last = now;   // 0.25 us of muon time per second
-      if (v > 5) v = 0; el('w10-t').value = v; scrub(); playing = requestAnimationFrame(step);
-    })(last);
+  // Keep elapsed time independent of the slider's 0.01 µs steps. At 60 Hz
+  // the clock advances less than half a step per frame.
+  var time = el('w10-t');
+  var rate = 0.25 / 1000; // simulated µs per real millisecond
+  var playFrame = null, origin;
+  function syncClock() {
+    origin = performance.now() - time.valueAsNumber / rate;
+  }
+  function step(now) {
+    time.valueAsNumber = ((now - origin) * rate) % time.max;
+    if (time.valueAsNumber !== st.P.t) scrub();
+    playFrame = requestAnimationFrame(step);
+  }
+  function pause() {
+    if (playFrame === null) return;
+    cancelAnimationFrame(playFrame);
+    playFrame = null;
+    el('w10-start').hidden = false;
+    el('w10-pause').hidden = true;
+  }
+  time.addEventListener('input', function () {
+    syncClock();
+    scrub();
   });
+  el('w10-play').addEventListener('click', function () {
+    if (playFrame !== null) return pause();
+    syncClock();
+    el('w10-start').hidden = true;
+    el('w10-pause').hidden = false;
+    playFrame = requestAnimationFrame(step);
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) pause();
+    }).observe(el('w10-display').parentElement);
+  }
+  var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (motion.addEventListener) motion.addEventListener('change', function () { if (motion.matches) pause(); });
   run();
 
   G.quiz(el('quiz'), 'w10', [

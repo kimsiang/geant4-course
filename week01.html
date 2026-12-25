@@ -221,10 +221,10 @@ hit = (np.abs(x1) &lt; L / 2) &amp; (np.abs(y1) &lt; L / 2)</pre>
         <div class="display-head"><span class="toy">TOY MODEL · <span lang="en">not Geant4</span><span lang="zh-Hans">非 Geant4</span></span><span id="w1-runlabel">Run 0</span></div>
         <canvas id="tele" class="tele" aria-label="Toy telescope event display: side view and top view of the lower layer"></canvas>
         <div class="legend">
-          <span><i style="background:#FF6369"></i>μ⁻</span>
-          <span><i style="background:#7393FF"></i>μ⁺</span>
-          <span><i class="dash" style="color:#8FA0AC"></i><span lang="en">missed lower layer</span><span lang="zh-Hans">未击中下层</span></span>
-          <span><i class="dot" style="background:#F2D06B"></i><span lang="en">hit</span><span lang="zh-Hans">击中点</span></span>
+          <span><i style="background:var(--display-neg)"></i>μ⁻</span>
+          <span><i style="background:var(--display-pos)"></i>μ⁺</span>
+          <span><i class="dash" style="color:var(--display-muted)"></i><span lang="en">missed lower layer</span><span lang="zh-Hans">未击中下层</span></span>
+          <span><i class="dot" style="background:var(--hit)"></i><span lang="en">hit</span><span lang="zh-Hans">击中点</span></span>
           <span>/random/setSeeds 20261018</span>
         </div>
       </div>

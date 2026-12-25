@@ -94,6 +94,7 @@
   function median(a) { var b = a.slice().sort(function (u, v) { return u - v; }); return b[Math.floor(b.length / 2)]; }
 
   var DFG = 'rgba(220,227,232,';
+  var trackColor = G.css('--display-neg'), hitColor = G.css('--hit'), fitColor = G.css('--thread-amber');
   function drawDisplay() {
     var c = el('w7-display'), r = G.size(c), x = r[0], w = r[1], h = r[2];
     if (!w) return;
@@ -109,13 +110,13 @@
     x.fillText(G.t('tracker 1', '径迹室 1'), Zx(-0.8), h - 10); x.fillText(G.t('tracker 2', '径迹室 2'), Zx(0.8), h - 10);
     st.show.forEach(function (t, i) {
       var last = i === st.show.length - 1;
-      x.globalAlpha = last ? 1 : 0.35; x.strokeStyle = '#FF6369'; x.lineWidth = last ? 2 : 1;
+      x.globalAlpha = last ? 1 : 0.35; x.strokeStyle = trackColor; x.lineWidth = last ? 2 : 1;
       x.beginPath(); t.path.forEach(function (q, k) { if (k) x.lineTo(Zx(q[0]), Xy(q[1])); else x.moveTo(Zx(q[0]), Xy(q[1])); }); x.stroke();
       if (last) {
-        x.fillStyle = '#F2D06B'; t.hits.forEach(function (q) { x.beginPath(); x.arc(Zx(q.z), Xy(q.xm), 3, 0, 2 * Math.PI); x.fill(); });
+        x.fillStyle = hitColor; t.hits.forEach(function (q) { x.beginPath(); x.arc(Zx(q.z), Xy(q.xm), 3, 0, 2 * Math.PI); x.fill(); });
         if (st.P.method === 'two') {
           var rc = recTwo(t.hits, st.P);
-          x.strokeStyle = '#E2B04A'; x.setLineDash([5, 4]); x.lineWidth = 1.2;
+          x.strokeStyle = fitColor; x.setLineDash([5, 4]); x.lineWidth = 1.2;
           [[rc.a, -1.15, 0.1], [rc.b, -0.1, 1.15]].forEach(function (L) { x.beginPath(); x.moveTo(Zx(L[1]), Xy(L[0].xm + L[0].t * (L[1] - L[0].zm))); x.lineTo(Zx(L[2]), Xy(L[0].xm + L[0].t * (L[2] - L[0].zm))); x.stroke(); });
           x.setLineDash([]);
         }

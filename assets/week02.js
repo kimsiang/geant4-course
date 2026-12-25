@@ -132,7 +132,8 @@
   }
 
   /* ---------- drawing ---------- */
-  var RED = '#FF6369', BLUE = '#7393FF', GREEN = '#4FC98A', HIT = '#F2D06B', DFG = 'rgba(220,227,232,';
+  var RED = G.css('--display-neg'), BLUE = G.css('--display-pos'), GREEN = G.css('--display-neu');
+  var HIT = G.css('--hit'), DFG = 'rgba(220,227,232,';
   function col(q) { return q < 0 ? RED : q > 0 ? BLUE : GREEN; }
   function drawDisplay() {
     var r = G.size(cv), x = r[0], w = r[1], h = r[2];
@@ -172,7 +173,7 @@
     x.fillStyle = DFG + '0.6)'; x.textAlign = 'center';
     x.fillText(G.t('gun', '粒子枪'), gx, cy - 12);
     if (st.warn) {
-      x.fillStyle = '#E2B04A'; x.textAlign = 'left';
+      x.fillStyle = G.css('--thread-amber'); x.textAlign = 'left';
       var msg = st.warn === 'Event0401' ? G.t('Event0401: /gun/position refused, gun NOT moved', 'Event0401：/gun/position 被拒绝，枪位置未改变')
         : st.warn === 'outward' ? G.t('vertex outside world, pointing out: zero-length track', '顶点在世界外且朝外：零长度径迹')
         : G.t('vertex outside world (constructor, unchecked): track length includes the outside part', '顶点在世界外（构造函数，未检查）：径迹长度包含世界外部分');

@@ -14,7 +14,35 @@
 <link rel="stylesheet" href="assets/course.css">
 <link rel="stylesheet" href="assets/player-ui.css">
 <style>
-#w12-kind{width:100%;font:400 .85rem var(--mono);padding:6px 8px;border:1px solid var(--rule);background:var(--panel);color:var(--fg);border-radius:3px}
+.planner { margin-top: 20px; border-top: 1px solid var(--rule); grid-template-columns: 1fr; }
+@container (min-width: 580px) { .planner { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 1020px) { .planner { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.planner fieldset { min-width: 0; padding: 0; border: 0; margin: 0; }
+.planner legend { padding: 0; color: var(--reader-teal); font-weight: 600; font-size: .95rem; }
+.planner .ctl { margin-top: 12px; }
+#s-toy input[type=range] { margin: 0; }
+#s-toy .ctl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; }
+#s-toy .ctl-row > span { grid-column: 1; }
+#s-toy output { grid-column: 2; grid-row: 1; align-self: start; white-space: nowrap; }
+html[data-lang="both"] #s-toy .btns button [lang="zh-Hans"] { display: block; margin-top: 6px; }
+html[data-lang="both"] .planner legend span + span::before { content: " / "; }
+#w12-kind { min-width: 0; min-height: 44px; font-size: .875rem; padding: 6px; }
+#w12-plot { min-height: 210px; }
+.planner-key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0; font-size: .875rem; }
+.planner-key > span { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.planner-key > span::before { content: ""; width: 20px; border-top: 2px solid var(--hist); }
+.planner-key .statistical::before { border-top: 1px solid var(--muted); }
+.planner-key .floor::before { border-top: 2px dotted var(--neg); }
+.planner-key .target::before { border-top: 2px dashed var(--neu); }
+#w12-out, #w12m-out, #w12-grade { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; }
+#w12-out, #w12m-out { display: grid; gap: 16px 24px; }
+@container (min-width: 1020px) {
+  html[data-lang="both"] :is(#w12-out, #w12m-out) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+#w12-out .verdict, #w12m-out .verdict { display: block; margin-top: 8px; font: 500 .95rem/1.5 var(--sans); }
+html[data-lang="both"] #w12-grade [lang="zh-Hans"]::before { content: " / "; }
+#w12-out .bad, #w12m-out .bad { color: var(--neg-ink); }
+#w12-out .ok, #w12m-out .ok { color: var(--neu-ink); }
 .principle{font:600 clamp(1.4rem,3.6vw,2.1rem)/1.25 var(--head);margin:28px 0 0;max-width:24ch}
 </style>
 </head>
@@ -142,21 +170,39 @@ A boundless topic ("study every aspect of muon detectors") can never
     <p class="cmd">/run/beamOn ?<span lang="en">interactive · feasibility and weights</span><span lang="zh-Hans">交互 · 可行性与权重</span></p>
     <div>
       <h2 id="h-toy" class="bi"><span lang="en">Before you promise a precision, find out what it costs and whether it is reachable at all.</span><span lang="zh-Hans">承诺一个精度之前，先弄清它的代价，以及它到底能否达到。</span></h2>
-      <div class="controls" style="margin-top:20px">
-        <label class="ctl" for="w12-kind"><span class="ctl-row"><span lang="en">observable</span><span lang="zh-Hans">可观测量</span></span><select id="w12-kind"><option value="eff">efficiency ε = k/N</option><option value="mean">mean of a per-event quantity</option></select></label>
-        <label class="ctl" for="w12-prec"><span class="ctl-row"><span lang="en">target relative uncertainty</span><span lang="zh-Hans">目标相对不确定度</span><output id="w12-prec-out" for="w12-prec">1.0%</output></span><input id="w12-prec" type="range" min="0.1" max="10" step="0.1" value="1"></label>
-        <label class="ctl" for="w12-sys"><span class="ctl-row"><span lang="en">systematic (relative)</span><span lang="zh-Hans">系统误差（相对）</span><output id="w12-sys-out" for="w12-sys">0.5%</output></span><input id="w12-sys" type="range" min="0" max="10" step="0.1" value="0.5"></label>
-        <label class="ctl" for="w12-eps"><span class="ctl-row"><span lang="en">fraction of events that count (ε)</span><span lang="zh-Hans">有效事例比例（ε）</span><output id="w12-eps-out" for="w12-eps">1.3%</output></span><input id="w12-eps" type="range" min="0.1" max="100" step="0.1" value="1.3"></label>
-        <label class="ctl" for="w12-r" id="w12-r-row"><span class="ctl-row"><span lang="en">relative RMS per event</span><span lang="zh-Hans">每事例相对 RMS</span><output id="w12-r-out" for="w12-r">0.30</output></span><input id="w12-r" type="range" min="0.05" max="3" step="0.05" value="0.3"></label>
-        <label class="ctl" for="w12-ms"><span class="ctl-row"><span lang="en">CPU per generated event (pilot run)</span><span lang="zh-Hans">每个产生事例的 CPU 时间（试跑）</span><output id="w12-ms-out" for="w12-ms">0.34 ms</output></span><input id="w12-ms" type="range" min="0.01" max="20" step="0.01" value="0.34"></label>
-        <label class="ctl" for="w12-cores"><span class="ctl-row"><span lang="en">cores</span><span lang="zh-Hans">核数</span><output id="w12-cores-out" for="w12-cores">8</output></span><input id="w12-cores" type="range" min="1" max="256" step="1" value="8"></label>
-        <label class="ctl" for="w12-pts"><span class="ctl-row"><span lang="en">scan points</span><span lang="zh-Hans">扫描点数</span><output id="w12-pts-out" for="w12-pts">4</output></span><input id="w12-pts" type="range" min="1" max="40" step="1" value="4"></label>
-        <label class="ctl" for="w12-vars"><span class="ctl-row"><span lang="en">systematic variations per point</span><span lang="zh-Hans">每点的系统变化数</span><output id="w12-vars-out" for="w12-vars">2</output></span><input id="w12-vars" type="range" min="0" max="10" step="1" value="2"></label>
-        <label class="ctl" for="w12-days"><span class="ctl-row"><span lang="en">days until the defence</span><span lang="zh-Hans">距答辩天数</span><output id="w12-days-out" for="w12-days">7 d</output></span><input id="w12-days" type="range" min="1" max="60" step="1" value="7"></label>
+      <div class="controls planner">
+        <fieldset>
+          <legend><span lang="en">Measurement</span><span lang="zh-Hans">测量</span></legend>
+          <label class="ctl" for="w12-kind"><span class="ctl-row"><span lang="en">observable</span><span lang="zh-Hans">可观测量</span></span><select id="w12-kind"><option value="eff">Efficiency ε = k/N</option><option value="mean">Mean per event</option></select></label>
+          <label class="ctl" for="w12-eps"><span class="ctl-row"><span lang="en">fraction of events that count (ε)</span><span lang="zh-Hans">有效事例比例（ε）</span><output id="w12-eps-out" for="w12-eps">1.3%</output></span><input id="w12-eps" type="range" min="0.1" max="100" step="0.1" value="1.3"></label>
+          <label class="ctl" for="w12-r" id="w12-r-row"><span class="ctl-row"><span lang="en">relative RMS per event</span><span lang="zh-Hans">每事例相对 RMS</span><output id="w12-r-out" for="w12-r">0.30</output></span><input id="w12-r" type="range" min="0.05" max="3" step="0.05" value="0.3"></label>
+        </fieldset>
+        <fieldset>
+          <legend><span lang="en">Precision</span><span lang="zh-Hans">精度</span></legend>
+          <label class="ctl" for="w12-prec"><span class="ctl-row"><span lang="en">target relative uncertainty</span><span lang="zh-Hans">目标相对不确定度</span><output id="w12-prec-out" for="w12-prec">1.0%</output></span><input id="w12-prec" type="range" min="0.1" max="10" step="0.1" value="1"></label>
+          <label class="ctl" for="w12-sys"><span class="ctl-row"><span lang="en">systematic (relative)</span><span lang="zh-Hans">系统误差（相对）</span><output id="w12-sys-out" for="w12-sys">0.5%</output></span><input id="w12-sys" type="range" min="0" max="10" step="0.1" value="0.5"></label>
+        </fieldset>
+        <fieldset>
+          <legend><span lang="en">Parameter scan</span><span lang="zh-Hans">参数扫描</span></legend>
+          <label class="ctl" for="w12-pts"><span class="ctl-row"><span lang="en">scan points</span><span lang="zh-Hans">扫描点数</span><output id="w12-pts-out" for="w12-pts">4</output></span><input id="w12-pts" type="range" min="1" max="40" step="1" value="4"></label>
+          <label class="ctl" for="w12-vars"><span class="ctl-row"><span lang="en">systematic variations per point</span><span lang="zh-Hans">每点的系统变化数</span><output id="w12-vars-out" for="w12-vars">2</output></span><input id="w12-vars" type="range" min="0" max="10" step="1" value="2"></label>
+        </fieldset>
+        <fieldset>
+          <legend><span lang="en">Time budget</span><span lang="zh-Hans">时间预算</span></legend>
+          <label class="ctl" for="w12-ms"><span class="ctl-row"><span lang="en">CPU per generated event (pilot run)</span><span lang="zh-Hans">每个产生事例的 CPU 时间（试跑）</span><output id="w12-ms-out" for="w12-ms">0.34 ms</output></span><input id="w12-ms" type="range" min="0.01" max="20" step="0.01" value="0.34"></label>
+          <label class="ctl" for="w12-cores"><span class="ctl-row"><span lang="en">cores</span><span lang="zh-Hans">核数</span><output id="w12-cores-out" for="w12-cores">8</output></span><input id="w12-cores" type="range" min="1" max="256" step="1" value="8"></label>
+          <label class="ctl" for="w12-days"><span class="ctl-row"><span lang="en">days until the defence</span><span lang="zh-Hans">距答辩天数</span><output id="w12-days-out" for="w12-days">7 d</output></span><input id="w12-days" type="range" min="1" max="60" step="1" value="7"></label>
+        </fieldset>
       </div>
       <div class="panels one">
         <div>
           <canvas id="w12-plot" style="aspect-ratio:16/8" aria-label="Relative uncertainty against events per configuration, with target and systematic floor"></canvas>
+          <div class="planner-key">
+            <span><span lang="en">Total</span><span lang="zh-Hans">总计</span></span>
+            <span class="statistical"><span lang="en">Statistical</span><span lang="zh-Hans">统计</span>1/√N</span>
+            <span class="floor"><span lang="en">Systematic floor</span><span lang="zh-Hans">系统误差下限</span></span>
+            <span class="target"><span lang="en">Target</span><span lang="zh-Hans">目标</span></span>
+          </div>
           <div class="verbose"><pre id="w12-out"></pre></div>
         </div>
       </div>
