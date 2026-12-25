@@ -83,6 +83,28 @@
   G.t = function (en, zh) { return G.lang === 'zh' ? zh : en; };
   G.setLang(initialLang());
 
+  var menu = document.querySelector('.lab-menu');
+  if (menu) {
+    menu.hidden = false;
+    function closeMenu() { menu.setAttribute('aria-expanded', 'false'); }
+    var compact = window.matchMedia('(max-width: 760px)');
+    if (compact.addEventListener) compact.addEventListener('change', closeMenu);
+    menu.addEventListener('click', function () {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('click', function (event) {
+      if (!menu.contains(event.target)) closeMenu();
+    });
+    document.addEventListener('focusin', function (event) {
+      if (!event.target.closest('.lab-menu, .lab-nav')) closeMenu();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        closeMenu();
+        menu.focus();
+      }
+    });
+  }
   // At larger text sizes the sticky navigation may wrap onto a second line.
   var topbar = document.querySelector('.tb-in');
   if (topbar) {
