@@ -308,7 +308,54 @@
   /* ---------------- quiz engine ----------------
      qs: [{prompt:{en,zh}, opts:[{en,zh}], a: index, why:{en,zh}}] */
   G.quiz = function (root, key, qs) {
-    var saved = G.load('quiz.' + key, {});
+    // Separate question keys keep simultaneous answers from overwriting one another.
+    // A single write starts a fresh attempt, including the starting answers for Undo.
+    // The original R8 map is a starting point until the first reset.
+    var name = 'quiz.' + key, saved = {}, attempt, controls = [];
+    function questionKey(id, i) { return name + '.' + id + '.' + i; }
+    function refresh() {
+      var start = G.load(name + '.attempt', null);
+      var id = start ? start.id : 'initial';
+      var base = (start ? start.answers : G.load(name, {})) || {};
+      var answers = {}, changed = id !== attempt;
+      qs.forEach(function (q, i) {
+        // Null explicitly clears an answer on retry, even if the starting map had one.
+        var pick = G.load(questionKey(id, i), base[i]);
+        if (Number.isInteger(pick) && pick >= 0 && pick < q.opts.length) answers[i] = pick;
+        if (saved[i] !== answers[i]) changed = true;
+      });
+      if (!changed) return;
+      var undo = root.querySelector('.q-undo');
+      if (undo) undo.remove();
+      var previous = saved;
+      saved = answers;
+      attempt = id;
+      controls.forEach(function (control, i) {
+        if (previous[i] === saved[i]) return; // Keep the other questions and focus intact.
+        clear(control.ops, control.fb);
+        if (saved[i] !== undefined) show(i, control.ops, control.fb);
+      });
+      tally();
+    }
+    function choose(i, value) {
+      var id = attempt, before = saved[i];
+      refresh(); // A background tab may still have storage events queued.
+      if (id !== attempt || before !== saved[i]) return false;
+      G.save(questionKey(id, i), value);
+      refresh();
+      return true;
+    }
+    function restart(answers) {
+      var old = attempt;
+      G.save(name + '.attempt', { id: Date.now() + '-' + Math.random(), answers: answers });
+      refresh();
+      if (name + '.attempt' in memory) return; // Preserve persisted answers after a quota error.
+      qs.forEach(function (_, i) {
+        var k = questionKey(old, i);
+        delete memory[k];
+        try { localStorage.removeItem('g4c.' + k); } catch (err) { /* storage disabled */ }
+      });
+    }
     /* options are shown in a fixed shuffled order per question (seeded by page and question),
        so the right answer is not always in the same place; answers are stored by original index */
     var h = 2166136261; key.split('').forEach(function (c) { h = Math.imul(h ^ c.charCodeAt(0), 16777619); });
@@ -345,20 +392,26 @@
           var b = document.createElement('button'); b.type = 'button'; b.id = 'q-' + key + '-' + qi + '-' + oi;
           b.innerHTML = '<span class="o">' + 'abcdef'[pos] + '</span>' + G.bi(op);
           b.addEventListener('click', function () {
-            var undo = root.querySelector('.q-undo');
-            if (undo) undo.remove();
-            saved[qi] = oi;
-            G.save('quiz.' + key, saved);
-            show(qi, ops, fb);
-            tally();
-            fb.focus();
+            if (choose(qi, oi)) fb.focus();
           });
           ops.appendChild(b);
         });
         d.appendChild(ops); d.appendChild(fb); box.appendChild(d);
-        if (saved[qi] !== undefined) show(qi, ops, fb);
+        controls.push({ ops: ops, fb: fb });
       });
-      root.appendChild(box); root.appendChild(scoreEl); tally();
+      root.appendChild(box); root.appendChild(scoreEl); refresh();
+    }
+    function clear(ops, fb) {
+      Array.prototype.forEach.call(ops.children, function (option) {
+        option.disabled = false;
+        option.classList.remove('right', 'wrong');
+        option.removeAttribute('aria-pressed');
+        var result = option.querySelector('.q-result');
+        if (result) result.remove();
+      });
+      fb.replaceChildren();
+      var retry = fb.parentNode.querySelector('.q-retry');
+      if (retry) retry.remove();
     }
     function show(qi, ops, fb) {
       var q = qs[qi], pick = saved[qi], ok = pick === q.a;
@@ -378,25 +431,15 @@
       retry.className = 'btn q-retry';
       retry.innerHTML = G.bi({ en: 'Retry question ' + (qi + 1), zh: '重新作答第 ' + (qi + 1) + ' 题' });
       retry.addEventListener('click', function () {
-        delete saved[qi];
-        G.save('quiz.' + key, saved);
-        Array.prototype.forEach.call(ops.children, function (option) {
-          option.disabled = false;
-          option.classList.remove('right', 'wrong');
-          option.removeAttribute('aria-pressed');
-          var result = option.querySelector('.q-result');
-          if (result) result.remove();
-        });
-        fb.replaceChildren();
-        retry.remove();
-        tally();
-        resumeQuestion(ops);
+        if (choose(qi, null)) resumeQuestion(ops);
       });
       fb.after(retry);
     }
     function tally() {
       var n = 0, right = 0;
       qs.forEach(function (q, i) { if (saved[i] !== undefined) { n++; if (saved[i] === q.a) right++; } });
+      // Keep existing progress readers and older course versions compatible.
+      G.save(name, saved);
       G.save('quizsum.' + key, [right, n, qs.length]);
       window.dispatchEvent(new CustomEvent('g4c:quiz', { detail: { key: key, right: right, n: n, total: qs.length } }));
       scoreEl.innerHTML = '<span>' + G.bi({ en: 'Answered <b>' + n + '/' + qs.length + '</b> · correct <b>' + right + '</b>', zh: '已答 <b>' + n + '/' + qs.length + '</b> · 答对 <b>' + right + '</b>' }) + '</span>';
@@ -404,18 +447,18 @@
       rb.innerHTML = G.bi({ en: 'Try again (all questions)', zh: '重新作答全部题目' });
       rb.disabled = !n;
       rb.addEventListener('click', function () {
+        refresh();
+        if (!rb.isConnected) return; // The reset control referred to an older score.
         var previous = saved;
-        saved = {};
-        G.save('quiz.' + key, saved);
-        render();
+        restart({});
         var undo = document.createElement('button');
         undo.type = 'button';
         undo.className = 'btn q-undo';
         undo.innerHTML = G.bi({ en: 'Undo reset · Restore ' + n + '/' + qs.length, zh: '撤销重置 · 恢复 ' + n + '/' + qs.length });
         undo.addEventListener('click', function () {
-          saved = previous;
-          G.save('quiz.' + key, saved);
-          render();
+          refresh();
+          if (!undo.isConnected) return;
+          restart(previous);
           scoreEl.querySelector('button').focus();
         });
         root.prepend(undo);
@@ -425,6 +468,10 @@
       scoreEl.appendChild(rb);
     }
     render();
+    window.addEventListener('storage', function (event) {
+      if (event.key === null || event.key.indexOf('g4c.' + name + '.') === 0) refresh();
+    });
+    window.addEventListener('pageshow', refresh);
   };
 
   /* Give repeated copy controls a file or step name, including in Chinese. */
