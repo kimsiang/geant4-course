@@ -68,7 +68,7 @@ The **course home** (`index.html`) has the course summary, what students will le
 
 ## Event displays and figures
 
-Eight animated 3D event displays, in the style of a live detector monitor: glowing tracks drawn along a timeline, detector elements that flash when hit, a live readout in the corner, slow auto-rotation, and **Play / Next event / Rotate** buttons. Each display has a corner badge saying where its tracks come from.
+Eight interactive Three.js displays follow particles through the course experiments. Each readout identifies the source of the tracks and shows the detector response. The muography cutaway exposes the rock layers, cavity and telescope. The trees, rock textures and equipment housings are illustrative. The transport calculation uses the geometry in `assets/evd-scenes.js`. On small screens, open **View** (the rotating cube) to turn or tilt the camera, enable dragging or reset the view. Escape closes the controls.
 
 | Page | Display | Source |
 |---|---|---|
@@ -334,9 +334,9 @@ The 1600 × 640 and 800 × 320 WebPs share a frame. The 224 × 112 syllabus thum
 
 The pages keep the course's Geant4-run structure. Each page still reads like a Geant4 run: every item shows the macro command it stands for (`/run/initialize` for the goals, `/run/beamOn` for the interactive model, `G4Exception` for common errors).
 
-- **Type:** Manrope for the course and preview headlines, Inter for lessons, interface text and prose, Noto Sans SC for Chinese, and IBM Plex Mono for commands and code. Inter’s Latin, extended Latin and Greek subsets include real italic faces for variables. The Manrope Latin variable font comes from `@fontsource-variable/manrope@5.3.2` with `assets/fonts/LICENSE-Manrope.txt`. The Inter files come from `@fontsource-variable/inter@5.3.0` (weight axis) and are distributed with `assets/fonts/LICENSE-Inter.txt`.
-- **Colour:** Geant4 visualisation convention (red = negative, green = neutral, blue = positive) on a cool paper `#F3F5F9` (light) or deep navy `#070C18` (dark). Event displays, covers and the home hero stay dark in both themes.
-- **Motifs:** ROOT-style histograms with stat boxes, `G4Exception` banners, hairline tables, and dark glowing event displays.
+- **Type:** Manrope for headings, Inter for interface text and prose, Noto Sans SC for Chinese, and IBM Plex Mono for commands and code. Inter’s Latin, extended Latin and Greek subsets include real italic faces for variables. The Manrope Latin variable font comes from `@fontsource-variable/manrope@5.3.2` with `assets/fonts/LICENSE-Manrope.txt`. The Inter files come from `@fontsource-variable/inter@5.3.0` (weight axis) and are distributed with `assets/fonts/LICENSE-Inter.txt`.
+- **Colour:** Particle tracks follow the Geant4 visualisation convention (red for negative, green for neutral and blue for positive). The reading surfaces use pale paper or dark slate. Event displays and lesson covers have a dark backdrop in both themes.
+- **Figures:** ROOT-style histograms, sectional diagrams, labelled detector models and amber hit markers.
 - **Editable styles:** `assets/course.css` provides shared components. The home, syllabus, preview and lesson reader use `home-ui.css`, `syllabus-ui.css`, `landing-ui.css` and `player-ui.css` in the same directory. `tools/shell.py` generates shared lesson markup and the icon set.
 - **Theme:** light/dark follows the reader's system setting.
 - **Accessibility:** skip link, visible focus, keyboard-operable navigator, drawer and accordions, scrollable code reachable by keyboard; the vis colours have darker "ink" shades for small text so all text meets WCAG AA. All pages pass axe-core's WCAG 2 A/AA rules in both themes.
