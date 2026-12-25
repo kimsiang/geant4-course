@@ -404,12 +404,24 @@ html[data-lang="both"] .evd-ctl [lang="zh-Hans"] { display: block; }
 }
 .evd-fallback .evd-stage { aspect-ratio: 640 / 361; min-height: 0; }
 .evd-fallback .evd-poster, .evd-fallback video { display: block; width: 100%; height: 100%; object-fit: contain; }
-.evd-fallback .recording-controls { padding: 0 14px; color: var(--display-fg); }
-.evd-fallback .evd-play { border: 1px solid #8FA9C0; color: #fff; }
-.evd-fallback .evd-play:hover { background: #213754; }
-.evd-fallback .recording-controls a { color: #B8D6FF; }
-.evd-fallback :focus-visible { outline-color: var(--hit); }
-.evd-msg { margin: 6px 14px 12px; font: 400 .88rem/1.45 var(--sans); color: var(--display-fg); }
+.evd-fallback .recording-controls { padding: 0 14px 14px; color: var(--display-fg); }
+.evd-fallback .recording-controls .btn {
+  min-width: 0;
+  border: 1px solid var(--display-det-hi);
+  color: var(--display-fg);
+  overflow-wrap: anywhere;
+}
+.evd-fallback .recording-controls .btn:hover { background: #213754; }
+.evd-fallback .recording-controls .evd-retry {
+  color: var(--display-bg);
+  background: var(--display-fg);
+  border-color: var(--display-fg);
+}
+.evd-fallback .recording-controls .evd-retry:hover { background: var(--display-det-hi); }
+.evd-fallback .recording-controls .evd-retry[aria-disabled] { cursor: progress; }
+.evd-fallback .recording-controls a { color: #B8D6FF; min-width: 0; overflow-wrap: anywhere; }
+.evd-fallback :focus-visible { outline: 2px solid var(--hit); outline-offset: 2px; }
+.evd .evd-msg { margin: 10px 14px; font: 400 .88rem/1.45 var(--sans); color: var(--display-fg); }
 html[data-lang="both"] .evd-msg span { display: block; }
 .evd-cap { margin-top: 10px; font: 400 0.8rem/1.55 var(--sans); color: var(--muted); }
 .evd-cap b { color: var(--fg); font-weight: 500; }
