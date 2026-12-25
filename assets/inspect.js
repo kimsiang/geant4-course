@@ -30,33 +30,72 @@
     <div class="model-stage">
       <canvas tabindex="0" role="img"></canvas>
       <img alt="" hidden>
+    </div>
+    <div class="model-recovery">
       <div role="status"></div>
+      <button class="model-retry" type="button" hidden>${bi('Retry 3D view', '重新加载三维模型')}</button>
     </div>
     <div class="model-tools">
-      <div class="model-hint">${bi('Drag to rotate · Pinch or scroll to zoom', '拖动旋转，双指或滚轮缩放')}</div>
+      <div class="model-question" id="spacing-question">
+        ${bi('Double the plane spacing at a fixed angle. How does the horizontal gap between the outer hits change?',
+          '径迹角度不变，层间距加倍。最外侧两击中点的水平距离如何变化？')}
+      </div>
+      <div class="model-choices" role="group" aria-labelledby="spacing-question">
+        <button type="button" data-factor="0.5" aria-pressed="false">${bi('Halves', '减半')}</button>
+        <button type="button" data-factor="1" aria-pressed="false">${bi('Same', '不变')}</button>
+        <button type="button" data-factor="2" aria-pressed="false">${bi('Doubles', '加倍')}</button>
+      </div>
       <div class="model-bar">
         <label for="plane-spacing">${bi('Plane spacing', '探测面间距')}</label>
-        <input id="plane-spacing" type="range" min="100" max="200" step="5" value="100">
         <output for="plane-spacing">1.00×</output>
-        <div class="model-actions">
+        <input id="plane-spacing" type="range" min="100" max="200" step="5" value="100">
+      </div>
+      <div class="model-result" role="status" aria-atomic="true"></div>
+      <div class="model-actions">
           <button class="model-left" type="button">${turn}</button>
           <button class="model-right" type="button">${turn}</button>
           <button class="model-reset" type="button">
             ${icon('M3 4v6h6M3.5 10A8.5 8.5 0 1 1 5 17')}${bi('Reset', '重置')}
           </button>
-        </div>
       </div>
+      <div class="model-hint">${bi('Drag to rotate · Pinch or scroll to zoom', '拖动旋转，双指或滚轮缩放')}</div>
+      <a class="model-lab" href="week01.html#s-toy">${bi('Try two planes in Week 1', '第 1 周 · 试试双层探测器')}${icon('M4 12h16m-6-6 6 6-6 6')}</a>
     </div>`;
   document.body.appendChild(dialog);
-  const canvas = dialog.querySelector('canvas');
+  let canvas = dialog.querySelector('canvas');
   const image = dialog.querySelector('img');
-  const status = dialog.querySelector('[role=status]');
+  const status = dialog.querySelector('.model-recovery [role=status]');
+  const retry = dialog.querySelector('.model-retry');
+  const choices = Array.from(dialog.querySelectorAll('[data-factor]'));
+  const result = dialog.querySelector('.model-result');
   const range = dialog.querySelector('input');
   const output = dialog.querySelector('output');
   const close = dialog.querySelector('.model-close');
   const left = dialog.querySelector('.model-left');
   const right = dialog.querySelector('.model-right');
   const reset = dialog.querySelector('.model-reset');
+
+  // At fixed track slope, every pair of hit offsets scales with the gap.
+  // Let students try the slider before choosing a prediction as well.
+  function compareHits() {
+    const prediction = choices.find(button => button.getAttribute('aria-pressed') === 'true');
+    const doubled = range.value === range.max;
+    let answer = '';
+    if (doubled) {
+      if (prediction) answer = prediction.dataset.factor === '2'
+        ? bi('Correct.', '预测正确。') : bi('Look at the two outer hits.', '观察最外侧的两个击中点。');
+      answer += ' ' + bi('The offset doubles with the spacing. Two planes are enough to check whether a track crosses both.',
+        '水平距离随间距一起加倍。只用两层就能判断一条径迹能否穿过这两层。');
+    } else if (prediction || range.value !== range.defaultValue) {
+      answer = bi('Move the slider to 2.00× to check.', '把滑块移至 2.00×，验证预测。');
+    }
+    if (result.innerHTML !== answer) result.innerHTML = answer;
+  }
+  choices.forEach(button => button.addEventListener('click', () => {
+    choices.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    compareHits();
+  }));
+  range.addEventListener('input', compareHits);
 
   function labelControls() {
     close.title = G4C.t('Close', '关闭');
@@ -70,16 +109,7 @@
   }
 
   async function loadTelescope() {
-    const THREE = await EVD.loadThree();
-    if (!THREE.GLTFLoader) {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'assets/vendor/three/GLTFLoader.js';
-        script.onload = resolve;
-        script.onerror = reject;
-        document.head.appendChild(script);
-      });
-    }
+    const THREE = await EVD.loadGLTF();
     const [gltf] = await Promise.all([
       new THREE.GLTFLoader().loadAsync('media/brand/telescope.glb'),
       EVD.loadOrbit()
@@ -150,7 +180,7 @@
     };
   }
 
-  function createView(model) {
+  function createView(model, canvas) {
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -223,6 +253,8 @@
     function restore() {
       controls.reset();
       range.value = range.defaultValue;
+      choices.forEach(button => button.setAttribute('aria-pressed', 'false'));
+      compareHits();
       spacePlanes();
     }
     function zoom(scale) {
@@ -231,10 +263,12 @@
       draw();
     }
     const step = Math.PI / 6;
-    range.addEventListener('input', spacePlanes);
-    left.addEventListener('click', () => rotate(step));
-    right.addEventListener('click', () => rotate(-step));
-    reset.addEventListener('click', restore);
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    range.addEventListener('input', spacePlanes, options);
+    left.addEventListener('click', () => rotate(step), options);
+    right.addEventListener('click', () => rotate(-step), options);
+    reset.addEventListener('click', restore, options);
     canvas.addEventListener('keydown', event => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       switch (event.key) {
@@ -248,57 +282,74 @@
         default: return;
       }
       event.preventDefault();
-    });
+    }, options);
     controls.addEventListener('change', draw);
-    return new ResizeObserver(resize);
+    const observer = new ResizeObserver(resize);
+    canvas.addEventListener('webglcontextlost', () => {
+      if (frame) cancelAnimationFrame(frame);
+      observer.disconnect();
+      events.abort();
+      controls.dispose();
+      scene.environment.dispose();
+      renderer.dispose();
+      view = null;
+      telescope = null;
+      if (dialog.open) fallback();
+    }, { once: true });
+    return observer;
   }
 
   let telescope;
-  let observer;
-  let contextLost = false;
+  let view;
+  let attempt = 0;
   function fallback() {
-    if (observer) observer.disconnect();
+    const moveFocus = document.activeElement === document.body ||
+      document.activeElement.closest('.model-stage, .model-tools');
     dialog.dataset.state = 'poster';
     image.src = poster;
     image.hidden = false;
+    retry.hidden = false;
     status.innerHTML = bi('Interactive view unavailable', '暂时无法显示三维模型');
+    if (moveFocus) retry.focus();
   }
-  function showView() {
-    dialog.dataset.state = 'ready';
-    image.hidden = true;
-    status.textContent = '';
-    observer.observe(canvas);
-  }
-  opener.addEventListener('click', async () => {
-    labelControls();
+  async function showView() {
+    const request = ++attempt;
+    if (document.activeElement === retry) close.focus({ preventScroll: true });
+    retry.hidden = true;
     dialog.dataset.state = 'loading';
-    image.hidden = true;
     status.innerHTML = bi('Loading model…', '正在加载模型…');
-    dialog.showModal();
-    window.dispatchEvent(new CustomEvent('g4c:model', { detail: true }));
     try {
       if (!telescope) telescope = loadTelescope();
       const model = await telescope;
-      if (!dialog.open) return;
-      if (!observer) observer = createView(model);
-      if (contextLost) fallback();
-      else showView();
+      if (request !== attempt || !dialog.open) return;
+      if (!view) {
+        // A lost WebGL context may never be restored. Use a fresh surface.
+        const fresh = canvas.cloneNode(false);
+        canvas.replaceWith(fresh);
+        canvas = fresh;
+        view = createView(model, canvas);
+      }
+      dialog.dataset.state = 'ready';
+      image.hidden = true;
+      status.textContent = '';
+      view.observe(canvas);
     } catch {
+      if (request !== attempt) return;
       telescope = null;
-      fallback();
+      if (dialog.open) fallback();
     }
-  });
-  canvas.addEventListener('webglcontextlost', () => {
-    contextLost = true;
-    if (dialog.open) fallback();
-  });
-  canvas.addEventListener('webglcontextrestored', () => {
-    contextLost = false;
-    if (observer && dialog.open) showView();
+  }
+  retry.addEventListener('click', showView);
+  opener.addEventListener('click', () => {
+    labelControls();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    window.dispatchEvent(new CustomEvent('g4c:model', { detail: true }));
+    showView();
   });
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
-    if (observer) observer.disconnect();
+    if (view) view.disconnect();
     window.dispatchEvent(new CustomEvent('g4c:model', { detail: false }));
     opener.focus({ preventScroll: true });
   });

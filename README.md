@@ -259,7 +259,9 @@ Each script's docstring says which run output it reads. Weeks 1, 11 and 12 need 
 
 - **SVG figures:** edit `tools/svgfigs.py`, then run `python3 tools/figures.py`. It replaces everything between the `<!-- fig:NAME -->` markers on each page and can be run any number of times. Where each figure goes is set by `PLAN` in `figures.py`.
 - **Event displays:** each scene is one `EVD.scene('name', {...})` block in `assets/evd-scenes.js`. A scene has a `build()` that draws the detector and an `event(i)` that returns tracks (point lists with start and end times) and hits (position and time). The engine in `assets/evdisplay.js` handles the timeline, bloom, HUD, controls and fallbacks. Captions, with each scene's stated approximations, live in the `EVD` dictionary in `tools/figures.py`.
-- **Fallback GIFs** (`media/evd-*.gif`) were recorded from the live displays in headless Chromium, 60 frames per scene. Record them again after changing a scene.
+- **Event checks**. Run `node tools/check_events.js` to replay the seeded telescope, muography and coincidence displays and check the readouts against the simulated tracks and pulse shapes.
+- **Mobile checks**. Run `python3 tools/check_ui.py` with Playwright and Chromium to test the bilingual course at 320 px with doubled text. The script checks progress, quiz feedback, assistant settings and retrying an interrupted 3D download. Use `--chromium /path/to/chromium` to select a browser.
+- **Fallback GIFs** (`media/evd-*.gif`) were recorded from the live displays in headless Chromium, 60 frames per scene. After changing one of these three scenes, run `python3 tools/record_events.py muography w01 w05` with Playwright, Chromium and FFmpeg. The recorder accepts individual scene names and rebuilds the corresponding videos and posters.
 - **Recording previews**. After replacing any course GIF, run `python3 tools/prepare_recordings.py` with FFmpeg (libx264 and libwebp) to rebuild the silent MP4 clips and static event posters.
 
 ### Before a cohort starts
@@ -287,6 +289,7 @@ Every hands-on lab has a **"Stuck? Ask the lab assistant"** button; Week 11 has 
 **Where the key goes, and where it never goes**
 
 - It stays in the student's browser: `sessionStorage` by default (forgotten when the tab closes), `localStorage` only if they tick *Remember on this device*. *Forget my key* deletes both.
+- Saved keys are bound to the chosen provider and its HTTPS origin. Changing providers starts a separate conversation and requires a key for that provider. Students with an older, unlabelled key must re-enter it once.
 - It is sent in exactly one place: the HTTPS request to the provider the student chose, from an allow-list of hosts. The course has no server, no analytics and no third-party scripts (fonts and three.js are self-hosted).
 - It is never written into the page, a URL, a log, an error message or a download (provider error text is scrubbed of the key).
 - A **Content-Security-Policy** is added to every page by `tools/shell.py` (`connect-src 'self'` + the provider hosts, `form-action 'none'`, no external scripts, images or fonts). Even a bug in the page cannot send the key to any other host. Replies are rendered as escaped text with a small Markdown subset and never as HTML, links or images.

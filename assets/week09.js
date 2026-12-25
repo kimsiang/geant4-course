@@ -53,6 +53,7 @@
   }
 
   var st;
+  var sensitiveColor = G.css('--display-pos');
   function draw() {
     var c = el('w9-display'), r = G.size(c), x = r[0], w = r[1], h = r[2];
     if (!w) return;
@@ -66,10 +67,10 @@
       var x0 = Z(v.abs[2] - v.half.z), y0 = X(v.abs[0] + v.half.x), ww = 2 * v.half.z * s, hh = 2 * v.half.x * s;
       var sens = /ScintSD/.test(v.sens), isW = v.name === 'World';
       x.fillStyle = isW ? 'rgba(220,227,232,0.03)' : sens ? 'rgba(115,147,255,0.35)' : 'rgba(220,227,232,0.18)';
-      x.strokeStyle = isW ? 'rgba(220,227,232,0.45)' : sens ? '#7393FF' : 'rgba(220,227,232,0.6)';
+      x.strokeStyle = isW ? 'rgba(220,227,232,0.45)' : sens ? sensitiveColor : 'rgba(220,227,232,0.6)';
       x.lineWidth = 1;
       x.fillRect(x0, y0, Math.max(ww, 1), Math.max(hh, 1)); x.strokeRect(x0 + .5, y0 + .5, Math.max(ww, 1), Math.max(hh, 1));
-      x.fillStyle = sens ? '#7393FF' : 'rgba(220,227,232,0.75)'; x.font = G.plotFonts.readout; x.textAlign = 'left';
+      x.fillStyle = sens ? sensitiveColor : 'rgba(220,227,232,0.75)'; x.font = G.plotFonts.readout; x.textAlign = 'left';
       var lab = v.name + (v.id > 0 ? ' · ID ' + v.id : '');
       x.fillText(lab, isW ? x0 + 6 : x0 + Math.max(ww, 1) + 4, isW ? y0 + 14 : y0 + Math.max(hh, 1) / 2 + 3);
     });

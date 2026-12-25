@@ -9,6 +9,7 @@
   --head: Manrope, var(--zh);
   --night: #060c19;
   --ice: #60efda;
+  --bench-outline: #6d88a9;
   --gutter: clamp(20px, 6.3vw, 96px);
   --bench-width: 1460px;
 }
@@ -57,7 +58,7 @@
   display: inline-flex;
   padding: 0;
   gap: 0;
-  border: 1px solid #34435a;
+  border: 1px solid var(--bench-outline);
   border-radius: 9px;
   background: transparent;
   overflow: visible;
@@ -140,7 +141,7 @@
   border-radius: 9px;
   background: transparent;
   color: #f2f7ff;
-  border: 1px solid #546980;
+  border: 1px solid var(--bench-outline);
   transition: background-color .18s, border-color .18s;
 }
 .lab-hero :is(.intro-actions,.actions) :is(.intro-start,.start) {
@@ -191,7 +192,14 @@
   font: 480 .84rem/1.45 var(--sans);
 }
 #model-caption { flex: 1 1 10rem; }
-.model-controls { display: flex; align-items: center; gap: 8px; }
+.model-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
 .model-controls button {
   display: flex;
   align-items: center;
@@ -204,12 +212,15 @@
   font: 570 .9rem/1.3 var(--sans);
   color: #eff9ff;
   background: #101f34;
-  border: 1px solid #455b75;
+  border: 1px solid var(--bench-outline);
   cursor: pointer;
 }
 .model-controls button:hover { border-color: var(--ice); color: var(--ice); }
 .model-controls button[hidden] { display: none; }
-.model-controls .beam-toggle { padding: 0; }
+.model-controls .beam-toggle:not(.retry) { padding: 0; }
+.beam-toggle.retry svg { display: none; }
+.beam-toggle.retry span[lang] { display: block; }
+.beam-toggle[aria-busy="true"] { cursor: progress; }
 .model-controls svg { width: 21px; height: 21px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .open-model svg { color: var(--ice); }
 .beam-toggle .pause { stroke-width: 3; }

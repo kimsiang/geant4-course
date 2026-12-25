@@ -1,10 +1,11 @@
-/* The native modal owns all touch gestures while the telescope is in view. */
+/* A full-screen instrument, with space for the track and its controls. */
 html:has(.model-inspector[open]) { overflow: hidden; }
 .model-inspector::backdrop { background: #050b16; }
 .model-inspector {
   --mint: #65f4d4;
   --ice: #eff6ff;
-  --gutter: clamp(1rem, 3.6vmin, 2.5rem);
+  --gutter: clamp(14px, 3.6vmin, 40px);
+  --control-edge: #7896b1;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -15,27 +16,32 @@ html:has(.model-inspector[open]) { overflow: hidden; }
   padding: max(env(safe-area-inset-top), var(--gutter)) max(env(safe-area-inset-right), var(--gutter))
     max(env(safe-area-inset-bottom), var(--gutter)) max(env(safe-area-inset-left), var(--gutter));
   border: 0;
-  background: radial-gradient(ellipse closest-side, #102739, #050b16);
+  background: radial-gradient(ellipse at 32% 48%, #102739, #050b16);
   color: var(--ice);
   color-scheme: dark;
   font: 500 1rem/1.4 var(--sans);
+  overflow: auto;
+  overflow-wrap: anywhere;
   overscroll-behavior: contain;
+  scroll-padding-block: 64px 16px;
 }
 .model-inspector[open] {
   display: grid;
-  grid-template-rows: auto minmax(10rem, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: max-content minmax(max-content, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(40%, 28rem));
+  column-gap: clamp(20px, 4vw, 84px);
 }
 .model-inspector :focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
-.model-inspector button {
+.model-inspector button:not([hidden]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .45rem;
+  flex-wrap: wrap;
+  gap: .4em;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  border: 1px solid #58748b;
+  border: 1px solid var(--control-edge);
   border-radius: 50%;
   background: #0b1929;
   color: var(--ice);
@@ -43,23 +49,34 @@ html:has(.model-inspector[open]) { overflow: hidden; }
   font: inherit;
 }
 .model-inspector button:hover { border-color: var(--mint); color: var(--mint); }
-.model-inspector button:active { background: var(--mint); color: #050b16; }
-.model-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
+.model-inspector button:is(:active, [aria-pressed="true"]) {
+  border-color: var(--mint);
+  background: var(--mint);
+  color: #050b16;
 }
+.model-head { grid-column: 1 / -1; padding: 0 58px 10px 0; }
 .model-head h2 {
   margin: 0;
-  font: 650 clamp(1.35rem, 3.6vmin, 2.2rem)/1.18 var(--sans);
-  letter-spacing: -.035em;
+  font: 750 clamp(1.35rem, 3.6vmin, 2.2rem)/1.18 var(--head);
+  letter-spacing: -.03em;
   color: inherit;
 }
-.model-caption { margin-top: .3rem; font-size: .91rem; color: var(--mint); }
+.model-close {
+  position: fixed;
+  top: max(env(safe-area-inset-top), var(--gutter));
+  right: max(env(safe-area-inset-right), var(--gutter));
+  z-index: 2;
+}
+.model-caption { margin-top: .28em; font-size: .9rem; color: var(--mint); }
 .model-inspector [lang="zh-Hans"] { letter-spacing: normal; }
-html[data-lang="both"] .model-inspector span[lang] + span[lang] { display: inline; margin-left: .55em; }
-.model-stage { position: relative; min-height: 0; }
+html[data-lang="both"] .model-inspector span[lang] + span[lang] { margin-left: .5em; }
+.model-stage {
+  position: sticky;
+  top: var(--gutter);
+  grid-area: 2 / 1;
+  max-height: calc(100dvh - 2 * var(--gutter));
+  min-height: 220px;
+}
 .model-stage canvas, .model-stage img {
   position: absolute;
   inset: 0;
@@ -69,92 +86,119 @@ html[data-lang="both"] .model-inspector span[lang] + span[lang] { display: inlin
   aspect-ratio: auto;
   object-fit: contain;
 }
-.model-stage canvas {
-  display: block;
-  touch-action: none;
-  cursor: grab;
-}
+.model-stage canvas { display: block; touch-action: none; cursor: grab; }
 .model-stage canvas:active { cursor: grabbing; }
-.model-stage [role="status"]:not(:empty) {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
+.model-inspector:not([data-state="ready"]) :is(canvas, .model-tools),
+.model-inspector[data-state="ready"] .model-recovery { display: none; }
+.model-inspector[data-state="poster"] { background: #050b16; }
+.model-tools, .model-recovery {
+  grid-area: 2 / 2;
+  min-width: 0;
+  align-self: center;
+  padding-block: 1rem;
 }
-.model-inspector:not([data-state="ready"]) :is(canvas, .model-tools) { visibility: hidden; }
-.model-inspector[data-state="poster"] { background: black; }
-.model-inspector[data-state="poster"] .model-stage [role="status"] { inset: 100% 0 auto; }
-.model-tools {
-  justify-self: center;
-  width: min(100%, 41rem);
+.model-recovery { text-align: center; }
+.model-recovery .model-retry:not([hidden]) { padding: .45em .9em; border-radius: 8px; margin-top: 1rem; }
+.model-question {
+  font: 650 clamp(1.12rem, 1.55vw, 1.5rem)/1.4 var(--head);
+  color: var(--ice);
+  text-wrap: pretty;
 }
-.model-hint {
-  text-align: center;
-  margin: .8rem 0;
-  font-size: .86rem;
-  color: #bbd2e9;
-  text-wrap: balance;
+.model-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 1rem;
+  font-size: .93rem;
+}
+.model-choices button:not([hidden]) {
+  flex: auto;
+  padding: .4em .7em;
+  border-radius: 7px;
+  gap: .2em;
 }
 .model-bar {
   display: grid;
-  grid-template-columns: auto minmax(4rem, 1fr) 3.6em auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
   align-items: center;
-  gap: .9rem;
-  padding: .75rem 1rem .75rem 1.35rem;
-  border: 1px solid #32495e;
-  border-radius: 1.15rem;
-  background: #0b1929;
-  font-size: .93rem;
+  margin-top: 1.25rem;
+  font-size: 1rem;
 }
 .model-bar input {
+  grid-column: 1 / -1;
   width: 100%;
   min-width: 0;
   height: 44px;
-  margin: 0;
+  margin: 6px 0;
   cursor: pointer;
   accent-color: var(--mint);
 }
-.model-bar output { font-variant-numeric: tabular-nums; text-align: right; color: var(--mint); }
-.model-actions { display: flex; gap: .55rem; padding-left: .9rem; border-left: 1px solid #32495e; }
+.model-bar output { font-variant-numeric: tabular-nums; color: var(--mint); font-weight: 700; }
+.model-bar input:focus-visible { outline-offset: -2px; border-radius: 5px; }
+.model-result { color: var(--mint); font-size: .96rem; }
+.model-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 1rem;
+  border-top: 1px solid #334b64;
+  padding-top: 1rem;
+}
 .model-actions .model-right svg { transform: scaleX(-1); }
-.model-actions .model-reset { border-radius: 2rem; padding: 0 1rem; white-space: nowrap; }
-html[data-lang="both"] .model-reset span[lang] + span[lang] { margin-left: 0; }
+.model-actions .model-reset:not([hidden]) { border-radius: 1.6em; padding: .25em .8em; margin-left: auto; }
 .model-reset svg { width: 18px; height: 18px; }
-@media (max-width: 42rem) {
-  .model-tools { max-width: 24rem; }
-  .model-bar {
-    grid-template-columns: auto minmax(3rem, 1fr) 3.4em;
-    gap: .55rem;
-    padding: .35rem 1rem 1rem;
-    font-size: .875rem;
-  }
-  .model-actions {
-    grid-column: 1 / -1;
-    padding: 0;
-    border: 0;
-    justify-content: center;
-  }
+.model-hint { margin: .7rem 0; font-size: .9rem; color: #bcd2ea; }
+.model-inspector .model-lab {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  color: var(--mint);
+  text-underline-offset: .22em;
 }
-@media (max-width: 42rem), (max-height: 30rem) {
-  html[data-lang="both"] .model-inspector :is(h2, label, .model-hint) span[lang] + span[lang] {
-    display: block;
-    margin: .1em 0 0;
-  }
+.model-lab:hover { color: white; }
+html[data-lang="both"] .model-inspector :is(.model-hint, .model-question, label) span[lang] + span[lang] {
+  display: block;
+  margin: .3em 0 0;
 }
-@media (max-height: 30rem) and (min-width: 35rem) {
+html[data-lang="both"] .model-inspector :is(button, .model-lab) span[lang] + span[lang] { margin: 0; }
+@media (max-width: 760px) and (orientation: portrait), (max-width: 559px) {
   .model-inspector[open] {
-    grid-template-rows: auto 1fr;
-    grid-template-columns: minmax(15rem, 32%) minmax(0, 1fr);
-    column-gap: .75rem;
+    grid-template-rows: max-content minmax(210px, 1fr) max-content;
+    grid-template-columns: minmax(0, 1fr);
+    background: radial-gradient(ellipse at 50% 28%, #102739, #050b16);
   }
-  .model-head { grid-area: 1 / 1; }
-  .model-close { position: absolute; right: var(--gutter); top: var(--gutter); z-index: 1; }
-  .model-stage { grid-area: 1 / 2 / -1 / -1; margin-right: 44px; }
-  .model-tools { align-self: end; }
-  .model-hint { text-align: left; font-size: .8rem; }
-  .model-bar { grid-template-columns: auto 1fr auto; padding: .5rem; font-size: .8rem; gap: .45rem; }
-  .model-actions { grid-column: 1 / -1; border: 0; padding: 0; justify-content: center; }
-  .model-actions .model-reset { padding-inline: .55rem; gap: .3rem; }
-  .model-inspector[data-state="poster"] .model-stage { margin-bottom: 2rem; }
+  .model-stage { grid-area: 2 / 1; position: relative; top: 0; min-height: 210px; }
+  html[data-lang="both"] .model-head h2 span[lang] + span[lang] { display: block; margin-left: 0; }
+  .model-tools, .model-recovery {
+    grid-area: 3 / 1;
+    width: min(100%, 30rem);
+    justify-self: center;
+    padding: .5rem 0 0;
+  }
+  .model-question { font-size: 1.04rem; }
+  .model-choices { gap: 6px; font-size: .875rem; margin-top: .7rem; }
+  .model-choices button:not([hidden]) { padding: .38em .45em; flex: 1 1 4em; }
+  html[data-lang="both"] .model-choices button { display: grid; justify-items: center; }
+  .model-bar { margin-top: .8rem; }
+  .model-actions { margin-top: .55rem; padding-top: .75rem; }
+  .model-hint { margin-bottom: .25rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .model-inspector[open] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 47%);
+    grid-template-rows: max-content 1fr;
+    gap: 0 14px;
+  }
+  .model-head { grid-column: 2; }
+  .model-head h2 { font-size: 1.16rem; }
+  .model-stage { grid-row: 1 / -1; height: calc(100dvh - 2 * var(--gutter)); }
+  .model-question { font-size: 1rem; }
+  .model-caption { font-size: .84rem; }
+  .model-choices, .model-bar { margin-top: .65rem; }
+  .model-choices button:not([hidden]) { padding-inline: .4em; }
+  .model-tools { padding: 8px 44px 0 0; }
 }

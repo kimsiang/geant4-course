@@ -4,9 +4,12 @@
   'use strict';
   const figure = document.querySelector('.telescope');
   if (!figure) return;
-  const canvas = figure.querySelector('canvas');
+  let canvas = figure.querySelector('canvas');
   const toggle = figure.querySelector('.beam-toggle');
   const inspect = figure.querySelector('.open-model');
+  const retry = document.createElement('span');
+  retry.setAttribute('aria-live', 'polite');
+  toggle.append(retry);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const saveData = navigator.connection && navigator.connection.saveData;
   let paused = reduce.matches || saveData;
@@ -15,11 +18,24 @@
   let frame = 0;
   let elapsed = 0;
   let last = 0;
-  let render;
+  let context;
+  let animation;
+  let failed = false;
+  let loading = false;
 
   function label() {
-    const name = paused ? G4C.t('Play muon animation', '播放缪子动画') :
+    let name = paused ? G4C.t('Play muon animation', '播放缪子动画') :
       G4C.t('Pause muon animation', '暂停缪子动画');
+    toggle.classList.toggle('retry', failed);
+    toggle.setAttribute('aria-busy', String(loading));
+    retry.hidden = !failed;
+    if (failed) {
+      const action = loading ? { en: 'Loading animation…', zh: '正在加载动画…' } :
+        { en: 'Retry animation', zh: '重试动画' };
+      const markup = G4C.bi(action);
+      if (retry.innerHTML !== markup) retry.innerHTML = markup;
+      name = G4C.t(action.en, action.zh);
+    }
     toggle.setAttribute('aria-label', name);
     toggle.title = name;
     toggle.classList.toggle('paused', !!paused);
@@ -30,23 +46,31 @@
     if (now - last < 1000 / 30 - 1) return;
     elapsed += Math.min(now - last, 100);
     last = now;
-    render(elapsed);
+    animation.draw(elapsed);
   }
 
   function sync() {
     cancelAnimationFrame(frame);
     label();
-    if (!render || paused || !visible || inspecting || document.hidden) return;
+    if (!animation || paused || !visible || inspecting || document.hidden) return;
     last = performance.now();
     frame = requestAnimationFrame(animate);
   }
 
   function fallback() {
     cancelAnimationFrame(frame);
-    render = null;
-    toggle.hidden = true;
-    inspect.hidden = true;
+    if (animation) animation.dispose();
+    animation = null;
+    context = null;
+    loading = false;
+    failed = true;
     canvas.hidden = true;
+    // A lost context may never be restored. Retry with a fresh overlay and
+    // keep both the rendered poster and the focused button in place.
+    const replacement = canvas.cloneNode(false);
+    canvas.replaceWith(replacement);
+    canvas = replacement;
+    label();
   }
 
   function build(THREE, context) {
@@ -153,39 +177,55 @@
       renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
       draw(elapsed);
     }
-    if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
+    const observer = 'ResizeObserver' in window && new ResizeObserver(resize);
+    if (observer) observer.observe(canvas);
     else window.addEventListener('resize', resize);
     resize();
-    return draw;
+    return {
+      draw,
+      dispose() {
+        if (observer) observer.disconnect();
+        else window.removeEventListener('resize', resize);
+        renderer.dispose();
+      }
+    };
   }
 
-  let started = false;
   async function start() {
-    if (started) return;
-    started = true;
+    if (animation || loading) return;
+    const overlay = canvas;
     try {
-      const options = { alpha: true, powerPreference: 'low-power' };
-      const context = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
-      if (!context) return fallback();
-      canvas.addEventListener('webglcontextlost', fallback);
-      inspect.hidden = false;
-      toggle.hidden = false;
-      label();
-      if (paused) {
-        // A reduced-motion visit can inspect the poster without downloading Three.js.
-        await new Promise(resolve => toggle.addEventListener('click', resolve, { once: true }));
+      if (!context) {
+        const options = { alpha: true, powerPreference: 'low-power' };
+        context = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
+        if (!context) return;
+        canvas.addEventListener('webglcontextlost', () => {
+          if (canvas === overlay) fallback();
+        }, { once: true });
+        inspect.hidden = false;
+        toggle.hidden = false;
       }
+      // Defer the download until Play when reduced motion or data saving is on.
+      if (paused && !failed) return;
+      loading = true;
+      label();
       const THREE = await EVD.loadThree();
-      if (context.isContextLost()) return;
-      render = build(THREE, context);
+      if (canvas !== overlay) return;
+      if (context.isContextLost()) return fallback();
+      canvas.hidden = false;
+      animation = build(THREE, context);
+      loading = false;
+      failed = false;
       sync();
     } catch (error) {
-      fallback();
+      if (canvas === overlay) fallback();
     }
   }
 
   toggle.addEventListener('click', () => {
+    if (failed) return start();
     paused = !paused;
+    if (!paused) start();
     sync();
   });
   if (reduce.addEventListener) reduce.addEventListener('change', () => {
@@ -203,11 +243,12 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(entries => {
       visible = entries[0].isIntersecting;
-      if (visible) start();
+      if (visible && !failed) start();
       sync();
     }).observe(figure);
   } else {
     visible = true;
     start();
+    sync();
   }
 })();

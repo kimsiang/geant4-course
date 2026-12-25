@@ -10,6 +10,64 @@
   margin-inline: auto;
 }
 .is-home .course-intro { max-width: none; padding-inline: max(var(--gutter), (100% - var(--bench-width)) / 2 + var(--gutter)); }
+.intro-copy { container-type: inline-size; }
+.resume-handoff:not([hidden]) {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  color: #b6c9de;
+  font: 460 .88rem/1.45 var(--sans);
+}
+.resume-handoff button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ice);
+  font: inherit;
+  font-weight: 620;
+  text-align: start;
+  cursor: pointer;
+}
+.resume-handoff button:hover { text-decoration: underline; text-underline-offset: .25em; }
+.resume-handoff [lang] { display: block; }
+.resume-handoff input {
+  width: min(100%, 30rem);
+  min-width: 0;
+  min-height: 44px;
+  padding: .5rem .7rem;
+  border: 1px solid #8da7be;
+  border-radius: 7px;
+  color: #eff6ff;
+  background: var(--night);
+  font: 1rem/1.5 var(--sans);
+}
+.intro-actions:has(.resume-handoff:not([hidden])) + .course-facts { margin-top: 14px; }
+@container (max-width: 25rem) {
+  .intro-actions:has(.resume-handoff:not([hidden])) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(8.25rem, 100%), 1fr));
+    row-gap: 6px;
+  }
+  .resume-handoff:not([hidden]) { display: contents; }
+  .resume-handoff button { justify-content: center; }
+  .resume-handoff :is(input, #position-status), #resume { grid-column: 1 / -1; }
+  #position-status { text-align: center; }
+  .lab-hero .intro-actions:has(.resume-handoff:not([hidden])) .intro-outline {
+    padding: 0;
+    min-height: 44px;
+    font-size: .88rem;
+    background: transparent;
+    border-color: transparent;
+    text-decoration: underline;
+    text-underline-offset: .25em;
+  }
+}
 .course-facts {
   display: flex;
   align-items: center;

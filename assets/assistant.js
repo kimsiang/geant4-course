@@ -48,20 +48,44 @@
   function ls(op, k, v) { try { return op === 'get' ? localStorage.getItem(k) : op === 'set' ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { return null; } }
   function ss(op, k, v) { try { return op === 'get' ? sessionStorage.getItem(k) : op === 'set' ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) { return null; } }
   var cfg = (function () { var c = null; try { c = JSON.parse(ls('get', CFG_KEY) || 'null'); } catch (e) { /* ignore */ } return Object.assign({ provider: 'anthropic', model: '', base: '', remember: false }, c || {}); })();
-  var memKey = ss('get', KEY_KEY) || (cfg.remember ? ls('get', KEY_KEY) : null) || '';
   function prov() { return PROVIDERS[cfg.provider] || PROVIDERS.anthropic; }
   function model() { return cfg.model || prov().model; }
   function base() { return cfg.base || prov().base; }
-  function ready() { return !!memKey && !!model(); }
+  function validEndpoint(provider, url) {
+    try {
+      var parsed = new URL(url);
+      return !parsed.username && !parsed.password && ALLOWED_HOSTS.includes(parsed.hostname) &&
+        parsed.origin === new URL(provider.base).origin;
+    } catch (e) { return false; }
+  }
+  // Settings are shared across tabs. A tab's saved key may belong to a different provider.
+  var needsKey = false;
+  function restoreKey() {
+    var saved = (cfg.remember ? ls : ss)('get', KEY_KEY);
+    if (!saved) return '';
+    try {
+      var record = JSON.parse(saved);
+      if (record.provider === cfg.provider && record.origin === new URL(prov().base).origin &&
+          typeof record.key === 'string') return record.key;
+    } catch (e) { /* Legacy keys have no provider binding. */ }
+    needsKey = true;
+    return '';
+  }
+  var memKey = restoreKey();
+  function ready() { return !!memKey && !!model() && validEndpoint(prov(), base()); }
   function saveCfg(c, key) {
+    if (c.provider !== cfg.provider) memKey = '';
     cfg = Object.assign(cfg, c);
     ls('set', CFG_KEY, JSON.stringify({ provider: cfg.provider, model: cfg.model, base: cfg.base, remember: cfg.remember }));
     if (key !== undefined) memKey = key;
     ss('remove', KEY_KEY); ls('remove', KEY_KEY);
-    if (memKey) { if (cfg.remember) ls('set', KEY_KEY, memKey); else ss('set', KEY_KEY, memKey); }
+    needsKey = false;
+    if (memKey) {
+      var record = { provider: cfg.provider, origin: new URL(prov().base).origin, key: memKey };
+      (cfg.remember ? ls : ss)('set', KEY_KEY, JSON.stringify(record));
+    }
   }
-  function forget() { memKey = ''; ss('remove', KEY_KEY); ls('remove', KEY_KEY); }
-  function hostOf(u) { try { var x = new URL(u); return x.protocol === 'https:' ? x.hostname : ''; } catch (e) { return ''; } }
+  function forget() { memKey = ''; needsKey = false; ss('remove', KEY_KEY); ls('remove', KEY_KEY); }
 
   /* ---------------- helpers ---------------- */
   function icon(n) { return '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-' + n + '"/></svg>'; }
@@ -133,20 +157,20 @@
   /* ---------------- network: the only place the key is used ---------------- */
   var ctl = null;
   function ask(sys, msgs) {
-    var p = prov(), b = base(), h = hostOf(p.kind === 'anthropic' ? p.base : b);
-    if (!h || ALLOWED_HOSTS.indexOf(h) < 0) return Promise.reject(new Error(t('This endpoint is not on the course allow-list (HTTPS only).', '该接口不在课程允许列表中（仅限 HTTPS）。')));
+    var p = prov(), b = base(), requestKey = memKey;
+    if (!ready()) return Promise.reject(new Error(t('Check your provider and key.', '请检查服务商和 Key。')));
     ctl = new AbortController(); var timer = setTimeout(function () { ctl.abort(); }, 90000);
     var req;
     if (p.kind === 'anthropic') {
       req = fetch(p.base + '/v1/messages', {
-        method: 'POST', signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
-        headers: { 'content-type': 'application/json', 'x-api-key': memKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        method: 'POST', signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+        headers: { 'content-type': 'application/json', 'x-api-key': requestKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
         body: JSON.stringify({ model: model(), max_tokens: 1200, system: sys, messages: msgs })
       });
     } else {
       req = fetch(b.replace(/\/+$/, '') + '/chat/completions', {
-        method: 'POST', signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + memKey },
+        method: 'POST', signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + requestKey },
         body: JSON.stringify({ model: model(), max_tokens: 1200, temperature: 0.3, messages: [{ role: 'system', content: sys }].concat(msgs) })
       });
     }
@@ -155,7 +179,7 @@
         var body = null; try { body = JSON.parse(txt); } catch (e) { /* not JSON */ }
         if (!r.ok) {
           var m = body && (body.error && (body.error.message || body.error.type) || body.message) || ('HTTP ' + r.status);
-          m = String(m).split(memKey).join('•••').slice(0, 300);          /* never echo the key */
+          m = String(m).split(requestKey).join('•••').slice(0, 300);          /* never echo the key */
           if (r.status === 401 || r.status === 403) m = t('The provider rejected the key (', '服务商拒绝了该 Key（') + r.status + '). ' + m;
           throw new Error(m);
         }
@@ -208,7 +232,15 @@
     d.body.appendChild(panel);
     var sel = panel.querySelector('[data-f="provider"]');
     sel.innerHTML = Object.keys(PROVIDERS).map(function (k) { return '<option value="' + k + '">' + esc(PROVIDERS[k].label) + '</option>'; }).join('');
-    sel.addEventListener('change', function () { var p = PROVIDERS[sel.value]; panel.querySelector('[data-f="model"]').value = p.model; panel.querySelector('[data-f="base"]').value = p.kind === 'openai' ? p.base : ''; panel.querySelector('.ai-base').hidden = p.kind !== 'openai'; panel.querySelector('[data-f="key"]').placeholder = p.keyHint; });
+    sel.addEventListener('change', function () {
+      var p = PROVIDERS[sel.value];
+      panel.querySelector('[data-f="model"]').value = p.model;
+      panel.querySelector('[data-f="base"]').value = p.kind === 'openai' ? p.base : '';
+      panel.querySelector('.ai-base').hidden = p.kind !== 'openai';
+      var input = panel.querySelector('[data-f="key"]');
+      input.value = '';
+      input.placeholder = p.keyHint;
+    });
     panel.addEventListener('click', function (e) {
       if (e.target === panel || e.target.closest('[data-ai-close]')) close();
       if (e.target.closest('[data-ai-settings]')) showSettings(true);
@@ -221,15 +253,36 @@
       e.preventDefault();
       var f = function (n) { return panel.querySelector('[data-f="' + n + '"]'); }, p = PROVIDERS[f('provider').value];
       var b = p.kind === 'openai' ? (f('base').value.trim() || p.base) : '';
-      if (b && ALLOWED_HOSTS.indexOf(hostOf(b)) < 0) { note(t('That endpoint is not allowed: use HTTPS and a provider from the list.', '该接口不被允许：请使用 HTTPS 和列表中的服务商。')); return; }
+      if (b && !validEndpoint(p, b)) {
+        note(t('Use the selected provider’s HTTPS address.', '请使用所选服务商的 HTTPS 地址。'));
+        f('base').focus();
+        return;
+      }
       saveCfg({ provider: f('provider').value, model: f('model').value.trim(), base: b === p.base ? '' : b, remember: f('remember').checked }, f('key').value.trim() || undefined);
-      f('key').value = ''; showSettings(false);
+      f('key').value = '';
+      if (!ready()) {
+        note(t('Enter a key for this provider.', '请输入该服务商的 Key。'));
+        f('key').focus();
+        return;
+      }
+      showSettings(false);
+      render();
     });
     panel.querySelector('.ai-form').addEventListener('submit', function (e) { e.preventDefault(); send(); });
     panel.querySelector('#ai-in').addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel && !panel.hidden) close(); });
   }
-  function note(msg) { var c = panel.querySelector('.ai-chat'), p = d.createElement('p'); p.className = 'ai-note'; p.textContent = msg; (panel.querySelector('.ai-settings').hidden ? c : panel.querySelector('.ai-settings')).appendChild(p); }
+  function note(msg) {
+    var settings = panel.querySelector('.ai-settings');
+    var notice = settings.querySelector('.ai-note');
+    if (!notice) {
+      notice = d.createElement('p');
+      notice.className = 'ai-note';
+      notice.setAttribute('role', 'status');
+      settings.querySelector('[data-f="key"]').closest('label').after(notice);
+    }
+    notice.textContent = msg;
+  }
   function showSettings(on) {
     var s = panel.querySelector('.ai-settings'), f = function (n) { return panel.querySelector('[data-f="' + n + '"]'); };
     s.hidden = !on; panel.querySelector('.ai-form').hidden = on; panel.querySelector('.ai-chat').hidden = on; panel.querySelector('.ai-ctx').hidden = on;
@@ -238,12 +291,13 @@
       f('provider').value = cfg.provider; var p = prov();
       f('model').value = model(); f('base').value = p.kind === 'openai' ? base() : ''; s.querySelector('.ai-base').hidden = p.kind !== 'openai';
       f('remember').checked = !!cfg.remember; f('key').value = ''; f('key').placeholder = memKey ? t('saved · leave empty to keep', '已保存 · 留空则保留') : p.keyHint;
+      if (needsKey) note(t('Please re-enter your key to confirm the provider.', '请重新输入 Key 以确认服务商。'));
       f('provider').focus();
     } else panel.querySelector('#ai-in').focus();
     if (on) return;
     renderCtx();
   }
-  function convKey() { return location.pathname + '#' + (state.sec ? state.sec.id : '') + ':' + state.mode; }
+  function convKey() { return cfg.provider + ':' + location.pathname + '#' + (state.sec ? state.sec.id : '') + ':' + state.mode; }
   function renderCtx() {
     var ctx = panel.querySelector('.ai-ctx'), txt = state.sec ? sectionText(state.sec) : '';
     var files = state.sec ? state.sec.querySelectorAll('pre[data-src]').length : 0;
