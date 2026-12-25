@@ -221,7 +221,31 @@ select { font: 400 0.92rem var(--sans); color: var(--fg); background: var(--pane
 .panels > * { min-width: 0; padding: 14px; }
 .panels > * + * { border-left: 1px solid var(--rule); }
 @media (max-width: 760px) { .panels > * + * { border-left: 0; border-top: 1px solid var(--rule); } }
-.panels canvas { display: block; width: 100%; max-width: 100%; }
+/* ROOT-style plots keep their labels in reading order, outside the data. */
+.panels canvas { display: block; width: 100%; max-width: 100%; min-height: 11rem; }
+.plot-y, .plot-notes {
+  font: 500 .875rem/1.45 var(--sans);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.plot-y { margin-block: .5rem .125rem; }
+.plot-y + canvas { margin-top: 0 !important; }
+.plot-notes { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .875rem; }
+.plot-x, .plot-key, .plot-name { flex-basis: 100%; }
+.plot-x { text-align: right; }
+.plot-key::before {
+  content: ""; display: inline-block; width: 1.5em; margin-right: .5em;
+  vertical-align: middle; border-top: 2px solid var(--symbol, var(--fg));
+}
+.plot-key.model { --symbol: var(--neu); }
+.plot-key.dotted::before, .plot-key.model::before { border-top-style: dashed; }
+.plot-key.pos { --symbol: var(--pos); }
+.plot-key.neg { --symbol: var(--neg); }
+.plot-key.point::before {
+  width: .5em; height: .5em; background: var(--neu); border: 0; border-radius: 50%;
+}
+.plot-name, .plot-value { font-family: var(--mono); }
+.plot-name { border-top: 1px solid var(--rule); padding-top: .45rem; margin-top: .25rem; }
 .panel-title { font: 600 .875rem/1.4 var(--sans); color: var(--muted); margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
 /* toy-model label */

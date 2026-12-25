@@ -147,19 +147,16 @@
   function drawCurve() {
     var P = st.P, pts = st.curve.slice();
     var std = P.B === 1.5 && Math.abs(P.sig - 50e-6) < 1e-9 && Math.abs(P.tsi - 300e-6) < 1e-9 && P.method === 'two';
-    G.loglog(el('w7-curve'), {
+    var plot = G.loglog(el('w7-curve'), {
       xlo: 0.3, xhi: 200, ylo: 1e-4, yhi: 1, pts: pts,
       line: function (pp) { var d = KC * P.B / pp, m = Math.SQRT2 * P.sig / Math.sqrt(0.08) / d, s = Math.sqrt(4 * Math.pow(highland(pp, P.tsi / X0_SI), 2) + Math.pow(highland(pp, 1.2 / X0_AIR), 2)) / d; return Math.sqrt(m * m + s * s); },
       xlabel: 'p [GeV/c]', ylabel: 'σ_p / p', lineLabel: G.t('measurement ⊕ scattering', '测量 ⊕ 散射')
     });
     el('w7-g4note').hidden = !std;
-    if (std) {
-      var c = el('w7-curve'), x = c.getContext('2d');
-      /* overlay Geant4 points in green squares (same axes as G.loglog) */
-      var w = c.clientWidth, h = c.clientHeight, L = 50, R = w - 12, T = 10, B = h - 32;
-      var X = function (v) { return L + (Math.log10(v) - Math.log10(0.3)) / (Math.log10(200) - Math.log10(0.3)) * (R - L); };
-      var Y = function (v) { return B - (Math.log10(v) + 4) / 4 * (B - T); };
-      x.fillStyle = G.css('--neu'); G4RES.forEach(function (q) { x.fillRect(X(q[0]) - 4, Y(q[1]) - 4, 8, 8); });
+    if (std && plot) {
+      // Use the same transform as the points, including the measured axis margins.
+      plot.x.fillStyle = G.css('--neu');
+      G4RES.forEach(function (q) { plot.x.fillRect(plot.X(q[0]) - 4, plot.Y(q[1]) - 4, 8, 8); });
     }
   }
   function drawAll() { drawDisplay(); drawHist(); drawCurve(); }
