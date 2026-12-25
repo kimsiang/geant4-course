@@ -27,7 +27,7 @@
 html[data-lang="both"] #s-toy .btns button [lang="zh-Hans"] { display: block; margin-top: 6px; }
 html[data-lang="both"] .planner legend span + span::before { content: " / "; }
 #w12-kind { min-width: 0; min-height: 44px; font-size: .875rem; padding: 6px; }
-#w12-plot { min-height: 210px; }
+#w12-plot { min-height: max(210px, 11rem); }
 .planner-key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0; font-size: .875rem; }
 .planner-key > span { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .planner-key > span::before { content: ""; width: 20px; border-top: 2px solid var(--hist); }
@@ -203,16 +203,17 @@ A boundless topic ("study every aspect of muon detectors") can never
             <span class="floor"><span lang="en">Systematic floor</span><span lang="zh-Hans">系统误差下限</span></span>
             <span class="target"><span lang="en">Target</span><span lang="zh-Hans">目标</span></span>
           </div>
+          <p class="cap"><span lang="en">For efficiency, the planner shows the statistical and total curves only where at least 10 passes and 10 misses are expected. This is a rule of thumb for using a symmetric uncertainty.</span><span lang="zh-Hans">估算效率时，只有预计通过和未通过的事例各至少 10 个，才绘制统计和总不确定度曲线。这是使用对称不确定度的经验条件。</span></p>
           <div class="verbose"><pre id="w12-out"></pre></div>
         </div>
       </div>
       <h3 class="bi" style="margin-top:36px"><span lang="en">Muography exposure estimate</span><span lang="zh-Hans">缪子成像曝光估算</span></h3>
-      <p lang="en" style="color:var(--muted);max-width:64ch">For one line-of-sight bin: N = I(θ) · A · ΔΩ · T · transmission, with I(θ) = I<sub>v</sub> cos²θ. The void's signal is a fractional excess ΔN/N. A systematic that does not cancel (flux model, rock density) caps the significance. An estimate for a proposal, not a simulation: take the transmission from your own Geant4 run or the range table.</p>
-      <p lang="zh-Hans" style="color:var(--muted);max-width:64ch">对一个视线方向的 bin：N = I(θ) · A · ΔΩ · T · 透射率，I(θ) = I<sub>v</sub> cos²θ。空洞的信号是一个相对超出 ΔN/N。不能相消的系统误差（通量模型、岩石密度）会封顶显著性。这是写提案用的估算，不是模拟：透射率请取自你自己的 Geant4 运行或射程表。</p>
+      <p lang="en" style="color:var(--muted);max-width:64ch">For one angular bin, N = I<sub>v</sub> cos²θ · A<sub>⊥</sub> · ΔΩ · T · transmission. Enter the area projected perpendicular to the ray. A horizontal detector of area A presents A<sub>⊥</sub> = A cos θ. At 60°, enter 0.5 m² for a 1 m² horizontal detector. The projection is separate from the cos²θ intensity law. Use your simulated transmission or the range table. Flux and density uncertainties can limit the significance of a void signal ΔN/N.</p>
+      <p lang="zh-Hans" style="color:var(--muted);max-width:64ch">单个角度区间内，N = I<sub>v</sub> cos²θ · A<sub>⊥</sub> · ΔΩ · T · 透射率。请输入探测器在垂直于射线的平面上的投影面积。面积为 A 的水平探测器对应 A<sub>⊥</sub> = A cos θ。天顶角为 60° 时，1 m² 的水平探测器应填 0.5 m²。面积投影与强度的 cos²θ 角分布是两个独立因素。请用模拟或射程表估算透射率。通量和密度的不确定度会限制空洞信号 ΔN/N 的显著性。</p>
       <div class="controls" style="margin-top:12px">
         <label class="ctl" for="w12m-th"><span class="ctl-row"><span lang="en">zenith angle θ</span><span lang="zh-Hans">天顶角 θ</span><output id="w12m-th-out" for="w12m-th">60°</output></span><input id="w12m-th" type="range" min="0" max="80" step="1" value="60"></label>
         <label class="ctl" for="w12m-tr"><span class="ctl-row"><span lang="en">transmission through the rock</span><span lang="zh-Hans">岩石透射率</span><output id="w12m-tr-out" for="w12m-tr">5%</output></span><input id="w12m-tr" type="range" min="-4" max="0" step="0.05" value="-1.3"></label>
-        <label class="ctl" for="w12m-a"><span class="ctl-row"><span lang="en">detector area</span><span lang="zh-Hans">探测器面积</span><output id="w12m-a-out" for="w12m-a">1 m²</output></span><input id="w12m-a" type="range" min="0.1" max="10" step="0.1" value="1"></label>
+        <label class="ctl" for="w12m-a"><span class="ctl-row"><span lang="en">area perpendicular to ray (A⊥)</span><span lang="zh-Hans">垂直于射线的投影面积（A⊥）</span><output id="w12m-a-out" for="w12m-a">1 m²</output></span><input id="w12m-a" type="range" min="0.1" max="10" step="0.1" value="1"></label>
         <label class="ctl" for="w12m-dw"><span class="ctl-row"><span lang="en">solid angle of one bin</span><span lang="zh-Hans">单个 bin 的立体角</span><output id="w12m-dw-out" for="w12m-dw">0.010 sr</output></span><input id="w12m-dw" type="range" min="0.001" max="0.05" step="0.001" value="0.01"></label>
         <label class="ctl" for="w12m-d"><span class="ctl-row"><span lang="en">exposure</span><span lang="zh-Hans">曝光时间</span><output id="w12m-d-out" for="w12m-d">30 d</output></span><input id="w12m-d" type="range" min="1" max="365" step="1" value="30"></label>
         <label class="ctl" for="w12m-x"><span class="ctl-row"><span lang="en">void signal ΔN/N</span><span lang="zh-Hans">空洞信号 ΔN/N</span><output id="w12m-x-out" for="w12m-x">10%</output></span><input id="w12m-x" type="range" min="1" max="50" step="1" value="10"></label>
