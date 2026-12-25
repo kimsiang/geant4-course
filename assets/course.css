@@ -291,7 +291,7 @@ html[data-lang="both"] .review [lang="zh-Hans"] { display: block; grid-column: 2
 .fig video { width: 100%; aspect-ratio: 4 / 5; }
 .fig figcaption { font: 400 0.76rem/1.5 var(--mono); color: var(--muted); margin-top: 8px; max-width: 72ch; }
 .share { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
-@media (max-width: 760px) { .share { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .share { grid-template-columns: minmax(0, 1fr); } }
 
 /* pager */
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--frame); margin-top: 8px; }
@@ -389,10 +389,12 @@ html[data-lang="both"] .evd :is(.evd-hud,.evd-tag) [lang="zh-Hans"]::before { co
   gap: 8px; padding: 10px 12px; border-block: 1px solid var(--display-rule);
 }
 .evd-ctl button {
+  overflow-wrap: anywhere;
   font: 550 .87rem/1.35 var(--sans); color: var(--display-fg); background: transparent;
   border: 1px solid var(--display-det); padding: 5px 8px; min-height: 44px; border-radius: 6px; cursor: pointer;
 }
 .evd-ctl button[aria-pressed="true"] { background: var(--display-fg); color: var(--display-bg); }
+.evd-demo { grid-column: 1 / -1; }
 .evd-ctl button:hover { border-color: var(--display-fg); }
 .evd-ctl button:focus-visible { outline: 2px solid var(--hit); outline-offset: 2px; }
 html[data-lang="both"] .evd-ctl [lang="zh-Hans"] { display: block; }

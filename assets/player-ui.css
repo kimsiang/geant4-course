@@ -427,9 +427,23 @@ html[data-lang="both"] .player :is(.q-retry, .score) [lang="zh-Hans"] { display:
   .player .step-head::before, .player .step-head .done { white-space: normal; }
 }
 
-.player :is(.step-head, [id^="fix-"], #ask-setup) {
+.player :is(.step-head, .week-prep, [id^="fix-"], #ask-setup) {
   scroll-margin-top: 4px;
 }
+.week-prep {
+  margin-block: 1.5rem;
+  padding: clamp(16px, 3cqi, 24px);
+  border-radius: var(--r-l);
+  background: color-mix(in srgb, var(--reader-teal) 7%, var(--reader-paper));
+}
+.week-prep h3 { color: var(--reader-teal); margin-top: 0; }
+.week-prep .plan-toggle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+}
+.week-prep .plan-toggle span { grid-column: 2; }
+.week-prep input { flex: none; }
 .player .project-plan {
   display: flex;
   flex-wrap: wrap;

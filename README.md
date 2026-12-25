@@ -259,7 +259,8 @@ Each script's docstring says which run output it reads. Weeks 1, 11 and 12 need 
 
 - **SVG figures:** edit `tools/svgfigs.py`, then run `python3 tools/figures.py`. It replaces everything between the `<!-- fig:NAME -->` markers on each page and can be run any number of times. Where each figure goes is set by `PLAN` in `figures.py`.
 - **Event displays:** each scene is one `EVD.scene('name', {...})` block in `assets/evd-scenes.js`. A scene has a `build()` that draws the detector and an `event(i)` that returns tracks (point lists with start and end times) and hits (position and time). The engine in `assets/evdisplay.js` handles the timeline, bloom, HUD, controls and fallbacks. Captions, with each scene's stated approximations, live in the `EVD` dictionary in `tools/figures.py`.
-- **Fallback GIFs** (`media/evd-*.gif`) were recorded from the live displays in headless Chromium, 60 frames per scene. Record them again after changing a scene.
+- **Event checks**. Run `node tools/check_events.js` to replay the seeded telescope, muography and coincidence displays and check the readouts against the simulated tracks and pulse shapes.
+- **Fallback GIFs** (`media/evd-*.gif`) were recorded from the live displays in headless Chromium, 60 frames per scene. After changing one of these three scenes, run `python3 tools/record_events.py muography w01 w05` with Playwright, Chromium and FFmpeg. The recorder accepts individual scene names and rebuilds the corresponding videos and posters.
 - **Recording previews**. After replacing any course GIF, run `python3 tools/prepare_recordings.py` with FFmpeg (libx264 and libwebp) to rebuild the silent MP4 clips and static event posters.
 
 ### Before a cohort starts

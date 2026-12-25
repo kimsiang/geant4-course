@@ -106,6 +106,18 @@
     this.btnPlay = el.querySelector('.evd-play');
     this.btnNext = el.querySelector('.evd-next');
     this.btnRot = el.querySelector('.evd-rot');
+    if (this.def && this.def.example) {
+      this.btnExample = document.createElement('button');
+      this.btnExample.type = 'button';
+      this.btnExample.className = 'evd-demo';
+      this.btnExample.disabled = true;
+      this.btnExample.innerHTML = bi({ en: 'Show a hit', zh: '查看击中示例' });
+      this.btnExample.addEventListener('click', function () {
+        self.toggleExample();
+        el.querySelector('[role="status"]').innerHTML = self.hudEl.innerHTML;
+      });
+      el.querySelector('.evd-ctl').append(this.btnExample);
+    }
     el.querySelector('.evd-tag').innerHTML = this.def ? this.def.tag : '';
     var caption = el.closest('figure').querySelector('figcaption [lang="zh-Hans"]');
     el.setAttribute('role', 'group');
@@ -315,12 +327,44 @@
   };
 
   /* ---------------------------------------------------------------- events and timeline */
-  Display.prototype.nextEvent = function () {
-    var self = this;
-    if (this.evGroup) {
-      this.scene.remove(this.evGroup);
-      this.evGroup.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  Display.prototype.discardGroup = function () {
+    this.scene.remove(this.evGroup);
+    this.evGroup.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+    });
+  };
+
+  // Suspend the actual sample so a demonstration cannot advance its random
+  // generator or counters. Returning restores the same frame, even on pause.
+  Display.prototype.toggleExample = function () {
+    // Make both flashes visible even when bilingual labels fill the stage.
+    this.labelsEl.style.visibility = this.savedSample ? '' : 'hidden';
+    if (this.savedSample) {
+      this.discardGroup();
+      this.evGroup = this.savedSample.group;
+      this.evGroup.visible = true;
+      this.E = this.savedSample.event;
+      this.t = this.savedSample.time;
+      this.savedSample = null;
+      this.btnExample.innerHTML = bi({ en: 'Show a hit', zh: '查看击中示例' });
+      this.updateHud(true);
+      this.render();
+    } else {
+      this.savedSample = { group: this.evGroup, event: this.E, time: this.t };
+      this.evGroup.visible = false;
+      this.evGroup = new THREE.Group();
+      this.scene.add(this.evGroup);
+      this.btnExample.innerHTML = bi({ en: 'Back to sample', zh: '返回抽样' });
+      this.prepareEvent(this.def.example());
+      if (this.userPaused) this.showStill();
     }
+  };
+
+  Display.prototype.nextEvent = function () {
+    if (this.savedSample) return this.toggleExample();
+    var self = this;
+    if (this.evGroup) this.discardGroup();
     this.labels = this.labels.filter(function (L) { if (L.owner === 'event') { L.el.remove(); return false; } return true; });
     this.evIndex++;
     this.evGroup = new THREE.Group(); this.scene.add(this.evGroup);
@@ -335,6 +379,11 @@
     this.evBuilding = true;
     var E = this.def.event(this.evIndex, Ae, this.state);
     this.evBuilding = false;
+    this.prepareEvent(E);
+  };
+
+  Display.prototype.prepareEvent = function (E) {
+    var self = this, g = this.evGroup;
     E.tracks = (E.tracks || []).map(function (T) { return self.makeTrack(T, g); });
     E.hits = (E.hits || []).map(function (H) { return self.makeHit(H, g); });
     E.hold = E.hold != null ? E.hold : 1.6;
@@ -405,10 +454,16 @@
 
   Display.prototype.updateHud = function (force) {
     if (!this.E || !this.E.hud) return;
-    var bucket = Math.floor(this.t * 10);
+    // Timed counters already cache their output per crossing. Select it on
+    // the exact frame of the hit, even if playback pauses on that frame.
+    var bucket = this.E.timed ? this.t : Math.floor(this.t * 10);
     if (!force && bucket === this.hudT) return;
     this.hudT = bucket;
-    this.hudEl.innerHTML = this.E.hud(this.t, this.state);
+    var html = this.E.hud(this.t, this.state);
+    if (html !== this.lastHud) {
+      this.lastHud = html;
+      this.hudEl.innerHTML = html;
+    }
   };
 
   Display.prototype.showStill = function () {

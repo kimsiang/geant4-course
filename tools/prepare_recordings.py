@@ -18,10 +18,10 @@ def encode(source, destination, options):
         temp.unlink(missing_ok=True)
 
 
-def main():
+def prepare(gifs):
     clips = MEDIA / "clips"
     clips.mkdir(exist_ok=True)
-    for gif in sorted(MEDIA.glob("*.gif")):
+    for gif in gifs:
         if gif.name.startswith("evd-"):
             # A developed event makes a more useful poster than an empty first frame.
             encode(gif, MEDIA / "stills" / (gif.stem + ".webp"),
@@ -40,4 +40,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    prepare(sorted(MEDIA.glob("*.gif")))

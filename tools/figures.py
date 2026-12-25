@@ -38,8 +38,8 @@ EVD = {
     "w01": (
         ("Your Monte Carlo, drawn ray by ray.", "把你的蒙特卡罗一条一条画出来。"),
         "3D animation: rays enter a two-layer telescope; some cross both layers and light them, the running efficiency is shown",
-        ("<b>TOY MODEL: the Week 1 Monte Carlo, drawn.</b> Two 30 × 30 cm layers 50 cm apart; directions uniform in cos θ over the downward hemisphere and entry points uniform on the upper layer, exactly as in telescope_transmission.py. Yellow: a layer crossed. The display keeps a running ε = k/N with its binomial uncertainty. Track colour (more μ⁺ than μ⁻) is decoration.",
-         "<b>玩具模型：把第 1 周的蒙特卡罗画出来。</b>两层 30 × 30 cm 的探测层相距 50 cm；方向在向下半球内按 cos θ 均匀抽样，入射点在上层均匀分布，与 telescope_transmission.py 完全相同。黄色：穿过了该层。显示屏实时给出 ε = k/N 及其二项分布不确定度。径迹颜色（μ⁺ 多于 μ⁻）仅作装饰。"),
+        ("<b>TOY MODEL: the Week 1 Monte Carlo, drawn.</b> Two 30 × 30 cm layers 50 cm apart; directions uniform in cos θ over the downward hemisphere and entry points uniform on the upper layer, exactly as in telescope_transmission.py. Yellow: a layer crossed. The random sample shows ε = k/N and the binomial standard uncertainty. If none or all cross, it gives a one-sided 95% confidence limit. Use “Show a hit” to see a crossing outside the sample. Track colour (more μ⁺ than μ⁻) is decoration.",
+         "<b>玩具模型：把第 1 周的蒙特卡罗画出来。</b>两层 30 × 30 cm 的探测层相距 50 cm；方向在向下半球内按 cos θ 均匀抽样，入射点在上层均匀分布，与 telescope_transmission.py 完全相同。黄色：穿过了该层。随机样本显示 ε = k/N 及其二项分布标准不确定度。全部穿过或全部未穿过时，显示 95% 单侧置信界限。点击“查看击中示例”可查看一个不计入样本的穿透事例。径迹颜色（μ⁺ 多于 μ⁻）仅作装饰。"),
     ),
     "w02": (
         ("Replay your own Geant4 events.", "回放你自己的 Geant4 事例。"),

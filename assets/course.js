@@ -852,9 +852,11 @@
         if ((wk === 8 || wk === 9) && G.optionalWeek(9)) nextW = G.weeks[10];
         var from = key === 'setup' && new URLSearchParams(location.search).get('from');
         if (from === 'w01-s1' || from === 'w01-s7') {
-          var number = from.slice(-1);
+          var back = from === 'w01-s1'
+            ? { en: 'Return to Week 1 · Step 1', zh: '返回第 1 周 · 第 1 步' }
+            : { en: 'Return to Week 1 · Geant4 setup', zh: '返回第 1 周 · Geant4 配置' };
           ctas += '<a class="btn-p" href="week01.html#step-' + from + '">' +
-            G.bi({ en: 'Return to Week 1 · Step ' + number, zh: '返回第 1 周 · 第 ' + number + ' 步' }) + icon('arrow-r') + '</a>';
+            G.bi(back) + icon('arrow-r') + '</a>';
         } else if (nextW) {
           ctas += '<a class="btn-p" href="' + nextW.file + '">' + G.bi({
             en: (wk || key === 'setup' ? 'Continue to Week ' : 'Start Week ') + nextW.n,
@@ -898,7 +900,13 @@
         heading.dataset.checkpoint = box.id;
         return true;
       });
-      var steps = checkpoints[item.id];
+      // Week 2 preparation keeps its old deep link outside the numbered Python steps.
+      var steps = checkpoints[item.id].slice();
+      var prep = q('.week-prep', item);
+      if (prep) {
+        prep.dataset.checkpoint = q('input[data-progress]', prep).id;
+        checkpoints[item.id].push(prep);
+      }
       if (!links[item.id] || steps.length < 2) return;
       var menu = d.createElement('details');
       menu.className = 'step-links';
@@ -1461,7 +1469,9 @@
       var resumeLabel = p.week ? { en: 'Resume week ' + p.week, zh: '继续第 ' + p.week + ' 周' } :
         lastV.key === 'primer' ? { en: 'Resume the primer', zh: '继续阅读入门背景' } :
           { en: 'Resume setup', zh: '继续配置' };
-      if (stepIndex >= 0 && lastV.key !== 'setup') {
+      if (stepIndex >= 0 && lastV.step === 'w01-s7') {
+        resumeLabel = { en: 'Resume Geant4 setup for Week 2', zh: '继续为第 2 周配置 Geant4' };
+      } else if (stepIndex >= 0 && lastV.key !== 'setup') {
         var lab = '';
         var labZh = '';
         if (it.id === 's-scatter') {

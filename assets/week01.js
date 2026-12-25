@@ -149,13 +149,17 @@
     el('r-N').textContent = st.N.toLocaleString('en');
     el('r-k').textContent = st.k.toLocaleString('en');
     el('r-e').textContent = fmt(e, 4);
-    el('r-s').textContent = st.k === 0 || st.k === st.N ? G.t('0 (formula fails)', '0（公式失效）') : fmt(s, 4);
+    var boundary = st.k === 0 || st.k === st.N;
+    var stat = el('r-s');
+    stat.previousElementSibling.innerHTML = boundary ? G.t('95% limit', '95% 置信界限') : 'σ<sub>ε</sub>';
+    stat.textContent = boundary ? window.EVD.transmissionLimit(st.k, st.N) : fmt(s, 4);
     el('r-rel').textContent = st.k > 0 && st.k < st.N ? (100 * s / e).toFixed(2) + ' %' : '—';
     el('r-ref').textContent = st.ref.toFixed(4);
     el('r-pull').textContent = isFinite(pull) ? (pull >= 0 ? '+' : '') + pull.toFixed(2) + ' σ' : '—';
     report(el('r-N').textContent + G.t(' simulated muons. ', ' 个模拟缪子。') +
       el('r-k').textContent + G.t(' crossed both layers. Transmission ', ' 个穿过两层。透射率 ') +
-      el('r-e').textContent + G.t(', standard uncertainty ', '，标准不确定度 ') + el('r-s').textContent);
+      el('r-e').textContent + (boundary ? G.t(', one-sided 95% limit ', '，95% 单侧置信界限 ') :
+        G.t(', standard uncertainty ', '，标准不确定度 ')) + stat.textContent);
     var row = el('r-pull').parentNode; row.classList.toggle('good', isFinite(pull) && Math.abs(pull) < 2); row.classList.toggle('bad', isFinite(pull) && Math.abs(pull) >= 3);
   }
   function drawPE() {
