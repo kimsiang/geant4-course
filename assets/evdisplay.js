@@ -21,20 +21,37 @@
   /* three.js r128 and its example add-ons, self-hosted under assets/vendor/three/ (MIT licence)
      so the displays work where public CDNs are slow or blocked */
   var VENDOR = 'assets/vendor/three/';
-  var LIBS = ['three.min.js', 'OrbitControls.js', 'CopyShader.js', 'LuminosityHighPassShader.js',
-    'EffectComposer.js', 'RenderPass.js', 'ShaderPass.js', 'UnrealBloomPass.js'].map(function (f) { return VENDOR + f; });
-  var libPromise = null;
+  var effects = ['CopyShader.js', 'LuminosityHighPassShader.js', 'EffectComposer.js',
+    'RenderPass.js', 'ShaderPass.js', 'UnrealBloomPass.js'];
+  var threePromise, orbitPromise, libPromise;
+
+  function importScript(file) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = VENDOR + file;
+      script.async = false;
+      script.crossOrigin = 'anonymous';
+      script.onload = function () { resolve(window.THREE); };
+      script.onerror = function () { reject(new Error('Could not load ' + file)); };
+      document.head.appendChild(script);
+    });
+  }
+
+  // The telescope, inspector and full event displays share one Three.js instance.
+  EVD.loadThree = function () {
+    if (!threePromise) threePromise = importScript('three.min.js');
+    return threePromise;
+  };
+  EVD.loadOrbit = function () {
+    if (!orbitPromise) orbitPromise = EVD.loadThree().then(function () { return importScript('OrbitControls.js'); });
+    return orbitPromise;
+  };
   function loadLibs() {
-    if (libPromise) return libPromise;
-    libPromise = LIBS.reduce(function (p, src) {
-      return p.then(function () {
-        return new Promise(function (res, rej) {
-          var s = document.createElement('script'); s.src = src; s.async = false; s.crossOrigin = 'anonymous';
-          s.onload = res; s.onerror = function () { rej(new Error('could not load ' + src)); };
-          document.head.appendChild(s);
-        });
-      });
-    }, Promise.resolve());
+    if (!libPromise) {
+      libPromise = effects.reduce(function (previous, file) {
+        return previous.then(function () { return importScript(file); });
+      }, EVD.loadOrbit());
+    }
     return libPromise;
   }
 

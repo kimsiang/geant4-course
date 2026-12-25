@@ -5,24 +5,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>From Track to Truth · Course preview</title>
 <meta name="description" content="Try a muon detector model, explore twelve bilingual Geant4 labs, and start your first telescope simulation.">
+<link rel="icon" href="media/brand/muon-lab.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/fonts/noto-sc.css">
 <link rel="stylesheet" href="assets/landing-ui.css">
+<link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/telescope.css">
+<link rel="stylesheet" href="assets/inspect.css">
 </head>
 <body>
 <a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="zh-Hans">跳到正文</span></a>
-<header><div class="wrap mast">
-  <a class="brand" href="index.html"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#173458"/><path d="M4 27 16 15 27 6M16 15l12 2" fill="none" stroke="#89d8ff" stroke-width="2"/><circle cx="16" cy="15" r="2.5" fill="#fafcff"/></svg><span>From Track to Truth</span></a>
+<header class="lab-bar"><div class="wrap mast">
+  <a class="lab-brand" href="index.html">
+    <img src="media/brand/muon-lab.svg" width="40" height="40" alt="">
+    <span>Geant4<span class="lab-name"> Muon Lab</span></span>
+  </a>
   <div class="switch" role="group" aria-label="Language / 语言"><button data-setlang="en" type="button">EN</button><button data-setlang="zh" type="button">中文</button><button data-setlang="both" type="button">EN+中</button></div>
 </div></header>
 <main id="main">
-  <section class="hero" aria-labelledby="h-hero"><div class="wrap hero-grid">
+  <section class="hero lab-hero" aria-labelledby="h-hero"><div class="wrap hero-grid">
     <div class="intro"><p class="byline">TDLI <span> / </span> <span lang="en">Muon Physics Group</span><span lang="zh-Hans">缪子物理团队</span></p>
-      <h1 id="h-hero"><span lang="en">Simulate a muon detector</span><span lang="zh-Hans">模拟一台<wbr><span class="term">缪子探测器</span></span></h1>
+      <h1 id="h-hero"><span lang="en">Simulate a <span class="title-accent">muon detector</span></span><span lang="zh-Hans">模拟一台<wbr><span class="term title-accent">缪子探测器</span></span></h1>
       <p class="lede"><span lang="en">In 12 bilingual Geant4 labs, follow a muon from its first track to a detector signal you can measure, model and defend.</span><span lang="zh-Hans">通过 12 个双语 Geant4 实验，从第一条缪子径迹出发，得到可以测量、建模并论证的探测器信号。</span></p>
       <div class="actions"><a class="start" href="week01.html#s-task"><span lang="en">Start the first lab</span><span lang="zh-Hans">开始第一个实验</span><span aria-hidden="true">→</span></a><a class="secondary" href="index.html#syllabus"><span lang="en">Browse the syllabus</span><span lang="zh-Hans">浏览课程大纲</span></a></div>
     </div>
-    <figure class="hero-art"><picture><source media="(min-width: 760px)" srcset="media/brand/w07.webp"><img src="media/brand/w07-800.webp" width="800" height="320" fetchpriority="high" alt=""></picture><figcaption><span><span class="swatch" aria-hidden="true"></span><span lang="en">Magnetic spectrometer</span><span lang="zh-Hans">磁谱仪</span></span><a href="week07.html"><span lang="en">Week 07</span><span lang="zh-Hans">第 07 周</span><span aria-hidden="true" class="arrow">↗</span></a></figcaption></figure>
+    <figure class="telescope" aria-labelledby="model-caption">
+      <div class="detector" role="img" aria-label="A muon leaves a bright hit in each of four detector layers." data-label-zh="缪子穿过四层探测器，在每层留下一个亮点。">
+        <img src="media/brand/telescope.webp" srcset="media/brand/telescope-840.webp 840w, media/brand/telescope.webp 1680w"
+          sizes="(max-width: 760px) 96vw, (max-width: 1460px) 51vw, 740px" width="1680" height="1400" fetchpriority="high" alt="">
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <figcaption>
+        <span id="model-caption"><span lang="en">Muon telescope · Illustrative model</span><span lang="zh-Hans">缪子望远镜 · 示意模型</span></span>
+        <div class="model-controls">
+          <button class="open-model" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5M12 12v10"/></svg>
+            <span><span lang="en">View in 3D</span><span lang="zh-Hans">三维查看</span></span>
+          </button>
+          <button class="beam-toggle" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 6v12M16 6v12"/><path class="play" d="M7 5v14l12-7Z"/></svg>
+          </button>
+        </div>
+      </figcaption>
+    </figure>
   </div></section>
   <section class="wrap experiment" aria-labelledby="h-demo"><div class="section-head">
     <h2 id="h-demo"><span lang="en">Try the detector</span><span lang="zh-Hans">试运行探测器</span></h2>
@@ -45,6 +70,7 @@
           <li><a href="week08.html"><span class="range"><span lang="en">Weeks 08–10</span><span lang="zh-Hans">第 08–10 周</span></span><span class="stage-copy"><strong><span lang="en">Build an experiment</span><span lang="zh-Hans">搭建实验</span></strong><span class="stage-desc"><span lang="en">Decode detector data in Python. On the spin-physics track, fit a transverse-field μSR signal.</span><span lang="zh-Hans">用 Python 解码探测器数据。在自旋物理方向，拟合横场 μSR 信号。</span></span></span><span aria-hidden="true" class="arrow">↗</span></a></li>
           <li><a href="week11.html"><span class="range"><span lang="en">Weeks 11–12</span><span lang="zh-Hans">第 11–12 周</span></span><span class="stage-copy"><strong><span lang="en">Validate the result</span><span lang="zh-Hans">验证结果</span></strong><span class="stage-desc"><span lang="en">Diagnose faults, benchmark the detector response and defend the uncertainty on your capstone result.</span><span lang="zh-Hans">诊断故障，对探测器响应做基准检验，并说明综合实验结果的不确定度。</span></span></span><span aria-hidden="true" class="arrow">↗</span></a></li>
     </ol>
+    <a class="spectrometer-link" href="week07.html"><span lang="en">Explore the magnetic spectrometer in Week 7</span><span lang="zh-Hans">探索第 7 周的磁谱仪</span> →</a>
   </section>
   <section class="wrap entry" id="join" aria-labelledby="h-join">
     <div><h2 id="h-join"><span lang="en">Before your first run</span><span lang="zh-Hans">第一次运行之前</span></h2><p><span lang="en">Week 1 needs Python and NumPy. For Week 2, set up Geant4 on Linux, macOS or Windows with WSL2. The primer introduces muons and detector physics if you are new to the subject.</span><span lang="zh-Hans">第 1 周需要 Python 和 NumPy。第 2 周需要在 Linux、macOS 或 Windows WSL2 上配置 Geant4。若你初学粒子物理，可先了解缪子和探测器的基础知识。</span></p>
@@ -54,6 +80,9 @@
 </main>
 <footer><div class="wrap"><span>TDLI · SJTU</span><a href="index.html"><span lang="en">Course home</span><span lang="zh-Hans">课程主页</span> →</a></div></footer>
 <script src="assets/course.js"></script>
+<script src="assets/evdisplay.js"></script>
+<script src="assets/telescope.js"></script>
+<script src="assets/inspect.js"></script>
 <script>
 /* Toy Monte Carlo: cosmic-ray muons through six 1 cm plastic scintillator planes.
    Energy loss per plane sampled from a Moyal distribution (Landau approximation),

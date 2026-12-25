@@ -496,11 +496,6 @@ svg.ic { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width
 .skip { position: absolute; left: -9999px; top: 8px; z-index: 100; background: var(--fg); color: var(--bg); padding: 10px 14px; border-radius: var(--r-s); font: 600 0.9rem var(--sans); text-decoration: none; }
 .skip:focus { left: 12px; }
 .logo { width: 30px; height: 30px; flex: none; }
-.logo-bg { fill: #10161B; }
-.logo-mu { stroke: #FF6369; stroke-width: 2.4; stroke-linecap: round; fill: none; }
-.logo-pos { stroke: #7D9BFF; stroke-width: 2.2; stroke-linecap: round; fill: none; }
-.logo-neu { stroke: #4FC98A; stroke-width: 2; stroke-linecap: round; fill: none; stroke-dasharray: 2.6 2.6; }
-.logo-v { fill: #F2D06B; }
 .pbar { display: block; width: 120px; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .pbar i { display: block; height: 100%; width: 0; background: var(--neu); border-radius: inherit; transition: width 0.5s ease; }
 .btn-p, .btn-s { display: inline-flex; align-items: center; gap: 8px; font: 600 0.95rem/1.2 var(--sans); padding: 11px 18px; border-radius: 8px; text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease; }
@@ -991,7 +986,6 @@ h1 { letter-spacing: -0.02em; }
 
 /* brand wordmark in the top bar */
 .brand .wm { font-weight: 700; letter-spacing: -0.01em; }
-.logo-bg { fill: var(--space) !important; }
 
 /* ---------- course home: full-bleed dark hero with the Blender render ---------- */
 .is-home .h-hero {
