@@ -84,7 +84,7 @@
     <p class="cmd">/vis/open TSG<span lang="en">event display</span><span lang="zh-Hans">事例显示</span></p>
     <div>
       <h2 id="h-evd" class="bi"><span lang="en">Six points, one bend, one momentum.</span><span lang="zh-Hans">六个点、一次弯折、一个动量。</span></h2>
-      <figure class="evd-fig"><div data-scene="w07" data-poster="media/evd-w07.gif" data-label="3D replay of Geant4 spectrometer events: a muon crosses three silicon planes, bends in a 1.5 tesla magnet, crosses three more planes; the momentum is reconstructed from the six crossing points"></div><figcaption class="evd-cap"><span lang="en"><b>GEANT4 11.4 DATA.</b> μ⁻ from our spectrometer runs at 1, 2, 5, 10 and 20 GeV/c. The six yellow points are the plane crossings Geant4 recorded; the path between them, and inside the magnet, is interpolated for drawing. The display reconstructs p from the six points with the two-line method of Eq. (7.1). At 20 GeV/c the deflection is only 22 mrad, which is why the resolution degrades with momentum.</span><span lang="zh-Hans"><b>GEANT4 11.4 数据。</b>取自我们 1、2、5、10、20 GeV/c 的谱仪运行的 μ⁻。六个黄点是 Geant4 记录的平面穿越点；它们之间以及磁铁内部的路径为绘图插值。显示屏用式 (7.1) 的两直线法由六个点重建 p。20 GeV/c 时偏转角只有 22 mrad，这就是分辨率随动量变差的原因。</span></figcaption></figure>
+      <figure class="evd-fig"><div data-scene="w07" data-poster="media/evd-w07.gif" data-label="3D replay of Geant4 spectrometer events: a muon crosses three silicon planes, bends in a 1.5 tesla magnet, crosses three more planes; the momentum is reconstructed from the six crossing points"></div><figcaption class="evd-cap"><span lang="en"><b>GEANT4 11.4 DATA.</b> The gun sets the kinetic energy T to 1, 2, 5, 10 or 20 GeV. The first run starts at p = 1.101 GeV/c. Six gold points mark measured crossings. The dashed curve between them is interpolated. Each 300 µm silicon plane is shown 20× thicker for visibility. Use the two-line fit in Eq. (7.1) to reconstruct momentum.</span><span lang="zh-Hans"><b>GEANT4 11.4 数据。</b>粒子枪设置的动能 T 为 1、2、5、10 或 20 GeV。第一组的初始动量 p 为 1.101 GeV/c。六个金色点是记录的穿越点，点之间的虚线由插值得到。每层硅实际厚 300 µm，图中厚度放大 20 倍。用式 (7.1) 的两直线法重建动量。</span></figcaption></figure>
     </div>
   </section>
 
@@ -109,8 +109,8 @@
         <span>sin θ<sub>out</sub> − sin θ<sub>in</sub> = <span class="frac"><span>0.2998 <i>B</i> <i>L</i></span><span><i>p</i></span></span></span>
         <span class="eqno">(7.1)</span>
       </div>
-      <p lang="en">Fit one straight line through each tracker, take the change in slope, and Eq. (7.1) gives p with no assumption about where the hits sit. For 10 GeV/c in 1.5 T × 1 m the deflection is 45 mrad.</p>
-      <p lang="zh-Hans">在每组径迹室里各拟合一条直线，取斜率的变化，式 (7.1) 就给出 p，无需假设测点位于何处。10 GeV/c 在 1.5 T × 1 m 中的偏转为 45 mrad。</p>
+      <p lang="en">Fit x = a + mz to the three crossings in each tracker. Convert each slope m = tan θ to sin θ = m / √(1 + m²). Use |Δsin θ| = |sin θ<sub>out</sub> − sin θ<sub>in</sub>| in Eq. (7.1) to find the momentum magnitude. For 10 GeV/c in 1.5 T × 1 m the deflection is about 45 mrad.</p>
+      <p lang="zh-Hans">分别对每组径迹室的三个穿越点拟合直线 x = a + mz。将各自的斜率 m = tan θ 换算为 sin θ = m / √(1 + m²)。把 |Δsin θ| = |sin θ<sub>out</sub> − sin θ<sub>in</sub>| 代入式 (7.1)，即可求出动量大小。10 GeV/c 的粒子在 1.5 T × 1 m 的磁场中偏转约 45 mrad。</p>
 
       <div class="box">
         <p class="box-label">Example 7.1 · <span lang="en">Lab 7.1: a tracker–magnet–tracker system</span><span lang="zh-Hans">实验 7.1：径迹室—磁铁—径迹室系统</span></p>

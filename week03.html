@@ -88,8 +88,8 @@
     <p class="item-tag"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-display"/></svg><span class="t"><span lang="en">Event display</span><span lang="zh-Hans">事例显示</span></span><span class="d"><span lang="en">3 min</span><span lang="zh-Hans">3 分钟</span></span></p>
     <p class="cmd">/vis/open TSG<span lang="en">event display</span><span lang="zh-Hans">事例显示</span></p>
     <div>
-      <h2 id="h-evd" class="bi"><span lang="en">Every dot is a step Geant4 took.</span><span lang="zh-Hans">每个点都是 Geant4 走的一步。</span></h2>
-      <figure class="evd-fig"><div data-scene="w03" data-poster="media/evd-w03.gif" data-label="3D replay of Geant4 steps: a 1 GeV negative muon crosses a 10 cm lead block; step points coloured by the process that ended each step, with short delta-electron tracks"></div><figcaption class="evd-cap"><span lang="en"><b>GEANT4 11.4 DATA.</b> 1 GeV μ⁻ through 10 cm of lead: the first 20 events of our run1000.mac. Each dot is the end of a step, coloured by the process that ended it (blue muIoni, white Transportation at a boundary, red eIoni for δ-electrons). The printout is 2D (x–z), so everything sits in one plane; δ-electrons are drawn from the muon step nearest their first recorded point, because their starting point was not printed.</span><span lang="zh-Hans"><b>GEANT4 11.4 数据。</b>1 GeV μ⁻ 穿过 10 cm 铅：我们运行 run1000.mac 的前 20 个事例。每个点是一步的终点，按结束它的过程着色（蓝色 muIoni，白色 Transportation 表示到达边界，红色 eIoni 表示 δ 电子）。打印输出是二维的（x–z），所以所有点都在同一平面内；δ 电子的起点没有打印，因此从离其第一个记录点最近的缪子步画起。</span></figcaption></figure>
+      <h2 id="h-evd" class="bi"><span lang="en">Which steps belong to the lead?</span><span lang="zh-Hans">哪些步发生在铅块内？</span></h2>
+      <figure class="evd-fig"><div data-scene="w03" data-poster="media/evd-w03.gif" data-label="Muon step endpoints in a 10 cm lead block, projected onto the x–z plane"></div><figcaption class="evd-cap"><span lang="en"><b>GEANT4 11.4 DATA.</b> Follow the 1 GeV μ⁻ through 10 cm of lead. The step ending at the entrance starts in air. Count the primary steps after entry through the exit, inclusive. The first 20 events show recorded x–z points within ±14 cm in z. The line joins primary points. Gold dots reveal secondary endpoints together because this archive omits their particle types, vertices and times.</span><span lang="zh-Hans"><b>GEANT4 11.4 数据。</b>跟随 1 GeV 的 μ⁻ 穿过 10 cm 厚的铅块。到达入射面的那一步始于空气。请从进入铅块后的第一步开始计数，直到离开铅块的那一步。这里展示前 20 个事例在 z 为 ±14 cm 范围内的 x–z 投影。连线连接缪子步的终点。原始记录缺少次级粒子的种类、产生位置和时间，因此用金色点同时标出它们的步终点。</span></figcaption></figure>
     </div>
   </section>
 
@@ -339,10 +339,21 @@ class SteppingAction : public G4UserSteppingAction
 #endif</pre></details>
             <details><summary><b>src/SteppingAction.cc</b><span class="tag geant4">GEANT4</span><button class="copy" type="button" data-copy="f3-sa">copy</button></summary><pre id="f3-sa" data-src="code/week03/src/SteppingAction.cc">#include "SteppingAction.hh"
 
+#include "G4Event.hh"
+#include "G4ParticleDefinition.hh"
+#include "G4Run.hh"
+#include "G4RunManager.hh"
 #include "G4Step.hh"
+#include "G4StepPoint.hh"
 #include "G4SystemOfUnits.hh"
+#include "G4Track.hh"
+#include "G4VPhysicalVolume.hh"
 #include "G4VProcess.hh"
 #include "G4ios.hh"
+
+#include &lt;cstdlib&gt;
+#include &lt;iomanip&gt;
+#include &lt;sstream&gt;
 
 void SteppingAction::UserSteppingAction(const G4Step* step)
 {
@@ -359,13 +370,33 @@ void SteppingAction::UserSteppingAction(const G4Step* step)
   // Two additions to the minimal listing, so the output can be filtered:
   // the volume the step happened in, and the track ID (1 = the primary).
   const G4String&amp; volume = step-&gt;GetPreStepPoint()-&gt;GetPhysicalVolume()-&gt;GetName();
-  G4int trackID = step-&gt;GetTrack()-&gt;GetTrackID();
+  const auto* track = step-&gt;GetTrack();
+  G4int trackID = track-&gt;GetTrackID();
 
   G4cout &lt;&lt; " step ends via " &lt;&lt; processName
          &lt;&lt; " in " &lt;&lt; volume &lt;&lt; " trk " &lt;&lt; trackID
          &lt;&lt; " edep=" &lt;&lt; edep / keV &lt;&lt; " keV"
          &lt;&lt; " stepLen=" &lt;&lt; stepLen / mm &lt;&lt; " mm"
          &lt;&lt; " at " &lt;&lt; pos / cm &lt;&lt; " cm" &lt;&lt; G4endl;
+
+  // Optional machine-readable record for steps_summary.py --replay.
+  // Use the step's starting volume even when it ends on the other side.
+  static const bool replay = std::getenv("G4COURSE_REPLAY") != nullptr;
+  if (replay) {
+    auto* manager = G4RunManager::GetRunManager();
+    const auto* particle = track-&gt;GetDefinition();
+    const auto vertex = track-&gt;GetVertexPosition() / cm;
+    std::ostringstream record;
+    record &lt;&lt; std::setprecision(15) &lt;&lt; "G4STEP "
+           &lt;&lt; manager-&gt;GetCurrentRun()-&gt;GetRunID() &lt;&lt; ' '
+           &lt;&lt; manager-&gt;GetCurrentEvent()-&gt;GetEventID() &lt;&lt; ' '
+           &lt;&lt; trackID &lt;&lt; ' ' &lt;&lt; track-&gt;GetParentID() &lt;&lt; ' '
+           &lt;&lt; particle-&gt;GetPDGEncoding() &lt;&lt; ' ' &lt;&lt; particle-&gt;GetParticleName() &lt;&lt; ' '
+           &lt;&lt; vertex.x() &lt;&lt; ' ' &lt;&lt; vertex.y() &lt;&lt; ' ' &lt;&lt; vertex.z() &lt;&lt; ' '
+           &lt;&lt; volume &lt;&lt; ' ' &lt;&lt; processName &lt;&lt; ' ' &lt;&lt; postStepPoint-&gt;GetGlobalTime() / ns &lt;&lt; ' '
+           &lt;&lt; pos.x() / cm &lt;&lt; ' ' &lt;&lt; pos.y() / cm &lt;&lt; ' ' &lt;&lt; pos.z() / cm;
+    G4cout &lt;&lt; record.str() &lt;&lt; G4endl;
+  }
 }</pre></details>
             <details><summary><b>src/ActionInitialization.cc</b><button class="copy" type="button" data-copy="f3-ai">copy</button></summary><pre id="f3-ai" data-src="code/week03/src/ActionInitialization.cc">#include "ActionInitialization.hh"
 
@@ -440,14 +471,41 @@ void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event)
 muon's steps inside the Block (by process) and sum the energy deposited in the Block.
 
 Usage: ./week03 run1000.mac &gt; concrete.log &amp;&amp; python3 steps_summary.py concrete.log
+Export: G4COURSE_REPLAY=1 ./week03 run1.mac &gt; steps.log
+        python3 ../steps_summary.py steps.log --replay &gt; steps.json
 """
+import argparse
 import collections
+import json
 import math
 import re
 import sys
 
 PAT = re.compile(r" step ends via (\S+) in (\S+) trk (\d+) edep=(\S+) keV "
                  r"stepLen=(\S+) mm at \((\S+),(\S+),(\S+)\) cm")
+
+
+def replay(lines):
+    """Keep the recorded parent, vertex and pre-step volume for each event."""
+    runs = {}
+    for line in lines:
+        if not line.startswith("G4STEP "):
+            continue
+        (_, run, event, tid, parent, pdg, particle, vx, vy, vz,
+         volume, process, time, x, y, z) = line.split()
+        tracks = runs.setdefault((run, event), {})
+        if tid not in tracks:
+            tracks[tid] = {
+                "particle": particle, "pdg": int(pdg), "parent": int(parent),
+                "vertex_cm": [float(vx), float(vy), float(vz)], "steps": []
+            }
+        tracks[tid]["steps"].append({
+            "xyz_cm": [float(x), float(y), float(z)], "time_ns": float(time),
+            "pre_volume": volume, "process": process
+        })
+    if not runs:
+        sys.exit("No replay records. Run week03 with G4COURSE_REPLAY=1.")
+    return list(runs.values())
 
 
 def events(lines):
@@ -502,7 +560,15 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])</pre></details>
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("log")
+    parser.add_argument("--replay", action="store_true", help="export the event records as JSON")
+    args = parser.parse_args()
+    if args.replay:
+        with open(args.log) as stream:
+            print(json.dumps(replay(stream), allow_nan=False, separators=(",", ":")))
+    else:
+        main(args.log)</pre></details>
           </div>
         </li>
         <li>
@@ -543,6 +609,12 @@ NOTE: Reached maximum fixed number -1- of overlaps reports for this volume !
  <span class="c">… 29 lines in this event</span></pre></div>
           <p lang="en">Read it like a cloud-chamber photograph. The muon (trk 1) takes four steps in the block: three ended by <code>muIoni</code> (a δ-ray above threshold) and one by <code>Transportation</code> at z = 5 cm, the far face. Step lengths are not fixed: 41, 18, 21 and 20 mm here. Its δ-rays (trk 2, 3, …) are tracked after it and show <code>eIoni</code> steps under a millimetre. In air the thresholds are much lower (990 eV for both γ and e⁻), so the muon is interrupted often even outside the block.</p>
           <p lang="zh-Hans">像看云室照片一样读它：缪子（trk 1）在块内走了四步，三步由 <code>muIoni</code>（产生超过阈值的 δ 电子）结束，一步由 <code>Transportation</code> 在 z = 5 cm 的远端面结束。步长并不固定：这里是 41、18、21 和 20 mm。它的 δ 电子（trk 2、3……）在它之后被输运，显示不到 1 mm 的 <code>eIoni</code> 步。空气中的阈值低得多（γ 和 e⁻ 均为 990 eV），所以即使在块外，缪子也频繁被“打断”。</p>
+          <details><summary><span lang="en">Export the full 3D step record</span><span lang="zh-Hans">导出完整的三维步记录</span></summary>
+            <p lang="en">In the build directory, run the commands below. Each track includes its particle name, PDG code, parent ID and vertex. Each step records its starting volume, ending process, position in cm and global time in ns.</p>
+            <p lang="zh-Hans">请在构建目录中运行以下命令。每条径迹包含粒子名称、PDG 编码、母径迹编号和产生顶点。每一步都记录起始体积、结束该步的过程、终点坐标（cm）和全局时间（ns）。</p>
+            <pre>G4COURSE_REPLAY=1 ./week03 run1.mac &gt; steps.log
+python3 ../steps_summary.py steps.log --replay &gt; steps.json</pre>
+          </details>
         </li>
         <li>
           <div class="step-head"><h3 class="bi"><span lang="en">Lab 3.1: scan the material, one string at a time</span><span lang="zh-Hans">实验 3.1：逐个字符串扫描材料</span></h3><label class="done" for="w03-s4"><input type="checkbox" id="w03-s4" data-progress="w03"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>

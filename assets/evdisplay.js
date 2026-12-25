@@ -1,5 +1,5 @@
 /* From Track to Truth — shared 3D event display.
-   three.js r128 + UnrealBloom + OrbitControls, loaded locally only when a capable display
+   three.js r128 + OrbitControls, loaded locally only when a capable display
    scrolls near the viewport. A scene (assets/evd-scenes.js) builds a static detector and returns
    one event at a time: tracks revealed along a timeline with a glowing head, detector elements
    that flash when a particle reaches them, and a HUD. Events loop.
@@ -21,8 +21,12 @@
   /* three.js r128 and its example add-ons, self-hosted under assets/vendor/three/ (MIT licence)
      so the displays work where public CDNs are slow or blocked */
   var VENDOR = 'assets/vendor/three/';
-  var effects = ['CopyShader.js', 'LuminosityHighPassShader.js', 'EffectComposer.js',
-    'RenderPass.js', 'ShaderPass.js', 'UnrealBloomPass.js'];
+  // Update the renderer and both classic add-ons together (Three.js r128).
+  var integrity = {
+    'three.min.js': 'sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu',
+    'OrbitControls.js': 'sha384-OCg3xQmFT7qP/dJKpqqKX9ZAqs3OL0fsXm/k8D0lKdWHMB6V9uX1z9bTrbUli5cX',
+    'GLTFLoader.js': 'sha384-fljlqkjWlmSFjkESkQvm77heIZpoWmXEOzlCA7kOpGUH+95Zk0yGfQieWM2q136E'
+  };
   // Share successful files across all three viewers. A failed add-on can
   // be requested again without re-running Three.js or the earlier add-ons.
   var scripts = new Map();
@@ -32,6 +36,7 @@
     var symbol = file === 'three.min.js' ? 'WebGLRenderer' : file.replace(/\.js$/, '');
     var request = new Promise(function (resolve, reject) {
       script.src = VENDOR + file;
+      script.integrity = integrity[file];
       script.async = false;
       script.crossOrigin = 'anonymous';
       script.onerror = function () { reject(new Error('Could not load ' + file)); };
@@ -56,11 +61,6 @@
   EVD.loadOrbit = function () {
     return EVD.loadThree().then(function () { return importScript('OrbitControls.js'); });
   };
-  async function loadLibs() {
-    await EVD.loadOrbit();
-    for (var file of effects) await importScript(file);
-  }
-
   var motion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
   var reduce = motion && motion.matches;
   var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
@@ -79,7 +79,8 @@
   function glowTex() {
     var c = document.createElement('canvas'); c.width = c.height = 64;
     var x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.22, 'rgba(255,255,255,1)');
+    g.addColorStop(0.28, 'rgba(255,255,255,0.47)'); g.addColorStop(0.53, 'rgba(255,255,255,0.14)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     return new THREE.CanvasTexture(c);
   }
@@ -94,16 +95,22 @@
 
   Display.prototype.build = function () {
     var el = this.el, self = this;
+    var next = {
+      muography: { en: 'Next 26 muons', zh: '下一组 26 个缪子' },
+      w01: { en: 'Next 8 rays', zh: '下一组 8 条射线' }
+    };
     el.classList.add('evd');
     el.innerHTML =
       '<div class="evd-stage">' +
         '<canvas aria-hidden="true"></canvas><div class="evd-labels"></div>' +
       '</div>' +
       '<div class="evd-ctl">' +
-        '<button type="button" disabled class="evd-play"></button>' +
-        '<button type="button" disabled class="evd-next">' + bi({ en: 'Next event', zh: '下一事例' }) + '</button>' +
-        '<button type="button" disabled class="evd-turn">' + bi({ en: 'Turn 30°', zh: '转动 30°' }) + '</button>' +
-        '<button type="button" disabled class="evd-rot" aria-pressed="false">' + bi({ en: 'Drag', zh: '拖动旋转' }) + '</button>' +
+        '<div class="evd-actions">' +
+          '<button type="button" disabled class="evd-play"></button>' +
+          '<button type="button" disabled class="evd-next">' + bi(next[this.name] || { en: 'Next event', zh: '下一事例' }) + '</button>' +
+          '<button type="button" disabled class="evd-rot" aria-pressed="false"></button>' +
+        '</div>' +
+        '<div class="evd-camera" role="group"></div>' +
       '</div>' +
       '<div class="evd-info"><div class="evd-tag"></div><div class="evd-hud"></div></div>' +
       '<span class="sr" role="status" aria-atomic="true"></span>';
@@ -117,6 +124,26 @@
     this.btnPlay = el.querySelector('.evd-play');
     this.btnNext = el.querySelector('.evd-next');
     this.btnRot = el.querySelector('.evd-rot');
+    if (this.def && this.def.archiveLength) {
+      var previous = document.createElement('button');
+      previous.type = 'button';
+      previous.disabled = true;
+      previous.className = 'evd-previous';
+      previous.innerHTML = bi({ en: 'Previous event', zh: '上一事例' });
+      previous.addEventListener('click', function () {
+        var n = self.def.archiveLength();
+        self.nextEvent((self.evIndex + n - 1) % n);
+        self.inspectResult();
+      });
+      this.btnNext.before(previous);
+      var reveal = document.createElement('button');
+      reveal.type = 'button';
+      reveal.disabled = true;
+      reveal.className = 'evd-reveal';
+      reveal.innerHTML = bi({ en: 'Show result', zh: '显示结果' });
+      reveal.addEventListener('click', function () { self.inspectResult(); });
+      this.btnNext.after(reveal);
+    }
     if (this.def && this.def.example) {
       this.btnExample = document.createElement('button');
       this.btnExample.type = 'button';
@@ -127,14 +154,55 @@
         self.toggleExample();
         self.status.innerHTML = self.hudEl.innerHTML;
       });
-      this.toolbar.append(this.btnExample);
+      this.btnRot.before(this.btnExample);
     }
+    var cameraTools = el.querySelector('.evd-camera');
+    var turn = 'M8 4 4 8l4 4M4 8h8c5.5 0 9.5 2.3 9.5 5s-4 5-9.5 5-9.5-2.3-9.5-5';
+    var tilt = 'M12 20V4m-7 7 7-7 7 7';
+    var views = [
+      { name: 'turn', key: 'ArrowLeft', en: 'Rotate left 30°', zh: '向左旋转 30°', icon: turn, azimuth: 30 },
+      { name: 'reverse', key: 'ArrowRight', en: 'Rotate right 30°', zh: '向右旋转 30°', icon: turn, azimuth: -30 },
+      { name: 'up', key: 'ArrowUp', en: 'Tilt up 15°', zh: '向上倾斜 15°', icon: tilt, elevation: 15 },
+      { name: 'down', key: 'ArrowDown', en: 'Tilt down 15°', zh: '向下倾斜 15°', icon: tilt, elevation: -15 },
+      { name: 'reset', key: 'Home', en: 'Reset view', zh: '重置视角', icon: 'M3 4v6h6M3.5 10A8.5 8.5 0 1 1 5 17' }
+    ];
+    views.forEach(function (view) {
+      var button = view.button = document.createElement('button');
+      button.type = 'button';
+      button.disabled = true;
+      button.className = 'evd-' + view.name;
+      button.setAttribute('aria-keyshortcuts', view.key);
+      button.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + view.icon + '"/></svg>';
+      button.addEventListener('click', function () {
+        if (view.name === 'reset') self.controls.reset();
+        else self.rotate(view.azimuth || 0, view.elevation || 0);
+      });
+      cameraTools.append(button);
+    });
+    cameraTools.addEventListener('keydown', function (event) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      var view = views.find(function (item) { return item.key === event.key; });
+      if (!view) return;
+      event.preventDefault();
+      view.button.click();
+    });
     el.querySelector('.evd-tag').innerHTML = this.def ? this.def.tag : '';
-    var caption = el.closest('figure').querySelector('figcaption [lang="zh-Hans"]');
+    if (this.def && this.def.glossary) {
+      var terms = document.createElement('div');
+      terms.className = 'evd-glossary';
+      terms.innerHTML = this.def.glossary;
+      this.info.append(terms);
+    }
     el.setAttribute('role', 'group');
     function localize() {
-      var title = el.getAttribute('data-label');
-      el.setAttribute('aria-label', G4C.t(title, caption ? caption.textContent : title));
+      var entry = G4C.eventRecordings[self.name];
+      el.setAttribute('aria-label', entry ? G4C.t(entry.title.en, entry.title.zh) : el.getAttribute('data-label'));
+      cameraTools.setAttribute('aria-label', G4C.t('Camera view', '相机视角'));
+      self.btnRot.setAttribute('aria-label', G4C.t('Drag to rotate', '拖动旋转'));
+      views.forEach(function (view) {
+        view.button.title = G4C.t(view.en, view.zh);
+        view.button.setAttribute('aria-label', view.button.title);
+      });
       if (self.ready) {
         self.updateHud(true);
         self.measureLabels();
@@ -156,12 +224,16 @@
       // Announce only deliberate steps, never each frame of the animation.
       self.status.innerHTML = self.hudEl.innerHTML;
     });
-    el.querySelector('.evd-turn').addEventListener('click', function () {
-      var target = self.controls.target;
-      self.camera.position.sub(target).applyAxisAngle(self.camera.up, Math.PI / 6).add(target);
-      self.render();
-    });
     this.btnRot.addEventListener('click', function () { self.rotOn = !self.rotOn; self.setRotLabel(); if (self.controls) self.controls.enabled = self.rotOn; });
+  };
+  Display.prototype.rotate = function (azimuth, elevation) {
+    var target = this.controls.target;
+    var offset = this.camera.position.clone().sub(target);
+    var orbit = new THREE.Spherical().setFromVector3(offset);
+    orbit.theta += THREE.MathUtils.degToRad(azimuth);
+    orbit.phi -= THREE.MathUtils.degToRad(elevation);
+    this.camera.position.setFromSpherical(orbit.makeSafe()).add(target);
+    this.controls.update();
   };
   Display.prototype.setPlayLabel = function () {
     var paused = this.userPaused;
@@ -169,6 +241,9 @@
   };
   Display.prototype.setRotLabel = function () {
     this.btnRot.setAttribute('aria-pressed', this.rotOn ? 'true' : 'false');
+    this.btnRot.innerHTML = bi(this.rotOn
+      ? { en: 'Drag to rotate · On', zh: '拖动旋转 · 开' }
+      : { en: 'Drag to rotate · Off', zh: '拖动旋转 · 关' });
     this.canvas.style.touchAction = this.rotOn ? 'none' : 'pan-y';
   };
 
@@ -179,7 +254,7 @@
     try {
       var context = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options);
       if (!context || !this.def) throw new Error('3D unavailable');
-      await loadLibs();
+      await EVD.loadOrbit();
       if (context.isContextLost()) throw new Error('WebGL context lost');
       var restoreFocus = this.retry && this.recording.contains(document.activeElement);
       if (this.recording) {
@@ -201,6 +276,7 @@
 
   Display.prototype.makeRecording = function () {
     var self = this, gif = this.el.getAttribute('data-poster');
+    var entry = G4C.eventRecordings[this.name];
     var panel = document.createElement('div');
     panel.innerHTML =
       '<div class="evd-stage"><img class="evd-poster"></div>' +
@@ -211,11 +287,16 @@
       '</div>';
     var poster = panel.querySelector('img');
     poster.src = gif.replace('media/', 'media/stills/').replace(/\.gif$/, '.webp');
-    poster.alt = this.el.getAttribute('data-label');
+    if (entry) {
+      var result = document.createElement('div');
+      result.className = 'evd-result';
+      result.innerHTML = '<strong>' + bi({ en: 'Recorded result', zh: '录像结果' }) + '</strong>' + bi(entry.result);
+      panel.append(result);
+    }
     var download = panel.querySelector('a');
     download.href = gif;
     this.el.append(panel);
-    G4C.recording(poster, download, 'btn evd-play');
+    G4C.recording(poster, download, 'btn evd-play', entry && entry.title);
     this.recording = panel;
     this.message = panel.querySelector('.evd-msg');
     this.retry = panel.querySelector('.evd-retry');
@@ -232,19 +313,15 @@
     this.ready = false;
     this.sync();
     if (this.controls) this.controls.dispose();
-    if (this.composer) {
-      this.composer.passes.forEach(function (pass) { if (pass.dispose) pass.dispose(); });
-      this.composer.renderTarget1.dispose();
-      this.composer.renderTarget2.dispose();
-    }
     if (this.scene) this.scene.traverse(disposeObject);
     if (this.glow) this.glow.dispose();
     if (this.renderer) this.renderer.dispose();
-    this.renderer = this.scene = this.camera = this.controls = this.composer = null;
+    this.renderer = this.scene = this.camera = this.controls = null;
     this.E = this.A = this.evGroup = this.glow = this.savedSample = this.state = null;
     this.labels = [];
     this.labelsEl.replaceChildren();
     this.labelsEl.style.visibility = '';
+    if (this.sceneControls) this.sceneControls.remove();
     if (this.btnExample) this.btnExample.innerHTML = bi({ en: 'Show a hit', zh: '查看击中示例' });
     // A lost context belongs to its canvas. Keep an unused one for the retry.
     var fresh = this.canvas.cloneNode(false);
@@ -261,7 +338,6 @@
   Display.prototype.init = function (context) {
     var self = this, def = this.def;
     var renderer = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, context: context });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     var bg = getComputedStyle(document.documentElement).getPropertyValue('--display-bg').trim() || '#10161B';
     renderer.setClearColor(new THREE.Color(bg), 1);
     var scene = new THREE.Scene();
@@ -270,23 +346,25 @@
     camera.position.set.apply(camera.position, cam.pos || [3, 2, 4]);
     var controls = this.controls = new THREE.OrbitControls(camera, this.canvas);
     controls.target.set.apply(controls.target, cam.target || [0, 0, 0]);
-    controls.enableDamping = !this.userPaused; controls.dampingFactor = 0.08; controls.enableZoom = false; controls.enablePan = false;
-    controls.autoRotate = !this.userPaused && !reduce && def.autoRotate !== 0; controls.autoRotateSpeed = def.autoRotate || 0.6;
+    // Keep the student's view fixed across playback, steps and pauses.
+    controls.enableZoom = false;
+    controls.enablePan = false;
     controls.enabled = this.rotOn;
     this.setRotLabel();
     controls.update();
+    controls.saveState();
     controls.addEventListener('change', function () {
-      if (self.userPaused && self.ready) self.render(true);
+      self.cameraMoved = true;
+      if (!self.running && self.ready) self.render(true);
     });
-    var composer = this.composer = new THREE.EffectComposer(renderer);
-    composer.addPass(new THREE.RenderPass(scene, camera));
-    var b = def.bloom || {};
-    var bloom = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), b.strength != null ? b.strength : 0.9, b.radius != null ? b.radius : 0.45, b.threshold != null ? b.threshold : 0.12);
-    composer.addPass(bloom);
     Object.assign(this, { scene: scene, camera: camera, labels: [], glow: glowTex(), evGroup: null });
     this.A = this.api(scene);
     this.state = {};
     if (def.build) def.build(this.A, this.state);
+    if (def.controls) {
+      this.sceneControls = def.controls(this);
+      this.toolbar.append(this.sceneControls);
+    }
     this.resize();
     this.evIndex = -1;
     this.ready = true;
@@ -302,7 +380,9 @@
     if (!w || !h) return;
     this.stageWidth = w;
     this.stageHeight = h;
-    this.renderer.setSize(w, h, false); this.composer.setSize(w, h);
+    var ratio = Math.min(window.devicePixelRatio || 1, coarse || w < 520 ? 1.25 : 1.75);
+    if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     if (this.def.camera && this.def.camera.fitWidth) {   // keep a given horizontal extent on narrow screens
       var need = this.def.camera.fitWidth, d = this.camera.position.distanceTo(this.controls.target);
@@ -315,7 +395,8 @@
 
   Display.prototype.measureLabels = function () {
     this.labelsChanged = true;
-    if (!this.running) this.render();
+    this.pendingDraw = true;
+    if (this.ready && !this.running) this.render();
   };
 
   /* ---------------------------------------------------------------- helper API for scenes */
@@ -335,7 +416,20 @@
       box: function (c, s, o) {
         o = o || {}; var g = new THREE.Group(); g.position.set(c[0], c[1], c[2]);
         var geo = new THREE.BoxGeometry(s[0], s[1], s[2]);
-        if (o.fill !== false) { var m = new THREE.Mesh(geo, mat({ color: o.fillColor || o.color, opacity: o.fillOpacity != null ? o.fillOpacity : 0.06, additive: o.additive })); g.add(m); g.userData.fill = m; }
+        if (o.fill !== false) {
+          // A fixed key light gives the transparent faces depth in a single draw call.
+          var normals = geo.getAttribute('normal'), colors = [];
+          for (var i = 0; i < normals.count; i++) {
+            var light = 0.73 - 0.16 * normals.getX(i) + 0.27 * normals.getY(i) + 0.09 * normals.getZ(i);
+            colors.push(light, light, light);
+          }
+          geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+          var surface = mat({ color: o.fillColor || o.color, opacity: o.fillOpacity != null ? o.fillOpacity : 0.08, additive: o.additive });
+          surface.vertexColors = true;
+          var mesh = new THREE.Mesh(geo, surface);
+          g.add(mesh);
+          g.userData.fill = mesh;
+        }
         if (o.edges !== false) { var e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), mat({ color: o.color, opacity: o.opacity != null ? o.opacity : 0.55 }, true)); g.add(e); g.userData.edges = e; }
         (o.parent || root).add(g); return g;
       },
@@ -385,10 +479,16 @@
         var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: self.glow, color: new THREE.Color(color || '#fff'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: o.opacity != null ? o.opacity : 1 }));
         s.position.set(p[0], p[1], p[2]); s.scale.set(size, size, 1); (o.parent || root).add(s); return s;
       },
-      label: function (p, text, cls) {
+      label: function (p, text, cls, anchor) {
         var d = document.createElement('div'); d.className = 'lbl' + (cls ? ' ' + cls : '');
         d.innerHTML = typeof text === 'string' ? text : bi(text);
         self.labelsEl.appendChild(d); var L = { el: d, p: V(p), owner: self.evBuilding ? 'event' : 'static' };
+        if (anchor) {
+          L.anchor = V(anchor);
+          L.leader = document.createElement('span');
+          L.leader.className = 'evd-leader' + (cls ? ' ' + cls : '');
+          self.labelsEl.prepend(L.leader);
+        }
         self.labels.push(L);
         self.labelsChanged = true;
         return L;
@@ -412,6 +512,7 @@
   Display.prototype.toggleExample = function () {
     // Make both flashes visible even when bilingual labels fill the stage.
     this.labelsEl.style.visibility = this.savedSample ? '' : 'hidden';
+    this.btnNext.disabled = !this.savedSample;
     if (this.savedSample) {
       this.discardGroup();
       this.evGroup = this.savedSample.group;
@@ -433,12 +534,24 @@
     }
   };
 
-  Display.prototype.nextEvent = function () {
-    if (this.savedSample) return this.toggleExample();
+  Display.prototype.inspectResult = function () {
+    this.userPaused = true;
+    this.setPlayLabel();
+    this.sync();
+    this.showStill();
+    this.status.innerHTML = this.hudEl.innerHTML;
+  };
+
+  Display.prototype.nextEvent = function (index) {
+    // Loop the demonstration until the learner explicitly returns to the sample.
+    if (this.savedSample) {
+      this.t = 0;
+      return;
+    }
     var self = this;
     if (this.evGroup) this.discardGroup();
-    this.labels = this.labels.filter(function (L) { if (L.owner === 'event') { L.el.remove(); return false; } return true; });
-    this.evIndex++;
+    this.labels = this.labels.filter(function (L) { if (L.owner === 'event') { L.el.remove(); if (L.leader) L.leader.remove(); return false; } return true; });
+    this.evIndex = index == null ? this.evIndex + 1 : index;
     this.evGroup = new THREE.Group(); this.scene.add(this.evGroup);
     var Ae = Object.assign({}, this.A), g = this.evGroup;
     ['box', 'line', 'segments', 'sphere', 'cylinder', 'arrow', 'sprite'].forEach(function (k) {
@@ -464,10 +577,19 @@
     this.updateHud(true);
   };
 
+  // The moving head and the detector flashes use the same distance coordinate.
+  EVD.pathLengths = function (points) {
+    var lengths = [0];
+    for (var i = 1; i < points.length; i++) {
+      var a = points[i - 1], b = points[i];
+      lengths.push(lengths[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+    }
+    return lengths;
+  };
+
   Display.prototype.makeTrack = function (T, g) {
     var pts = T.pts.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); });
-    var cum = [0];
-    for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    var cum = T.lengths || EVD.pathLengths(T.pts);
     var L = cum[cum.length - 1] || 1;
     var N = Math.max(2, Math.min(400, T.samples || 160));
     var dense = [], k = 0;
@@ -501,6 +623,8 @@
       return { H: H, fill: fill, edge: edge };
     }
     var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: new THREE.Color(H.color || EVD.C.hit), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    // Only the crossing carries light. Keep it above translucent detector faces.
+    s.renderOrder = 2;
     s.position.set(H.pos[0], H.pos[1], H.pos[2]); g.add(s);
     return { H: H, sprite: s };
   };
@@ -544,11 +668,16 @@
   };
 
   Display.prototype.render = function (cameraChanged) {
-    if (!this.renderer) return;
+    if (!this.canDraw()) {
+      this.pendingDraw = true;
+      return;
+    }
+    this.pendingDraw = false;
     if (!cameraChanged) this.controls.update();
-    this.composer.render();
+    this.renderer.render(this.scene, this.camera);
     var w = this.stageWidth, h = this.stageHeight, cam = this.camera;
-    if (!w || !h) return;
+    if (!w || !h || !(this.cameraMoved || this.labelsChanged)) return;
+    this.cameraMoved = false;
     // Batch the layout reads only when the stage or label content changes.
     if (this.labelsChanged) {
       this.labels.forEach(function (label) {
@@ -559,10 +688,23 @@
     }
     // Projected labels can stack up as the detector turns. Keep text on the
     // stage and separate neighbours vertically without moving the geometry.
+    // Reserve the actual features first. A displaced label may otherwise
+    // cover a different feature when the camera swings around the hill.
     var placed = [];
+    this.labels.forEach(function (label) {
+      if (!label.anchor) return;
+      var a = label.anchor.clone().project(cam);
+      var x = (1 + a.x) * w / 2, y = (1 - a.y) * h / 2;
+      placed.push({ left: x - 7, right: x + 7, top: y - 7, bottom: y + 7 });
+    });
     this.labels.forEach(function (L) {
       var v = L.p.clone().project(cam);
       var vis = v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1;
+      var anchor = L.anchor && L.anchor.clone().project(cam);
+      if (anchor) {
+        vis = anchor.z < 1 && Math.abs(anchor.x) <= 1 && Math.abs(anchor.y) <= 1;
+        L.leader.hidden = !vis;
+      }
       L.el.style.visibility = vis ? '' : 'hidden';
       if (!vis) return;
       var width = L.width, height = L.height;
@@ -592,17 +734,25 @@
         consider(r.bottom + 3);
         consider(r.top - height - 3);
       });
+      if (anchor) {
+        var ax = (1 + anchor.x) * w / 2, ay = (1 - anchor.y) * h / 2;
+        var dx = Math.max(left, Math.min(left + width, ax)) - ax;
+        var dy = Math.max(row, Math.min(row + height, ay)) - ay;
+        L.leader.style.width = Math.hypot(dx, dy).toFixed(1) + 'px';
+        L.leader.style.transform = 'translate(' + ax + 'px,' + ay + 'px) rotate(' + Math.atan2(dy, dx) + 'rad)';
+      }
       placed.push({ left: left, right: left + width, top: row, bottom: row + height });
       L.el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + row.toFixed(1) + 'px)';
     });
   };
 
+  Display.prototype.canDraw = function () {
+    return this.ready && this.visible && !document.hidden && !G4C.modelOpen;
+  };
+
   Display.prototype.sync = function () {
-    if (this.controls) {
-      this.controls.enableDamping = !this.userPaused;
-      this.controls.autoRotate = !this.userPaused && !reduce && this.def.autoRotate !== 0;
-    }
-    var want = this.ready && this.visible && !document.hidden && !this.userPaused;
+    var want = this.canDraw() && !this.userPaused;
+    if (this.userPaused && this.pendingDraw && this.canDraw()) this.render();
     if (want === this.running) return;
     this.running = want;
     if (want) {
@@ -614,17 +764,20 @@
     }
   };
 
-  Display.prototype.loop = function () {
+  Display.prototype.loop = function (now) {
     this.frame = null;
     if (!this.running) return;
-    var now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000);
+    this.frame = requestAnimationFrame(this.tick);
+    // Leave time for the course UI on high-refresh screens. Count elapsed
+    // time, not frames, so hit times are independent of the refresh rate.
+    if (now - this.last < 1000 / 30 - 1) return;
+    var dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.t += dt * (this.def.speed || 1);
     if (this.t > this.E.dur + this.E.hold) this.nextEvent();
     this.applyTime(this.t);
     this.updateHud(false);
     this.render();
-    if (this.running && this.frame === null) this.frame = requestAnimationFrame(this.tick);
   };
 
   function boot() {
@@ -632,24 +785,47 @@
     if (!els.length) return;
     var displays = els.map(function (el) { return new Display(el); });
     if (reduce) displays.forEach(function (d) { d.userPaused = true; d.setPlayLabel(); });   // still frame until the reader presses play
+    function syncAll() { displays.forEach(function (d) { d.sync(); }); }
     if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (entries) {
+      var stages = new Map(displays.map(function (d) { return [d.stage, d]; }));
+      var preload = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
-          var d = displays[els.indexOf(en.target)];
-          d.visible = en.isIntersecting;
-          if (en.isIntersecting && !d.started) d.start();
-          d.sync();
+          if (!en.isIntersecting) return;
+          preload.unobserve(en.target);
+          var d = stages.get(en.target);
+          if (!d.started) d.start();
         });
       }, { rootMargin: '200px 0px' });
-      els.forEach(function (el) { io.observe(el); });
-    } else displays.forEach(function (d) { d.visible = true; d.start(); });
-    document.addEventListener('visibilitychange', function () { displays.forEach(function (d) { d.sync(); }); });
+      // The controls and captions can remain visible long after the canvas
+      // has scrolled away. Only the stage earns a playback frame.
+      var viewport = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          var d = stages.get(en.target);
+          d.visible = en.isIntersecting && en.intersectionRatio > 0;
+          d.sync();
+        });
+      }, { threshold: [0, 0.00001] });
+      displays.forEach(function (d) { preload.observe(d.stage); viewport.observe(d.stage); });
+    } else {
+      var checkStages = function () {
+        displays.forEach(function (d) {
+          var r = d.stage.getBoundingClientRect();
+          d.visible = r.bottom > 0 && r.top < innerHeight && r.left < innerWidth && r.right > 0;
+          if (!d.started && r.bottom > -200 && r.top < innerHeight + 200) d.start();
+          d.sync();
+        });
+      };
+      window.addEventListener('scroll', checkStages, { passive: true });
+      window.addEventListener('resize', checkStages);
+      checkStages();
+    }
+    document.addEventListener('visibilitychange', syncAll);
+    window.addEventListener('g4c:model', syncAll);
     if (motion && motion.addEventListener) motion.addEventListener('change', function () {
       reduce = motion.matches;
       if (!reduce) return;
       displays.forEach(function (d) {
         d.userPaused = true;
-        if (d.controls) d.controls.autoRotate = false;
         d.setPlayLabel();
         d.sync();
       });

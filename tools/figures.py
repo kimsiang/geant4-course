@@ -24,62 +24,82 @@ def bi(en, zh):
 # scene -> (section title en/zh, aria label, caption en/zh)
 EVD = {
     "muography": (
-        ("Watch a hill filter the sky.", "看一座山如何“过滤”天空。"),
-        "3D animation: cosmic muons fall on a hill with a tunnel and a hidden void; most stop in the rock, a few reach a telescope in the tunnel",
-        ("<b>TOY MODEL.</b> A hill of standard rock (2.65 g/cm³) with a tunnel and a 14 m void. Muons aimed at the telescope have a toy spectrum dN/dE ∝ E<sup>−2.7</sup> above 1 GeV and a cos²θ angular distribution (real sea-level spectra are flatter below about 10 GeV and steepen towards E<sup>−3.7</sup> above about 100 GeV, so the toy overstates transmission through very thick rock); directions are kept close to the drawing plane. A muon reaches the tunnel only if its range, from the PDG standard-rock table, exceeds the rock along its path; otherwise it stops where the range runs out. The telescope is drawn larger than life. Lines of sight through the void cross less rock, so slightly more muons arrive from there: that excess is the muography signal.",
-         "<b>玩具模型。</b>一座标准岩石（2.65 g/cm³）山体，内有隧道和一个 14 m 的空洞。射向望远镜的缪子取玩具能谱 dN/dE ∝ E<sup>−2.7</sup>（1 GeV 以上）和 cos²θ 角分布（真实海平面能谱在 10 GeV 以下更平缓，在约 100 GeV 以上变陡至 E<sup>−3.7</sup>，因此玩具模型高估了很厚岩石的透射）；方向限制在绘图平面附近。只有当缪子的射程（取自 PDG 标准岩石表）大于路径上的岩石厚度时，它才能到达隧道；否则在射程耗尽处停下。望远镜画得比实际大。穿过空洞的视线所经岩石更少，从那里来的缪子会略多一些：这个超出就是缪子成像的信号。"),
+        ("How a hill filters cosmic muons", "山体如何过滤宇宙线缪子"),
+        "Muon paths through a hill with a tunnel and a hidden void",
+        ("<b>Which directions reveal the void?</b> Send each muon through the same hill twice, first with solid rock and then with a 14 m void. Look for extra arrivals at the telescope.",
+         "<b>从哪些方向能看出空洞？</b>让每个缪子两次穿过同一座山，第一次穿过实心岩石，第二次山中有一个直径 14 m 的空洞。找出到达望远镜的缪子增加的方向。"),
     ),
     "shower": (
         ("Where your muons were born.", "你的缪子诞生在哪里。"),
         "3D animation: a cosmic proton hits the atmosphere at about 15 km, produces pions that decay into muons which reach the ground",
-        ("<b>TOY MODEL.</b> Heights to scale in kilometres; sideways spread exaggerated about ten times; a real shower contains far more particles than drawn. Charged pions (blue π⁺, red π⁻) decay into muons and neutrinos (green dashed); neutral pions decay at once into two photons that start a short electromagnetic cascade, drawn schematically. Most muons are produced around 15 km and reach the ground with a mean energy of about 4 GeV (PDG).",
-         "<b>玩具模型。</b>高度按公里等比例绘制；横向展开放大约十倍；真实簇射中的粒子远比图中多。带电 π 介子（蓝色 π⁺、红色 π⁻）衰变为缪子和中微子（绿色虚线）；中性 π 介子立即衰变为两个光子，引发一段短暂的电磁级联，仅作示意。大多数缪子产生于约 15 km 高度，到达地面时平均能量约 4 GeV（PDG）。"),
+        ("<b>TOY MODEL.</b> The first collision occurs at 13–15 km. The height scale stays fixed. Switch from the ≈10× horizontal spread to true scale and compare the same shower. A real shower contains far more particles. Charged pions (blue π⁺, red π⁻) decay into muons and neutrinos (green dashed); neutral pions decay at once into two photons that start a short electromagnetic cascade, drawn schematically. Most muons are produced around 15 km and reach the ground with a mean energy of about 4 GeV (PDG).",
+         "<b>玩具模型。</b>首次碰撞发生在 13–15 km 高度。高度比例固定，横向默认放大约 10 倍。切换到真实比例，对比同一次簇射。真实簇射中的粒子远比图中多。带电 π 介子（蓝色 π⁺、红色 π⁻）衰变为缪子和中微子（绿色虚线）；中性 π 介子立即衰变为两个光子，引发一段短暂的电磁级联，仅作示意。大多数缪子产生于约 15 km 高度，到达地面时平均能量约 4 GeV（PDG）。"),
     ),
     "w01": (
         ("Your Monte Carlo, drawn ray by ray.", "把你的蒙特卡罗一条一条画出来。"),
         "Two-layer telescope simulation. Conditional transmission probability is the fraction of tracks crossing the upper layer that also reach the lower layer.",
-        ("<b>TOY MODEL. Conditional transmission probability.</b> Two 30 × 30 cm layers 50 cm apart; directions uniform in cos θ over the downward hemisphere and entry points uniform on the upper layer, exactly as in telescope_transmission.py. Yellow: a layer crossed. The random sample shows ε = k/N and the binomial standard uncertainty. If none or all cross, it gives a one-sided 95% confidence limit. Use “Show a hit” to see a crossing outside the sample. Track colour (more μ⁺ than μ⁻) is decoration.",
-         "<b>玩具模型。双层望远镜的条件透射概率。</b>两层 30 × 30 cm 的探测层相距 50 cm；方向在向下半球内按 cos θ 均匀抽样，入射点在上层均匀分布，与 telescope_transmission.py 完全相同。黄色：穿过了该层。随机样本显示 ε = k/N 及其二项分布标准不确定度。全部穿过或全部未穿过时，显示 95% 单侧置信界限。点击“查看击中示例”可查看一个不计入样本的穿透事例。径迹颜色（μ⁺ 多于 μ⁻）仅作装饰。"),
+        ("<b>TOY MODEL. Conditional transmission probability.</b> Each batch adds eight rays. Yellow flashes mark crossings. A short line means a miss continues outside the view. “Show a hit” suspends the sample until you choose “Back to sample”. The two 30 × 30 cm layers are 50 cm apart. Entry points on the upper layer and downward cos θ are uniform. The readout gives ε = k/N with binomial standard uncertainty or a one-sided 95% confidence limit at either extreme.",
+         "<b>玩具模型。双层望远镜的条件透射概率。</b>每批增加 8 条径迹。黄色闪光表示穿过探测层。未击中下层的短径迹会在视野外继续延伸。点击“查看击中示例”会暂停抽样，选择“返回抽样”即可恢复。两层 30 × 30 cm 的探测层相距 50 cm。上层入射点及向下半球的 cos θ 均匀抽样。显示 ε = k/N 及二项分布标准不确定度，全部穿过或全部未穿过时显示 95% 单侧置信界限。"),
     ),
     "w02": (
         ("Replay your own Geant4 events.", "回放你自己的 Geant4 事例。"),
-        "3D replay of Geant4 events: 100 MeV negative pions from a gun at z equals minus 1 metre, some decaying into a muon and a neutrino",
-        ("<b>GEANT4 11.4 DATA.</b> Sixteen events from our run of pion.mac (100 MeV π⁻, gun at z = −1 m, empty 3 m world): only the track end points Geant4 printed are drawn. Red: negative; green dashed: the neutrino, which no detector would see. We picked 12 decays and 4 pions that leave the world. In the full run of 1000, 198 pions decayed (19.8%), close to the 20.5% expected from a mean decay length of 10.9 m over 2.5 m.",
-         "<b>GEANT4 11.4 数据。</b>取自我们运行 pion.mac（100 MeV π⁻，粒子枪位于 z = −1 m，3 m 空 world）的 16 个事例：只画出 Geant4 打印的径迹端点。红色：负电荷；绿色虚线：中微子，任何探测器都看不到它。我们挑了 12 个衰变事例和 4 个飞出 world 的事例。在完整的 1000 个事例中，有 198 个 π 介子衰变（19.8%），与平均衰变长度 10.9 m、飞行 2.5 m 时预期的 20.5% 接近。"),
+        "3D replay of Geant4 events: 100 MeV negative pions from a gun at z equals minus 1 metre, some decaying into a muon and a muon antineutrino",
+        ("<b>GEANT4 11.4 DATA.</b> Sixteen events from our run of pion.mac (100 MeV π⁻, gun at z = −1 m, empty 3 m world): only the track end points Geant4 printed are drawn. Red tracks carry negative charge. The dashed green track shows the muon antineutrino leaving this empty simulated world without producing a hit. We picked 12 decays and 4 pions that leave the world. In the full run of 1000, 198 pions decayed (19.8%), close to the 20.5% expected from a mean decay length of 10.9 m over 2.5 m.",
+         "<b>GEANT4 11.4 数据。</b>取自我们运行 pion.mac（100 MeV π⁻，粒子枪位于 z = −1 m，3 m 空 world）的 16 个事例：只画出 Geant4 打印的径迹端点。红色径迹表示带负电粒子。绿色虚线表示缪子反中微子飞出这个空的模拟世界，未产生击中。我们挑了 12 个衰变事例和 4 个飞出 world 的事例。在完整的 1000 个事例中，有 198 个 π 介子衰变（19.8%），与平均衰变长度 10.9 m、飞行 2.5 m 时预期的 20.5% 接近。"),
     ),
     "w03": (
-        ("Every dot is a step Geant4 took.", "每个点都是 Geant4 走的一步。"),
-        "3D replay of Geant4 steps: a 1 GeV negative muon crosses a 10 cm lead block; step points coloured by the process that ended each step, with short delta-electron tracks",
-        ("<b>GEANT4 11.4 DATA.</b> 1 GeV μ⁻ through 10 cm of lead: the first 20 events of our run1000.mac. Each dot is the end of a step, coloured by the process that ended it (blue muIoni, white Transportation at a boundary, red eIoni for δ-electrons). The printout is 2D (x–z), so everything sits in one plane; δ-electrons are drawn from the muon step nearest their first recorded point, because their starting point was not printed.",
-         "<b>GEANT4 11.4 数据。</b>1 GeV μ⁻ 穿过 10 cm 铅：我们运行 run1000.mac 的前 20 个事例。每个点是一步的终点，按结束它的过程着色（蓝色 muIoni，白色 Transportation 表示到达边界，红色 eIoni 表示 δ 电子）。打印输出是二维的（x–z），所以所有点都在同一平面内；δ 电子的起点没有打印，因此从离其第一个记录点最近的缪子步画起。"),
+        ("Which steps belong to the lead?", "哪些步发生在铅块内？"),
+        "Muon step endpoints in a 10 cm lead block, projected onto the x–z plane",
+        ("<b>GEANT4 11.4 DATA.</b> Follow the 1 GeV μ⁻ through 10 cm of lead. The step ending at the entrance starts in air. Count the primary steps after entry through the exit, inclusive. The first 20 events show recorded x–z points within ±14 cm in z. The line joins primary points. Gold dots reveal secondary endpoints together because this archive omits their particle types, vertices and times.",
+         "<b>GEANT4 11.4 数据。</b>跟随 1 GeV 的 μ⁻ 穿过 10 cm 厚的铅块。到达入射面的那一步始于空气。请从进入铅块后的第一步开始计数，直到离开铅块的那一步。这里展示前 20 个事例在 z 为 ±14 cm 范围内的 x–z 投影。连线连接缪子步的终点。原始记录缺少次级粒子的种类、产生位置和时间，因此用金色点同时标出它们的步终点。"),
     ),
     "w05": (
         ("From a passing muon to a trigger decision.", "从一个穿过的缪子到一次触发判定。"),
         "3D animation: a muon crosses two scintillator counters, light travels to a SiPM, pulses appear and the coincidence decides the trigger",
-        ("<b>TOY MODEL.</b> The Week 5 geometry: two 10 × 10 × 1 cm counters 20 cm apart, cos²θ muons from a 30 × 30 cm plane. Light paths are schematic (real photons reflect many times before reaching the SiPM); pulse shapes, amplitudes and the noise rate are illustrative. A counter fires when its pulse crosses the dashed threshold; the trigger needs both counters within a 20 ns window, as in the lesson.",
-         "<b>玩具模型。</b>第 5 周的几何：两块 10 × 10 × 1 cm 的计数器相距 20 cm，cos²θ 缪子从 30 × 30 cm 平面射入。光路只作示意（真实光子到达 SiPM 前会反射多次）；脉冲形状、幅度和噪声率均为示意值。脉冲越过虚线阈值时计数器响应；触发要求两个计数器在 20 ns 窗口内同时响应，与课文一致。"),
+        ("<b>TOY MODEL.</b> Selected examples try to send a muon through A in 80% of events. Random sample accepts every draw. Switching modes resets the counts. Replay the same seed to repeat the sequence. Both modes use a 30 × 30 cm source, a cos²θ flux and two 10 × 10 × 1 cm counters 20 cm apart. Light paths, pulse shapes and noise are illustrative. A trigger requires both pulses to cross the dashed threshold within 20 ns.",
+         "<b>玩具模型。</b>精选示例在 80% 的事例中尝试让缪子穿过 A，随机抽样则保留每次抽取的结果。切换模式会清零计数。使用相同种子可重现事例序列。两种模式均采用 30 × 30 cm 的源平面、cos²θ 角分布和相距 20 cm 的两个 10 × 10 × 1 cm 计数器。光路、脉冲形状及噪声均为示意。两个脉冲越过虚线阈值的时间差小于 20 ns 时触发。"),
     ),
     "w07": (
         ("Six points, one bend, one momentum.", "六个点、一次弯折、一个动量。"),
         "3D replay of Geant4 spectrometer events: a muon crosses three silicon planes, bends in a 1.5 tesla magnet, crosses three more planes; the momentum is reconstructed from the six crossing points",
-        ("<b>GEANT4 11.4 DATA.</b> μ⁻ from our spectrometer runs at 1, 2, 5, 10 and 20 GeV/c. The six yellow points are the plane crossings Geant4 recorded; the path between them, and inside the magnet, is interpolated for drawing. The display reconstructs p from the six points with the two-line method of Eq. (7.1). At 20 GeV/c the deflection is only 22 mrad, which is why the resolution degrades with momentum.",
-         "<b>GEANT4 11.4 数据。</b>取自我们 1、2、5、10、20 GeV/c 的谱仪运行的 μ⁻。六个黄点是 Geant4 记录的平面穿越点；它们之间以及磁铁内部的路径为绘图插值。显示屏用式 (7.1) 的两直线法由六个点重建 p。20 GeV/c 时偏转角只有 22 mrad，这就是分辨率随动量变差的原因。"),
+        ("<b>GEANT4 11.4 DATA.</b> The gun sets the kinetic energy T to 1, 2, 5, 10 or 20 GeV. The first run starts at p = 1.101 GeV/c. Six gold points mark measured crossings. The dashed curve between them is interpolated. Each 300 µm silicon plane is shown 20× thicker for visibility. Use the two-line fit in Eq. (7.1) to reconstruct momentum.",
+         "<b>GEANT4 11.4 数据。</b>粒子枪设置的动能 T 为 1、2、5、10 或 20 GeV。第一组的初始动量 p 为 1.101 GeV/c。六个金色点是记录的穿越点，点之间的虚线由插值得到。每层硅实际厚 300 µm，图中厚度放大 20 倍。用式 (7.1) 的两直线法重建动量。"),
     ),
     "w10": (
         ("Watch the spin turn, then see where the positron goes.", "看自旋转动，再看正电子飞向哪里。"),
-        "3D animation of transverse-field muon spin rotation: a positive muon stops in a copper target, its spin arrow precesses, it decays and the positron hits the upper or lower counter; an asymmetry histogram builds up",
-        ("<b>TOY MODEL.</b> The tf_musr.mac geometry: copper target, counters 45 mm above and below, B = 10 mT along x. Time is slowed: one microsecond of muon time lasts 1.1 s; decay times are cut at about 6 µs to keep the loop short. The positron direction is drawn from 1 + (1/3) S·n with no energy threshold and no material, on a straight path (in 10 mT a 30 MeV positron curves with a radius of about 10 m). The bars collect A(t) = (D − U)/(D + U); the dashed curve is the oscillation at 1.355 MHz. Real numbers: Week 10's Geant4 run.",
-         "<b>玩具模型。</b>tf_musr.mac 的几何：铜靶，上下 45 mm 处各一块计数器，B = 10 mT 沿 x 方向。时间被放慢：缪子时间的 1 微秒在动画中持续 1.1 秒；为让循环不太长，衰变时间截断在约 6 µs。正电子方向按 1 + (1/3) S·n 抽样，无能量阈、无材料，沿直线飞行（10 mT 中 30 MeV 正电子的曲率半径约 10 m）。柱状图累计 A(t) = (D − U)/(D + U)；虚线是 1.355 MHz 的振荡。真实数值见第 10 周的 Geant4 运行。"),
+        "Muon spin in copper and the path of the decay positron",
+        ("<b>TOY MODEL.</b> Step to just before decay to read the time and spin angle. The faint arrow marks that direction as the positron leaves. Replaying the same event adds no counts. The tf_musr.mac geometry places counters 45 mm above and below the copper target, with B = 10 mT along x. Time is slowed: one microsecond of muon time lasts 1.1 s; decay times are cut at about 6 µs to keep the loop short. The positron direction is drawn from 1 + (1/3) S·n with no energy threshold and no material, on a straight path (in 10 mT a 30 MeV positron curves with a radius of about 10 m). Bars show A(t) = (D − U)/(D + U) for bins with hits. The dashed curve shows a 1.355 MHz reference model even before the first hit. Real numbers: Week 10's Geant4 run.",
+         "<b>玩具模型。</b>跳至衰变前一刻，读取时间和自旋转角。正电子飞出时，淡色箭头标出衰变前的自旋方向。回放同一事例不会重复计数。按 tf_musr.mac 的设置，铜靶上下 45 mm 处各有一块计数器，B = 10 mT 沿 x 方向。时间被放慢：缪子时间的 1 微秒在动画中持续 1.1 秒；为让循环不太长，衰变时间截断在约 6 µs。正电子方向按 1 + (1/3) S·n 抽样，无能量阈、无材料，沿直线飞行（10 mT 中 30 MeV 正电子的曲率半径约 10 m）。有计数的时间区间以柱形显示 A(t) = (D − U)/(D + U)。虚线显示 1.355 MHz 的参考模型，在首次击中前就可见。真实数值见第 10 周的 Geant4 运行。"),
     ),
 }
 
 DATA_SCENES = {"w02", "w03", "w07"}
 
 
+def hill_experiment():
+    compare = bi("Compare 20,000 pairs by angle", "按角度比较 20,000 对缪子")
+    control = bi("Fill the void in the comparison", "在对比实验中填满空洞")
+    angle = bi("Angles run from vertical toward the void (+x) in the hill cross-section. Gain is extra arrivals divided by pairs in each angle range. This fixed sample starts with the same rays as the animation.",
+               "在山体截面内，从竖直方向向空洞侧（+x）量角。增益等于各角度区间新增的到达数除以该区间的配对数。该固定样本与动画从同一组缪子开始。")
+    method = bi("Model and uncertainty", "模型与不确定度")
+    assumptions = bi(
+        "This toy model uses standard rock (2.65 g/cm³), the PDG range table and a 1 GeV minimum kinetic energy. The E<sup>−2.7</sup> spectrum overestimates transmission through very thick rock. We sample cos²θ directions, compress the zenith angle by 5% and scale the out-of-plane component by 0.35. The telescope is enlarged.",
+        "本示意模型采用标准岩石（2.65 g/cm³）、PDG 射程表及 1 GeV 的最低动能。E<sup>−2.7</sup> 能谱会高估很厚岩层的透射率。按 cos²θ 抽取方向后，将天顶角压缩 5%，垂直于截面的分量缩至 0.35 倍。图中望远镜已放大。")
+    interval = bi(
+        "Each pair shares a starting energy, direction and target point (seed 7). Removing rock can only increase transmission in this model. A pair adds one if only the void lets the muon through, otherwise zero. The 95% Wilson interval covers sampling uncertainty in this fraction. Two identical hills give exactly zero gain.",
+        "每对缪子的初始动能、方向和目标点相同（种子 7）。在此模型中，移除岩石只会使透射率增加或保持不变。仅在有空洞时到达的配对计 1，其余计 0。95% Wilson 区间反映这一比例的抽样不确定度。两座完全相同的山体给出的增益恒为零。")
+    return (f'<details class="hill-study"><summary>{compare}</summary>'
+            f'<label><input type="checkbox"><span>{control}</span></label>'
+            '<strong role="status" aria-atomic="true"></strong><div class="hill-results"></div>'
+            f'<div>{angle}</div></details>'
+            f'<details class="hill-method"><summary>{method}</summary><div>{assumptions}</div><div>{interval}</div></details>')
+
+
 def evd_figure(scene):
     title, label, cap = EVD[scene]
+    extra = hill_experiment() if scene == "muography" else ""
     return (f'<figure class="evd-fig"><div data-scene="{scene}" data-poster="media/evd-{scene}.gif" data-label="{label}"></div>'
-            f'<figcaption class="evd-cap">{bi(*cap)}</figcaption></figure>')
+            f'<figcaption class="evd-cap">{bi(*cap)}{extra}</figcaption></figure>')
 
 
 def evd_section(scene):

@@ -10,7 +10,10 @@ const vm = require('node:vm');
 const browser = vm.createContext({
   window: {},
   document: { readyState: 'loading', addEventListener() {} },
-  G4C: { css(name) { return name; } }
+  G4C: {
+    css(name) { return name; },
+    t(en, zh) { return this.lang === 'zh' ? zh : en; }
+  }
 });
 function load(script) {
   const source = fs.readFileSync(path.join(__dirname, '../assets', script), 'utf8');
@@ -20,6 +23,7 @@ load('evdisplay.js');
 const evd = browser.window.EVD;
 const scenes = {};
 evd.scene = (name, scene) => { scenes[name] = scene; };
+load('evd-data.js');
 load('evd-scenes.js');
 
 const geometry = { surface() {}, cylinder() {}, sphere() {}, box() {}, label() {}, line() {} };
@@ -27,6 +31,107 @@ function prepare(scene) {
   const state = {};
   scene.build(geometry, state);
   return state;
+}
+
+function checkShower() {
+  const scene = scenes.shower;
+  const state = prepare(scene);
+  const event = scene.event(0, geometry, state);
+  const raw = JSON.stringify([event.tracks, event.hits]);
+  const ground = event.hits.filter(hit => hit.pos[1] === 0).sort((a, b) => a.t - b.t);
+  assert.equal(ground.length, 5);
+  ground.forEach((hit, i) => {
+    assert.ok(event.hud(hit.t - 1e-6).includes('<b>' + i + '</b>'));
+    assert.ok(event.hud(hit.t).includes('<b>' + (i + 1) + '</b>'));
+  });
+
+  // Mirror the engine's wrapping of model coordinates in rendered objects.
+  function vector() {
+    return { set(x, y, z) { this.xyz = [x, y, z]; } };
+  }
+  event.tracks = event.tracks.map(T => ({ T, line: { scale: vector() } }));
+  event.hits = event.hits.map(H => ({ H, sprite: { position: vector() } }));
+  for (const factor of [0.1, 1]) {
+    state.trueScale = factor === 0.1;
+    event.update();
+    for (const { line } of event.tracks) assert.deepEqual(line.scale.xyz, [factor, 1, factor]);
+    for (const { H, sprite } of event.hits) {
+      const [x, y, z] = H.pos;
+      assert.deepEqual(sprite.position.xyz, [x * factor, y, z * factor]);
+    }
+  }
+  assert.equal(JSON.stringify([event.tracks.map(t => t.T), event.hits.map(h => h.H)]), raw);
+  const reset = scene.event(0, geometry, prepare(scene));
+  assert.equal(JSON.stringify([reset.tracks, reset.hits]), raw);
+  console.log('Shower · two scales, unchanged paths and five synchronised ground arrivals');
+}
+
+function checkSpin() {
+  const scene = scenes.w10;
+  const api = {
+    ...geometry,
+    THREE: { Vector3: class { constructor(x, y, z) { this.xyz = [x, y, z]; } } },
+    arrow() {
+      return {
+        line: { material: {} }, cone: { material: {} }, position: { set() {} },
+        setDirection(v) { this.direction = v.xyz; }
+      };
+    }
+  };
+  const state = {};
+  scene.build(api, state);
+  const first = scene.event(0, api, state);
+  assert.match(first.hud(first.beforeDecay), /0\.30 µs.*145°/);
+  assert.match(first.readout(first.beforeDecay), /Before decay/);
+  assert.match(first.readout(first.dur), /Missed both/);
+  const emptyChart = first.hud(first.dur);
+  assert.match(emptyChart, />\+1<.*>0<.*>−1<.*Dashed · reference model.*No counter hits yet/);
+  assert.match(emptyChart, /role="img" aria-label="Asymmetry.*Undefined for empty bins/);
+  browser.G4C.lang = 'zh';
+  assert.match(first.hud(first.dur), /无计数时不对称度未定义/);
+  browser.G4C.lang = 'en';
+  assert.doesNotMatch(emptyChart, /<rect/);
+  scene.build(api, state);
+  let hits = 0;
+  for (let i = 0; i < 40; i++) {
+    const event = scene.event(i, api, state);
+    if (!i) assert.deepEqual(event.tracks, first.tracks);
+    assert.ok(event.beforeDecay < event.tracks[1].t0);
+    event.update(event.beforeDecay);
+    assert.ok(state.spin.visible);
+    const direction = state.spin.direction;
+    const opacity = state.spin.line.material.opacity;
+    if (event.hits[1]) {
+      const crossing = event.hits[1].t;
+      event.update(crossing - 1e-6);
+      assert.equal(state.U + state.D, hits);
+      event.update(crossing);
+      assert.equal(state.U + state.D, ++hits);
+    }
+    event.update(event.dur);
+    const result = event.hits[1] ? (event.hits[1].pos[1] > 0 ? 'U hit' : 'D hit') : 'Missed both';
+    assert.ok(event.readout(event.dur).includes(result));
+    assert.ok(!event.readout(event.beforeDecay).includes(result));
+    assert.ok(state.spin.visible && state.spin.line.material.opacity < opacity);
+    direction.forEach((value, axis) => assert.ok(Math.abs(value - state.spin.direction[axis]) < 1e-5));
+    const counts = JSON.stringify([state.U, state.D, state.hU, state.hD]);
+    const chart = event.hud(event.dur);
+    if (hits) assert.match(chart, /<rect.*Bars · observed A\(t\)/);
+    for (let bin = 0; bin < 16; bin++) {
+      const u = state.hU[bin], d = state.hD[bin];
+      if (!u && !d) continue;
+      const interval = (bin * 0.4).toFixed(1) + '–' + ((bin + 1) * 0.4).toFixed(1);
+      const a = ((d - u) / (d + u)).toFixed(3);
+      assert.ok(chart.includes(`${interval} µs, U ${u}, D ${d}, A ${a}`));
+    }
+    event.update(event.stopTime);
+    event.update(event.beforeDecay);
+    event.update(event.dur);
+    assert.equal(JSON.stringify([state.U, state.D, state.hU, state.hD]), counts);
+    assert.equal(event.hud(event.dur), chart);
+  }
+  assert.ok(state.U && state.D);
+  console.log('Week 10 · 40 decays replayed, %d counter hits counted once', hits);
 }
 
 function checkTransmission() {
@@ -57,9 +162,11 @@ function checkTransmission() {
 function checkHill() {
   const scene = scenes.muography;
   const state = prepare(scene);
-  let arrivals = 0, stops = 0;
+  let arrivals = 0, stops = 0, previousHud;
   for (let batch = 0; batch < 20; batch++) {
     const event = scene.event(batch, geometry, state);
+    if (previousHud) assert.equal(event.hud(0), previousHud);
+    previousHud = event.hud(event.dur);
     const count = t => Number(event.hud(t).match(/<b>(\d+)<\/b>/)[1]);
     assert.equal(count(0), arrivals);
     for (const hit of event.hits) {
@@ -79,8 +186,36 @@ function checkHill() {
     assert.equal(count(event.dur), arrivals);
   }
   assert.equal(arrivals + stops, 520);
-  assert.ok(arrivals > 0 && stops > 0);
+  assert.equal(arrivals, 9);
+  const total = (bins, field) => bins.reduce((sum, bin) => sum + bin[field], 0);
+  const start = scene.compare(520, true);
+  assert.equal(total(start, 'arrived'), state.hit);
+  assert.equal(total(start, 'solid'), state.solid);
+  const study = scene.compare(20000, true);
+  const control = scene.compare(20000, false);
+  assert.equal(total(study, 'rays'), 20000);
+  assert.equal(total(study, 'solid'), 155);
+  assert.equal(total(study, 'arrived'), 174);
+  study.forEach((bin, i) => {
+    const filled = control[i];
+    assert.equal(filled.rays, bin.rays);
+    assert.equal(filled.solid, bin.solid);
+    assert.equal(filled.arrived, filled.solid);
+    assert.equal(filled.gain, 0);
+    assert.equal(bin.gain, (bin.arrived - bin.solid) / bin.rays);
+    assert.ok(0 <= bin.low && bin.low <= bin.gain && bin.gain <= bin.high && bin.high <= 1);
+    if (bin.hi <= 0) assert.equal(bin.gain, 0);
+  });
+  assert.equal(study[2].low.toFixed(6), '0.002838');
+  assert.equal(study[2].high.toFixed(6), '0.007975');
+  // A comparison must never advance the animation's random stream.
+  const next = scene.event(20, geometry, state);
+  assert.equal(next.hud(0), previousHud);
+  const continued = scene.compare(546, true);
+  assert.equal(total(continued, 'arrived'), state.hit);
+  assert.equal(total(continued, 'solid'), state.solid);
   console.log('Hill · %d arrivals in sync, %d endpoints in rock', arrivals, stops);
+  console.log('Hill · 20,000 matched rays, 19 extra arrivals with the void and zero in the control');
 }
 
 // Read back the chart vertices and interpolate the crossing independently.
@@ -118,6 +253,125 @@ function checkTrigger() {
   console.log('Week 5 · 400 plotted pulses agree with 200 decisions, %d coincidences', triggers);
 }
 
+function checkTriggerSample() {
+  const scene = scenes.w05;
+  const state = prepare(scene);
+  const example = scene.event(0, geometry, state);
+  assert.match(example.hud(example.dur), /excluded from sample/);
+  assert.doesNotMatch(example.hud(example.dur), /triggers \/ trials/);
+  function sample(seed) {
+    scene.resetRun(state, true, seed);
+    assert.equal(state.N, 0);
+    assert.equal(state.trig, 0);
+    const run = [];
+    for (let i = 0; i < 200; i++) {
+      const event = scene.event(i, geometry, state);
+      if (!i) assert.match(event.hud(0), />0 \/ 0<\/b>/);
+      const hud = event.hud(event.dur);
+      assert.ok(hud.includes('>' + state.trig + ' / ' + (i + 1) + '</b>'));
+      run.push([event.tracks[0].pts, hud]);
+    }
+    return run;
+  }
+  const run = sample(0);
+  // Random mode must keep the first sampled ray even when it misses A.
+  const draw = evd.rng(0);
+  draw(); draw(); // cos(theta), phi
+  const [start, end] = run[0][0];
+  assert.equal(start[0], (draw() - 0.5) * 30);
+  assert.equal(start[2], (draw() - 0.5) * 30);
+  const missedA = axis => Math.abs(start[axis] + (end[axis] - start[axis]) * 10 / 45) >= 5;
+  assert.ok(missedA(0) || missedA(2));
+  scene.resetRun(state, false, 0);
+  assert.equal(state.trig, 0);
+  assert.equal(scene.event(0, geometry, state).hud(example.dur), example.hud(example.dur));
+  assert.deepEqual(sample(0), run);
+  assert.notDeepEqual(sample(4294967295)[0][0], run[0][0]);
+  console.log('Week 5 · 200 unselected rays and readouts replay identically after a mode switch');
+}
+
+function checkPionFrame() {
+  // Fit every rotation of the cube, even when the viewport is square.
+  const camera = scenes.w02.camera;
+  const radius = Math.hypot(...camera.pos) * Math.sin(camera.fov * Math.PI / 360);
+  assert.ok(radius > 1.5 * Math.sqrt(3), 'one or more world corners may be clipped');
+  const rows = browser.window.EVD_DATA.w02;
+  assert.equal(scenes.w02.archiveLength(), rows.length);
+  for (const [i, row] of rows.entries()) {
+    const event = scenes.w02.event(i);
+    for (const [j, track] of row.entries()) {
+      for (const point of track.xyz) assert.ok(Math.hypot(...point) / 1000 <= radius);
+      const time = event.tracks[j].t1;
+      const resolved = t => event.hud(t).split('ends by').length - 1;
+      assert.equal(resolved(time - 1e-8), event.tracks.filter(item => item.t1 < time).length);
+      assert.equal(resolved(time), event.tracks.filter(item => item.t1 <= time).length);
+    }
+  }
+  console.log('Week 2 · entire 3 m cube and recorded pion events inside the camera frustum');
+}
+
+function checkLeadReplay() {
+  const records = browser.window.EVD_DATA.w03;
+  assert.equal(scenes.w03.archiveLength(), records.length);
+  records.forEach((row, i) => {
+    const event = scenes.w03.event(i);
+    assert.doesNotMatch(event.hud(0), /muIoni|muBrems|Transportation|species unknown/);
+    assert.doesNotMatch(event.hud(event.tracks[0].t1), /species unknown/);
+    const hud = event.hud(event.dur);
+    const visible = point => Math.abs(point[1]) <= 14;
+    const primary = row[1].filter(visible);
+    assert.equal(event.tracks.length, 1);
+    assert.equal(event.tracks[0].pts.length, primary.length);
+    assert.equal(event.hits.length, Object.values(row).flat().filter(visible).length);
+    assert.match(hud, /species unknown/);
+    assert.match(hud, /Transportation 1\b/);
+    for (const step of primary.filter(point => point[1] > -5 && point[1] <= 5)) {
+      const process = step[2];
+      const count = primary.filter(p => p[1] > -5 && p[1] <= 5 && p[2] === process).length;
+      assert.ok(hud.includes(process + ' ' + count));
+    }
+  });
+  console.log('Week 3 · %d projected events checked against archived endpoints', records.length);
+}
+
+function checkSpectrometer() {
+  const commands = fs.readFileSync(path.join(__dirname, '../code/week07/spectrometer.mac'), 'utf8');
+  const energies = [...commands.matchAll(/gun\/energy (\d+) GeV/g)].map(match => +match[1]);
+  const rows = Object.values(browser.window.EVD_DATA.w07).flat();
+  assert.equal(scenes.w07.archiveLength(), rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    const event = scenes.w07.event(i);
+    const energy = energies[i % energies.length];
+    const momentum = Math.sqrt(energy * (energy + 2 * 0.1056583755));
+    const hud = event.hud(event.dur);
+    assert.equal(event.hits.length, 6);
+    const track = event.tracks[0];
+    const distances = [0];
+    track.pts.slice(1).forEach(([x, y, z], j) => {
+      const a = track.pts[j];
+      distances.push(distances[j] + Math.hypot(x - a[0], y - a[1], z - a[2]));
+    });
+    const length = distances[distances.length - 1];
+    for (const hit of event.hits) {
+      const crossing = track.pts.findIndex(point => point[2] === hit.pos[2]);
+      assert.deepEqual(track.pts[crossing], hit.pos);
+      const travelled = (hit.t - track.t0) * length / (track.t1 - track.t0);
+      assert.ok(Math.abs(travelled - distances[crossing]) < 1e-9);
+    }
+    assert.ok(hud.includes('T = <b>' + energy + ' GeV'));
+    assert.ok(hud.includes('p = <b>' + momentum.toFixed(3) + ' GeV/c'));
+    if (!i) assert.match(hud, /1\.104<\/b> GeV\/c.*\+0\.3%/);
+    assert.ok(hud.includes('×20') && hud.includes('20 倍'));
+  }
+  console.log('Week 7 · %d kinetic energies and %d momenta with all six flashes synchronised', energies.length, rows.length);
+}
+
+checkShower();
+checkPionFrame();
+checkLeadReplay();
+checkSpectrometer();
 checkTransmission();
 checkHill();
 checkTrigger();
+checkTriggerSample();
+checkSpin();

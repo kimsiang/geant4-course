@@ -16,6 +16,7 @@
     fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="${path}"/></svg>`;
   const turn = icon('M8 4 4 8l4 4M4 8h8c5.5 0 9.5 2.3 9.5 5s-4 5-9.5 5-9.5-2.3-9.5-5');
+  const tilt = icon('M5 11l7-7 7 7M12 4v16');
   opener.setAttribute('aria-haspopup', 'dialog');
   dialog.className = 'model-inspector';
   dialog.setAttribute('aria-labelledby', 'model-title');
@@ -30,6 +31,22 @@
     <div class="model-stage">
       <canvas tabindex="0" role="img"></canvas>
       <img alt="" hidden>
+      <div class="model-gauge">
+        <div>${bi('Side view', '侧视图')}</div>
+        <svg viewBox="-52 -70 104 146" fill="none" aria-hidden="true">
+          <path class="gauge-planes" stroke="#92c0dc" stroke-width="2"/>
+          <path class="gauge-track" stroke="#ffc365" stroke-width="1.8"/>
+          <path class="gauge-guides" stroke="#ffd791" stroke-dasharray="3 3"/>
+          <path class="gauge-gap" stroke="#ffd791" stroke-width="1.6"/>
+          <g class="gauge-reference" stroke="#86efdc" stroke-width="1.5">
+            <circle r="6.5"/><circle r="6.5"/>
+          </g>
+          <g class="gauge-hits" fill="#ffd477" stroke="#172538">
+            <circle r="4"/><circle r="4"/><circle r="4"/><circle r="4"/>
+          </g>
+        </svg>
+        <strong>Δx <span>1.00×</span></strong>
+      </div>
     </div>
     <div class="model-recovery">
       <div role="status"></div>
@@ -37,8 +54,8 @@
     </div>
     <div class="model-tools">
       <div class="model-question" id="spacing-question">
-        ${bi('Double the plane spacing at a fixed angle. How does the horizontal gap between the outer hits change?',
-          '径迹角度不变，层间距加倍。最外侧两击中点的水平距离如何变化？')}
+        ${bi('At a fixed angle, double the plane spacing. How does the outer hit gap Δx change?',
+          '角度不变，层间距加倍。最外侧两击中点的水平间距 Δx 如何变化？')}
       </div>
       <div class="model-choices" role="group" aria-labelledby="spacing-question">
         <button type="button" data-factor="0.5" aria-pressed="false">${bi('Halves', '减半')}</button>
@@ -50,15 +67,34 @@
         <output for="plane-spacing">1.00×</output>
         <input id="plane-spacing" type="range" min="100" max="200" step="5" value="100">
       </div>
-      <div class="model-result" role="status" aria-atomic="true"></div>
+      <div class="model-feedback">
+        <div class="model-result" role="status" aria-atomic="true"></div>
+        <div class="model-reference">${bi('Compare the gold dots with the starting rings.',
+          '对比金色亮点与初始圆环。')}</div>
+        <div aria-hidden="true" class="model-reserve"></div>
+      </div>
       <div class="model-actions">
+        <div>
           <button class="model-left" type="button">${turn}</button>
           <button class="model-right" type="button">${turn}</button>
-          <button class="model-reset" type="button">
-            ${icon('M3 4v6h6M3.5 10A8.5 8.5 0 1 1 5 17')}${bi('Reset', '重置')}
-          </button>
+        </div>
+        <div>
+          <button class="model-up" type="button">${tilt}</button>
+          <button class="model-down" type="button">${tilt}</button>
+        </div>
+        <div>
+          <button class="model-zoom-out" type="button">${icon('M5 12h14')}</button>
+          <button class="model-zoom-in" type="button">${icon('M5 12h14M12 5v14')}</button>
+        </div>
       </div>
-      <div class="model-hint">${bi('Drag to rotate · Pinch or scroll to zoom', '拖动旋转，双指或滚轮缩放')}</div>
+      <div class="model-modes">
+        <button class="model-drag" type="button" aria-pressed="true">
+          ${bi('Drag to rotate', '拖动旋转')}<span class="model-drag-state" aria-hidden="true"></span>
+        </button>
+        <button class="model-reset" type="button">
+          ${icon('M3 4v6h6M3.5 10A8.5 8.5 0 1 1 5 17')}${bi('Reset', '重置')}
+        </button>
+      </div>
       <a class="model-lab" href="week01.html#s-toy">${bi('Try two planes in Week 1', '第 1 周 · 试试双层探测器')}${icon('M4 12h16m-6-6 6 6-6 6')}</a>
     </div>`;
   document.body.appendChild(dialog);
@@ -73,7 +109,16 @@
   const close = dialog.querySelector('.model-close');
   const left = dialog.querySelector('.model-left');
   const right = dialog.querySelector('.model-right');
+  const up = dialog.querySelector('.model-up');
+  const down = dialog.querySelector('.model-down');
+  const zoomIn = dialog.querySelector('.model-zoom-in');
+  const zoomOut = dialog.querySelector('.model-zoom-out');
+  const drag = dialog.querySelector('.model-drag');
   const reset = dialog.querySelector('.model-reset');
+  const reviewHits = bi('Check the dots.', '再看亮点。');
+  const explanation = bi('The horizontal gap doubles.', '水平间距加倍。');
+  // Reserve the longest answer in the current language so the canvas keeps its scale.
+  dialog.querySelector('.model-reserve').innerHTML = reviewHits + ' ' + explanation;
 
   // At fixed track slope, every pair of hit offsets scales with the gap.
   // Let students try the slider before choosing a prediction as well.
@@ -83,9 +128,8 @@
     let answer = '';
     if (doubled) {
       if (prediction) answer = prediction.dataset.factor === '2'
-        ? bi('Correct.', '预测正确。') : bi('Look at the two outer hits.', '观察最外侧的两个击中点。');
-      answer += ' ' + bi('The offset doubles with the spacing. Two planes are enough to check whether a track crosses both.',
-        '水平距离随间距一起加倍。只用两层就能判断一条径迹能否穿过这两层。');
+        ? bi('Correct.', '预测正确。') : reviewHits;
+      answer += ' ' + explanation;
     } else if (prediction || range.value !== range.defaultValue) {
       answer = bi('Move the slider to 2.00× to check.', '把滑块移至 2.00×，验证预测。');
     }
@@ -101,7 +145,13 @@
     close.title = G4C.t('Close', '关闭');
     left.title = G4C.t('Rotate left', '向左旋转');
     right.title = G4C.t('Rotate right', '向右旋转');
-    for (const button of [close, left, right]) button.setAttribute('aria-label', button.title);
+    up.title = G4C.t('Tilt up', '向上转动');
+    down.title = G4C.t('Tilt down', '向下转动');
+    zoomIn.title = G4C.t('Zoom in', '放大');
+    zoomOut.title = G4C.t('Zoom out', '缩小');
+    for (const button of [close, left, right, up, down, zoomIn, zoomOut]) {
+      button.setAttribute('aria-label', button.title);
+    }
     image.alt = G4C.t('A muon crosses four detector planes. Gold dots mark the hits.',
       '缪子穿过四个探测面，金色亮点表示击中位置。');
     canvas.setAttribute('aria-label', image.alt + G4C.t(' Use arrow keys to rotate and + or − to zoom.',
@@ -114,6 +164,21 @@
       new THREE.GLTFLoader().loadAsync('media/brand/telescope.glb'),
       EVD.loadOrbit()
     ]);
+    // r128 loads emissiveFactor but leaves Blender's strength extension unhandled.
+    // The parser maps each shared material once, even across all four stations.
+    const { associations, json } = gltf.parser;
+    for (const [material, source] of associations) {
+      if (source.type !== 'materials') continue;
+      const strength = json.materials[source.index].extensions?.KHR_materials_emissive_strength?.emissiveStrength;
+      if (Number.isFinite(strength)) material.emissiveIntensity = strength;
+
+      // Blend the front faces of the strips once, keeping the exported tint and alpha.
+      if (material.transparent) {
+        material.side = THREE.FrontSide;
+        material.depthWrite = false;
+        material.envMapIntensity = 0.25;
+      }
+    }
     return gltf.scene;
   }
 
@@ -138,19 +203,64 @@
     return texture;
   }
 
+  // Project the same world-space hits onto x–y, independently of the orbit camera.
+  function sideView(levels, direction) {
+    const gauge = dialog.querySelector('.model-gauge');
+    const markers = gauge.querySelectorAll('.gauge-hits circle');
+    const reference = gauge.querySelectorAll('.gauge-reference circle');
+    const planes = gauge.querySelector('.gauge-planes');
+    const guides = gauge.querySelector('.gauge-guides');
+    const gap = gauge.querySelector('.gauge-gap');
+    const ratio = gauge.querySelector('strong span');
+    const outer = [Math.min(...levels), Math.max(...levels)];
+    const baseline = (outer[1] - outer[0]) * direction.x;
+    const scale = 56 / (outer[1] * range.max / 100);
+    gauge.querySelector('.gauge-track').setAttribute('d', `M${-65 * direction.x} 65 L${65 * direction.x} -65`);
+    outer.forEach((y, i) => {
+      reference[i].setAttribute('cx', y * direction.x * scale);
+      reference[i].setAttribute('cy', -y * scale);
+    });
+    return function update(hits) {
+      const points = hits.map(hit => hit.position).sort((a, b) => a.y - b.y);
+      const first = points[0], last = points[points.length - 1];
+      const left = first.x * scale, right = last.x * scale;
+      planes.setAttribute('d', points.map(p => `M-43 ${-p.y * scale}h86`).join(' '));
+      points.forEach((p, i) => {
+        markers[i].setAttribute('cx', p.x * scale);
+        markers[i].setAttribute('cy', -p.y * scale);
+      });
+      guides.setAttribute('d', `M${left} ${-first.y * scale}V66 M${right} ${-last.y * scale}V66`);
+      gap.setAttribute('d', `M${left} 63v8m0 -4H${right}m0 -4v8`);
+      ratio.textContent = ((last.x - first.x) / baseline).toFixed(2) + '×';
+      range.setAttribute('aria-valuetext', output.value + G4C.t(', horizontal gap ', '，水平间距 ') + ratio.textContent);
+    };
+  }
+
+  const trackSlope = 0.38;
   function addTrack(scene, levels) {
-    const direction = new THREE.Vector3(0.38, 1, 0.07);
-    // Keep the path legible even when a hit is behind a rail.
+    const direction = new THREE.Vector3(trackSlope, 1, 0.07);
+    const updateGauge = sideView(levels, direction);
+    // Let the opaque rails occlude the beam. A dashed trace marks hidden segments.
     const ray = new THREE.Group();
     const beam = new THREE.CylinderGeometry(1, 1, 1, 12);
     for (const [radius, opacity] of [[0.07, 0.05], [0.035, 0.2], [0.014, 0.95]]) {
       const light = new THREE.Mesh(beam, new THREE.MeshBasicMaterial({
-        color: 0xff850d, transparent: true, opacity, depthWrite: false, depthTest: false
+        color: 0xff850d, transparent: true, opacity, depthWrite: false
       }));
       light.scale.set(radius, 1, radius);
       light.renderOrder = 1;
       ray.add(light);
     }
+    const axis = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(0, 0.5, 0)
+    ]);
+    const hidden = new THREE.Line(axis, new THREE.LineDashedMaterial({
+      color: 0xffc677, transparent: true, opacity: 0.65,
+      depthWrite: false, depthFunc: THREE.GreaterDepth, dashSize: 0.07, gapSize: 0.05
+    }));
+    hidden.computeLineDistances();
+    hidden.renderOrder = 1;
+    ray.add(hidden);
     ray.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
     scene.add(ray);
 
@@ -165,7 +275,7 @@
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 128, 128);
     const material = new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(spot), depthWrite: false, depthTest: false
+      map: new THREE.CanvasTexture(spot), depthWrite: false
     });
     const hits = levels.map(() => {
       const hit = new THREE.Sprite(material);
@@ -176,7 +286,9 @@
     });
     return function align(spacing) {
       ray.scale.y = 2 * (Math.max(...levels) * spacing + 2.05) * direction.length();
+      hidden.material.scale = ray.scale.y;
       hits.forEach((hit, i) => hit.position.copy(direction).multiplyScalar(levels[i] * spacing));
+      updateGauge(hits);
     };
   }
 
@@ -191,16 +303,6 @@
     const rim = new THREE.DirectionalLight(0x469aff, 1.2);
     rim.position.set(-6, 2, -3);
     scene.add(model, key, rim, new THREE.HemisphereLight(0xbcdfff, 0x4284d0, 0.48));
-    // Blend just the front face of each strip to avoid doubling the opacity.
-    model.traverse(part => {
-      if (!part.isMesh || !part.material.transparent) return;
-      const material = part.material;
-      material.side = THREE.FrontSide;
-      material.color.setRGB(0.002, 0.065, 0.13);
-      material.emissive.setRGB(0.001, 0.028, 0.05);
-      material.roughness = 0.46;
-      material.envMapIntensity = 0.25;
-    });
 
     // Match the orthographic poster so that the apparent spacing is consistent at every layer.
     const camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 50);
@@ -210,6 +312,14 @@
     controls.minZoom = 0.55;
     controls.maxZoom = 3;
     controls.rotateSpeed = 0.65;
+    function setDrag(enabled) {
+      controls.enabled = enabled;
+      canvas.style.touchAction = enabled ? 'none' : 'pan-y';
+      canvas.classList.toggle('drag-off', !enabled);
+      drag.setAttribute('aria-pressed', String(enabled));
+      drag.querySelector('.model-drag-state').innerHTML = enabled ? bi('On', '开') : bi('Off', '关');
+    }
+    setDrag(drag.getAttribute('aria-pressed') === 'true');
 
     const planes = model.children;
     const levels = planes.map(plane => plane.position.y);
@@ -225,22 +335,21 @@
     function spacePlanes() {
       const spacing = range.valueAsNumber / 100;
       output.value = spacing.toFixed(2) + '×';
-      range.setAttribute('aria-valuetext', output.value);
       planes.forEach((plane, i) => { plane.position.y = levels[i] * spacing; });
       align(spacing);
-      // Keep the outer planes in frame, preserving the user's camera angle and zoom.
-      const aspect = canvas.clientWidth / canvas.clientHeight;
-      const halfHeight = Math.max(3.36 / aspect, 3.62 + 1.23 * (spacing - 1));
-      camera.top = halfHeight;
-      camera.bottom = -halfHeight;
-      camera.right = halfHeight * aspect;
-      camera.left = -camera.right;
-      camera.updateProjectionMatrix();
       draw();
     }
     function resize() {
       if (!dialog.open || !canvas.clientHeight) return;
       renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+      // Frame the widest spacing once. Moving the slider must never zoom the view.
+      const aspect = canvas.clientWidth / canvas.clientHeight;
+      const halfHeight = Math.max(3.36 / aspect, 4.85);
+      camera.top = halfHeight;
+      camera.bottom = -halfHeight;
+      camera.right = halfHeight * aspect;
+      camera.left = -camera.right;
+      camera.updateProjectionMatrix();
       spacePlanes();
     }
     function rotate(azimuth, elevation = 0) {
@@ -268,6 +377,11 @@
     range.addEventListener('input', spacePlanes, options);
     left.addEventListener('click', () => rotate(step), options);
     right.addEventListener('click', () => rotate(-step), options);
+    up.addEventListener('click', () => rotate(0, -step / 2), options);
+    down.addEventListener('click', () => rotate(0, step / 2), options);
+    zoomIn.addEventListener('click', () => zoom(1.1), options);
+    zoomOut.addEventListener('click', () => zoom(1 / 1.1), options);
+    drag.addEventListener('click', () => setDrag(!controls.enabled), options);
     reset.addEventListener('click', restore, options);
     canvas.addEventListener('keydown', event => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -302,6 +416,29 @@
   let telescope;
   let view;
   let attempt = 0;
+  // A static Cycles image stays at 1×. Reuse the calibrated side view even
+  // when the GLB or WebGL cannot load (levels from tools/blender/telescope.py).
+  const posterLevels = [-1.68, -0.72, 0.72, 1.68];
+  const posterGauge = sideView(posterLevels, { x: trackSlope });
+  function updatePoster() {
+    if (dialog.dataset.state !== 'poster') return;
+    const spacing = range.valueAsNumber / 100;
+    output.value = spacing.toFixed(2) + '×';
+    posterGauge(posterLevels.map(level => {
+      const y = level * spacing;
+      return { position: { x: y * trackSlope, y } };
+    }));
+  }
+  range.addEventListener('input', updatePoster);
+  reset.addEventListener('click', () => {
+    if (dialog.dataset.state !== 'poster') return;
+    range.value = range.defaultValue;
+    choices.forEach(button => button.setAttribute('aria-pressed', 'false'));
+    compareHits();
+    updatePoster();
+  });
+  const recovery = dialog.querySelector('.model-recovery');
+  const tools = dialog.querySelector('.model-tools');
   function fallback() {
     const moveFocus = document.activeElement === document.body ||
       document.activeElement.closest('.model-stage, .model-tools');
@@ -309,13 +446,17 @@
     image.src = poster;
     image.hidden = false;
     retry.hidden = false;
-    status.innerHTML = bi('Interactive view unavailable', '暂时无法显示三维模型');
+    status.innerHTML = bi('The image shows 1×. Adjust the side view with the slider.',
+      '图片显示原始间距。拖动滑块可调整侧视图。');
+    tools.append(recovery);
+    updatePoster();
     if (moveFocus) retry.focus();
   }
   async function showView() {
     const request = ++attempt;
     if (document.activeElement === retry) close.focus({ preventScroll: true });
     retry.hidden = true;
+    tools.before(recovery);
     dialog.dataset.state = 'loading';
     status.innerHTML = bi('Loading model…', '正在加载模型…');
     try {
@@ -345,7 +486,8 @@
     dialog.showModal();
     dialog.scrollTop = 0;
     window.dispatchEvent(new CustomEvent('g4c:model', { detail: true }));
-    showView();
+    if (opener.dataset.view === 'poster' && !view) fallback();
+    else showView();
   });
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {

@@ -2,6 +2,10 @@
 html.has-player {
   --midnight: #050b16;
   --mint: #61f4da;
+  --mint-hover: #a2ffed;
+  --night-button: #0d192a;
+  --night-button-border: #657589;
+  --night-button-text: white;
   --night-line: #253142;
   --night-muted: #b4c2d5;
   --reader-teal: light-dark(#056358, var(--mint));
@@ -287,8 +291,12 @@ html[data-lang="both"] .player .hero h1 [lang="zh-Hans"] { color: #c4dfef; margi
 }
 .player .hero-cta a { min-height: 44px; border-radius: 6px; }
 .player .hero-cta .btn-p { color: var(--midnight); background: var(--mint); }
-.player .hero-cta .btn-p:hover { background: #a2ffed; }
-.player .hero-cta .btn-s { background: #0d192a; color: white; border-color: #657589; }
+.player .hero-cta .btn-p:hover { background: var(--mint-hover); }
+.player .hero-cta .btn-s {
+  background: var(--night-button);
+  color: var(--night-button-text);
+  border-color: var(--night-button-border);
+}
 .player .hero-cta .btn-s:hover { border-color: var(--mint); }
 .player .hero-sum { font: 450 .85rem/1.4 var(--sans); color: var(--night-muted); background: var(--midnight); }
 .player .hero .lede {
@@ -591,6 +599,7 @@ html[data-lang="both"] :is(.project-plan a, .setup-help a) [lang="zh-Hans"] { di
 .player .copy-hint a { color: var(--reader-blue); padding: 8px 0; text-underline-offset: 3px; }
 html[data-lang="both"] .player :is(.code-head b, .copy-hint a) [lang="zh-Hans"]::before { content: " / "; }
 @media (pointer: coarse) {
+  .player .code-tools button { min-width: 44px; }
   .player .code-tools button, .player .file .copy, .player .copy-hint a { min-height: 44px; }
   .player .files summary { min-height: 58px; }
 }
@@ -627,3 +636,44 @@ html[data-lang="both"] .lab-fix summary [lang="zh-Hans"]::before { content: " / 
 @container (min-width: 42rem) {
   .lab-fix { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }
+
+/* Week 1 keeps the estimate in view while learners change the sample. */
+.w1-setup {
+  margin-top: 20px;
+  border-top: 1px solid var(--rule);
+  border-radius: var(--r-m) var(--r-m) 0 0;
+}
+.w1-setup .ctl-row { flex-wrap: wrap; }
+.w1-setup select { min-width: 0; }
+.player .w1-run button { line-height: 1.3; overflow-wrap: anywhere; min-width: 0; }
+.w1-run #b-restore { color: var(--reader-teal); border-color: currentColor; }
+.w1-measurement {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  margin: 0;
+  padding: 14px;
+  gap: 14px;
+  background: var(--display-bg);
+  color: var(--display-fg);
+}
+.w1-measurement dt { font: 500 .87rem/1.4 var(--sans); }
+.w1-measurement dd { margin: 4px 0 0; font: 600 1.15rem/1.25 var(--mono); }
+.w1-measurement #r-e { color: var(--hit); }
+.player .w1-measurement + .display { border-radius: 0; border-top: 1px solid var(--display-rule); }
+/* Keep room for all three projected labels at 200% text size. */
+.evd[data-scene="w01"]:not(.evd-fallback) .evd-stage { width: 100%; min-height: 15rem; }
+@container (min-width: 48rem) {
+  .evd[data-scene="w01"]:not(.evd-fallback) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+  [data-scene="w01"] .evd-info {
+    grid-area: 1 / 2;
+    align-content: center;
+    border-left: 1px solid var(--display-rule);
+    gap: 16px;
+  }
+  [data-scene="w01"] .evd-hud { font-size: .9rem; line-height: 1.65; }
+  [data-scene="w01"] .evd-ctl { grid-column: 1 / -1; }
+}
+[data-scene="w01"] .evd-next:disabled { color: var(--display-muted); cursor: default; }
