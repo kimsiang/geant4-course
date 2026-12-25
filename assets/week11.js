@@ -113,6 +113,18 @@
   });
   el('w11-save').addEventListener('click', function () {
     var key = caseKey(cur);
+    // Leaving this case open in two tabs must not silently replace the
+    // partner's diagnosis when either tab clicks Save.
+    var latest = G.load(key, null);
+    var other = latest && typeof latest === 'object' ? copyDraft(latest) : null;
+    if (JSON.stringify(other) !== JSON.stringify(saved[cur])) {
+      saved[cur] = other;
+      renderRecord();
+      el('w11-status').textContent = G.t(
+        'This case changed in another tab. Your draft is intact. Preview the saved evidence or press Save again to replace it.',
+        '另一标签页更改了此案例。当前草稿已保留。请预览已保存的证据，或再次保存以替换该版本。');
+      return;
+    }
     saved[cur] = copyDraft(drafts[cur]);
     // Preserve the checked logs with the student's evidence, without
     // changing what the decision tree can reveal on a later attempt.

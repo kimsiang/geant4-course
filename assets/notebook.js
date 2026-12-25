@@ -141,7 +141,7 @@
   // data never leave the tab. All dynamic strings are rendered as text.
   var preview = d.createElement('details'), omitted = new Set();
   preview.className = 'note-preview';
-  preview.innerHTML = '<summary>' + bi('Preview download', '预览下载内容') + '</summary>' +
+  preview.innerHTML = '<summary id="note-preview">' + bi('Preview download', '预览下载内容') + '</summary>' +
     '<fieldset hidden><legend>' + bi('Include saved evidence', '附上已保存的证据') +
     '</legend><div></div></fieldset><pre tabindex="0" dir="auto"></pre>';
   panel.querySelector('.note-tools').before(preview);
@@ -410,8 +410,8 @@
       var record = done(w.n);
       var extras = attachments.filter(function (a) { return a.week === w.n && !omitted.has(a.id); });
       if (!values.some(Boolean) && !record && !extras.length) return;
-      lines.push('## ' + local('Week ' + w.n, '第 ' + w.n + ' 周') + ' · ' + local(w.en, w.zh), '',
-        statusOf(record), '', assignment(w.n, record), '');
+      lines.push('## ' + local('Week ' + w.n, '第 ' + w.n + ' 周') + ' · ' + local(w.en, w.zh), '');
+      if (record || values.some(Boolean)) lines.push(statusOf(record), '', assignment(w.n, record), '');
       if (!values.some(Boolean) && !extras.length) lines.push(local('No written notes yet.', '尚无书面记录。'), '');
       values.forEach(function (value, i) {
         if (!value) return;
@@ -448,7 +448,12 @@
     a.href = '#notebook';
     a.className = 'lab-help';
     a.innerHTML = bi('Lab notebook', '实验记录');
-    a.addEventListener('click', function () { panel.querySelector('h3').focus({ preventScroll: true }); });
+    a.addEventListener('click', function () {
+      // Native fragment navigation moves focus after click handlers run.
+      requestAnimationFrame(function () {
+        if (location.hash === '#notebook') panel.querySelector('h3').focus({ preventScroll: true });
+      });
+    });
     return a;
   }
   function connect() {
@@ -457,6 +462,18 @@
     d.querySelectorAll('[data-type="lab"] .ai-launches').forEach(function (bar) {
       bar.prepend(notebookLink());
     });
+    var checkpoint = d.getElementById('w11-status') || d.getElementById('w12-status');
+    if (checkpoint) {
+      var openPreview = d.createElement('a');
+      openPreview.href = '#note-preview';
+      openPreview.className = 'lab-help';
+      openPreview.innerHTML = bi('Preview saved evidence', '预览已保存的证据');
+      openPreview.addEventListener('click', function () {
+        preview.open = true;
+        preview.querySelector('summary').focus({ preventScroll: true });
+      });
+      checkpoint.after(openPreview);
+    }
     var section = d.getElementById('s-evd');
     if (section) {
       var tools = d.createElement('div');

@@ -209,6 +209,31 @@ def check_attachments(context):
     print('Week 11 trace, retest and Week 12 plan · selection and preview match download.', flush=True)
 
 
+def check_case_conflict(context):
+    a = context.new_page()
+    a.goto('/week11.html#s-toy')
+    a.locator('#s-task a[href="#notebook"]').press('Enter')
+    expect(a.locator('#notebook h3')).to_be_focused()
+    a.fill('#w11-notes', 'Tab A')
+    b = context.new_page()
+    b.goto('/week11.html#s-toy')
+    b.fill('#w11-notes', 'Tab B')
+    b.click('#w11-save')
+    a.bring_to_front()
+    a.click('#w11-save')
+    expect(a.locator('#w11-status')).to_contain_text('another tab')
+    assert a.input_value('#w11-notes') == 'Tab A'
+    a.click('a[href="#note-preview"]')
+    expect(a.locator('.note-preview pre')).to_contain_text('Tab B')
+    expect(a.locator('.note-preview summary')).to_be_focused()
+    a.click('#w11-save')
+    expect(a.locator('.note-preview pre')).to_contain_text('Tab A')
+    a.evaluate('localStorage.clear()')
+    a.close()
+    b.close()
+    print('Week 11 cross-tab diagnosis guard, link and explicit save passed', flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chromium')
@@ -225,6 +250,7 @@ def main():
             check(context)
             check_assignments(context)
             check_attachments(context)
+            check_case_conflict(context)
             browser.close()
         finally:
             server.shutdown()

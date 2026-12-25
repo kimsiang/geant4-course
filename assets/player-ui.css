@@ -881,6 +881,7 @@ html[data-lang="both"] :is(.note-fields,.note-mode,.note-tools,.note-hint) [lang
 }
 .note-preview { margin-block-start: 16px; border-block: 1px solid var(--reader-line); }
 .note-preview summary {
+  scroll-margin-block-start: 16px;
   min-height: 44px;
   color: var(--reader-teal);
   font-weight: 650;
