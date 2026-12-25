@@ -382,11 +382,17 @@ If musrSim: one application-specific behaviour checked against the installed sou
         </li>
         <li>
           <div class="step-head" id="step-w12-s3"><h3 class="bi"><span lang="en">Version everything and tag the result</span><span lang="zh-Hans">一切纳入版本管理并给结果打标签</span></h3><label class="done" for="w12-s3"><input type="checkbox" id="w12-s3" data-progress="w12"><span lang="en">done</span><span lang="zh-Hans">完成</span></label></div>
+          <p lang="en">For the Week 10 template, work in <code>week10/</code> inside your own Git repository. Put your signed <code>proposal.md</code> there. Check the staged files against <code>CMakeLists.txt</code>, including every file it copies into the build. Adjust the list for your template and use your own result in the commit message.</p>
+          <p lang="zh-Hans">使用第 10 周模板时，请进入自己 Git 仓库下的 <code>week10/</code> 目录，将已确认的 <code>proposal.md</code> 放在这里。对照 <code>CMakeLists.txt</code> 核对暂存列表，确认所有需要复制到编译目录的文件都在其中。其他模板请相应调整文件列表，提交信息中写自己的结果。</p>
           <div class="code"><div class="code-head"><span class="l"><b>terminal</b></span><button class="copy" type="button" data-copy="c12-b">copy</button></div>
-<pre id="c12-b">git add CMakeLists.txt *.cc include src *.mac *.py proposal.md
-echo "data/" &gt;&gt; .gitignore            # results are regenerated, not committed
-git commit -m "headline: f = 1.3573 +/- 0.0020 MHz at 10 mT"
-git tag v1.0 &amp;&amp; git push --tags</pre></div>
+<pre id="c12-b">printf '\n/build/\n/data/\n' &gt;&gt; .gitignore
+git add .gitignore CMakeLists.txt *.cc include src *.mac *.py run_scan.sh proposal.md
+git status --short</pre></div>
+          <p lang="en">After the check, create the tag and list its contents. If you have a remote named <code>origin</code>, publish this tag with <code>git push origin refs/tags/v1.0</code>. In step 4 replace the sample URL with your repository URL, and <code>week10</code> with your application directory (<code>.</code> for the repository root).</p>
+          <p lang="zh-Hans">核对后创建标签并列出标签中的文件。若远程仓库名为 <code>origin</code>，用 <code>git push origin refs/tags/v1.0</code> 推送该标签。第 4 步要将示例网址换成自己的仓库地址，将 <code>week10</code> 换成应用所在目录（若在仓库根目录，则填 <code>.</code>）。</p>
+          <div class="code"><div class="code-head"><span class="l"><b>terminal</b></span><button class="copy" type="button" data-copy="c12-tag">copy</button></div>
+<pre id="c12-tag">git commit -m "headline: f = 1.3573 +/- 0.0020 MHz at 10 mT" &amp;&amp;
+git tag v1.0 &amp;&amp; git ls-tree -r --name-only v1.0</pre></div>
           <p lang="en">Develop on a laptop, version the exact source and macros, run large samples on a cluster, bring back analysis-ready files. The tag is what the defence refers to; the slides quote it.</p>
           <p lang="zh-Hans">在笔记本上开发，对源码和宏做精确的版本管理，在集群上跑大样本，再取回可直接分析的文件。答辩引用的是这个标签，幻灯片里要写明它。</p>
         </li>

@@ -477,8 +477,10 @@ print("Ladder: physics benchmarked against a calculated table over 10 cm of plas
 10000     2.2340 ± 0.0085     2.5232         0.8854   10.9   &lt;- "Geant4 is 11% low"</pre>
           <p lang="en">Both outliers are real numbers from a working simulation. Before reading on, write down one testable explanation for each. Then run the script, which compares like with like:</p>
           <p lang="zh-Hans">两个离群点都是正常模拟给出的真实数字。往下读之前，先为每个写下一个可检验的解释。然后运行这个脚本，它比较的是同类量：</p>
-          <div class="code"><div class="code-head"><span class="l"><b>terminal (week04 build directory)</b></span><button class="copy" type="button" data-copy="c11-c">copy</button></div>
-<pre id="c11-c">python3 validate_dedx.py edep_0100MeV.root edep_0200MeV.root edep_0500MeV.root edep_1000MeV.root edep_10000MeV.root</pre></div>
+          <p lang="en">Keep <code>week04</code> and <code>week11</code> side by side. If you downloaded separate ZIPs, extract both into the same parent folder. For this step and the next, work in <code>week04/build</code> with the Week 4 executable and its five ROOT files. The script and macro stay in <code>week11</code>.</p>
+          <p lang="zh-Hans">将 <code>week04</code> 和 <code>week11</code> 放在同一级目录下。如果分别下载了两个 ZIP 包，请解压到同一个父目录。本步和下一步都在 <code>week04/build</code> 中运行，这里应有第 4 周的可执行文件和五个 ROOT 文件。第 11 周的脚本和宏都从相邻的 <code>week11</code> 目录读取。</p>
+          <div class="code"><div class="code-head"><span class="l"><b><span lang="en">terminal</span><span lang="zh-Hans">终端</span> · week04/build</b></span><button class="copy" type="button" data-copy="c11-c">copy</button></div>
+<pre id="c11-c">python3 ../../week11/validate_dedx.py edep_0100MeV.root edep_0200MeV.root edep_0500MeV.root edep_1000MeV.root edep_10000MeV.root</pre></div>
           <div class="code out"><div class="code-head"><span class="l"><b><span lang="en">expected (our Week 4 files)</span><span lang="zh-Hans">预期（我们的第 4 周文件）</span></b></span></div>
 <pre>T =    100 MeV  Geant4 2.3938 +/- 0.0014 MeV/cm | PDG at entry 2.3086, path-averaged 2.3966 (exits at 76.0 MeV)
            ratio 0.9988   discrepancy 0.1 sigma (stat + 1% reference)   stat-only pull -2.0
@@ -526,9 +528,9 @@ Ladder: physics benchmarked against a calculated table over 10 cm of plastic. No
 /analysis/setFileName edep_10000MeV_wide
 /run/beamOn 10000</pre></details>
           </div>
-          <div class="code"><div class="code-head"><span class="l"><b>terminal (week04 build directory)</b></span><button class="copy" type="button" data-copy="c11-d">copy</button></div>
-<pre id="c11-d">./week04 validate.mac
-python3 validate_dedx.py edep_0100MeV_wide.root edep_0200MeV_wide.root edep_0500MeV_wide.root edep_1000MeV_wide.root edep_10000MeV_wide.root</pre></div>
+          <div class="code"><div class="code-head"><span class="l"><b><span lang="en">terminal</span><span lang="zh-Hans">终端</span> · week04/build</b></span><button class="copy" type="button" data-copy="c11-d">copy</button></div>
+<pre id="c11-d">./week04 ../../week11/validate.mac &amp;&amp;
+python3 ../../week11/validate_dedx.py edep_0100MeV_wide.root edep_0200MeV_wide.root edep_0500MeV_wide.root edep_1000MeV_wide.root edep_10000MeV_wide.root</pre></div>
           <div class="code out"><div class="code-head"><span class="l"><b><span lang="en">expected (our run)</span><span lang="zh-Hans">预期（我们的运行）</span></b></span></div>
 <pre>T =    100 MeV  Geant4 2.3938 +/- 0.0014 MeV/cm | PDG at entry 2.3086, path-averaged 2.3966 (exits at 76.0 MeV)
            ratio 0.9988   discrepancy 0.1 sigma (stat + 1% reference)   stat-only pull -2.0
