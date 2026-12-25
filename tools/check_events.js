@@ -85,12 +85,39 @@ function checkSpin() {
   assert.match(first.readout(first.beforeDecay), /Before decay/);
   assert.match(first.readout(first.dur), /Missed both/);
   const emptyChart = first.hud(first.dur);
-  assert.match(emptyChart, />\+1<.*>0<.*>−1<.*Dashed · reference model.*No counter hits yet/);
+  assert.match(emptyChart, />\+1<.*>0<.*>−1<.*Dashes · model per 0\.1 µs bin.*No counter hits yet/);
   assert.match(emptyChart, /role="img" aria-label="Asymmetry.*Undefined for empty bins/);
   browser.G4C.lang = 'zh';
   assert.match(first.hud(first.dur), /无计数时不对称度未定义/);
   browser.G4C.lang = 'en';
   assert.doesNotMatch(emptyChart, /<rect/);
+  assert.equal(state.hU.length, 60);
+  assert.equal(state.hD.length, 60);
+  // Compare every plotted dash with direct midpoint integration, independent
+  // of the analytic primitive. A reference at the bin centre would fail.
+  const dashes = [...emptyChart.matchAll(/M([\d.]+) ([\d.]+)h2\.6/g)];
+  assert.equal(dashes.length, 60);
+  for (const [bin, dash] of dashes.entries()) {
+    let weight = 0, sum = 0;
+    for (let j = 0; j < 1000; j++) {
+      const t = 0.1 * (bin + (j + 0.5) / 1000), w = Math.exp(-t / 2.197);
+      weight += w;
+      sum += w * 0.26 * Math.sin(2 * Math.PI * 1.3554 * t);
+    }
+    assert.ok(Math.abs(+dash[1] - (24.2 + bin * 3)) < 1e-9);
+    assert.ok(Math.abs((44 - +dash[2]) / 32 - sum / weight) < 2e-6);
+  }
+  // Force a hit arbitrarily close to the upper edge. No clipping into a
+  // shorter sampling window and no indexing beyond the final bin.
+  const draws = [1 - 2 ** -32, 0.5, 0.25, 0, 0.5, 0.5];
+  state.random = () => draws.shift();
+  const last = scene.event(1, api, state);
+  assert.ok(Math.abs((last.tracks[1].t0 - last.stopTime) / 1.1 - 6) < 1e-7);
+  last.update(last.dur);
+  assert.equal(state.hU[59], 1);
+  assert.match(last.hud(last.dur), /5\.9–6\.0 µs, U 1, D 0, A -1\.000/);
+  assert.equal(state.hU.length, 60);
+  console.log('Week 10 · 60 integrated model bins, last 5.9–6.0 µs bin populated');
   scene.build(api, state);
   let hits = 0;
   for (let i = 0; i < 40; i++) {
@@ -117,10 +144,10 @@ function checkSpin() {
     const counts = JSON.stringify([state.U, state.D, state.hU, state.hD]);
     const chart = event.hud(event.dur);
     if (hits) assert.match(chart, /<rect.*Bars · observed A\(t\)/);
-    for (let bin = 0; bin < 16; bin++) {
+    for (let bin = 0; bin < 60; bin++) {
       const u = state.hU[bin], d = state.hD[bin];
       if (!u && !d) continue;
-      const interval = (bin * 0.4).toFixed(1) + '–' + ((bin + 1) * 0.4).toFixed(1);
+      const interval = (bin * 0.1).toFixed(1) + '–' + ((bin + 1) * 0.1).toFixed(1);
       const a = ((d - u) / (d + u)).toFixed(3);
       assert.ok(chart.includes(`${interval} µs, U ${u}, D ${d}, A ${a}`));
     }
