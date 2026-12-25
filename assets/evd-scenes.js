@@ -157,18 +157,21 @@
 
     EVD.scene('muography', {
       compare: compareHill,
-      tag: TOY, camera: { pos: [150, 70, 190], target: [0, 8, 0], fov: 34, fitWidth: 230 }, autoRotate: 0.35,
-      bloom: { strength: 0.95, radius: 0.5, threshold: 0.1 },
+      tag: TOY, camera: { pos: [150, 70, 190], target: [0, 8, 0], fov: 34, fitWidth: 230 },
       build: function (A, S) {
-        A.surface(function (x) { return surf(x); }, -110, 110, -halfLength, halfLength, 44, 12, { color: C.det, opacity: 0.32 });
+        A.surface(function (x) { return surf(x); }, -110, 110, -halfLength, halfLength, 44, 12, { color: C.det, opacity: 0.25 });
         A.surface(function () { return -14; }, -110, 110, -halfLength, halfLength, 11, 6, { color: C.det, opacity: 0.08 });
-        A.cylinder([0, 0, 0], tunnelRadius, 2 * halfLength, 'z', { color: C.detHi, opacity: 0.45, fillOpacity: 0.05, seg: 24 });
+        A.cylinder([0, 0, 0], tunnelRadius, 2 * halfLength, 'z', { color: C.detHi, opacity: 0.16, fillOpacity: 0.035, seg: 16 });
         A.sphere(VOID.c, VOID.r, { color: C.neu, opacity: 0.45, seg: 16 });
+        // A single section at the telescope provides a stable reference for depth.
+        var ridge = [];
+        for (var x = -110; x <= 110; x += 2) ridge.push([x, surf(x), 0]);
+        A.line(ridge, { color: C.detHi, opacity: 0.76 });
         S.tel = A.box(TEL, [4, 1.2, 4], { color: C.hit, opacity: 0.9, fillOpacity: 0.25 });
-        A.label([0, 0, 47], { en: 'tunnel', zh: '隧道' });
-        A.label([VOID.c[0] + 9, VOID.c[1] + 8, 0], { en: 'hidden void', zh: '隐藏空洞' }, 'neu');
-        A.label([TEL[0] + 9, TEL[1] - 3, 0], { en: 'muon telescope', zh: '缪子望远镜' }, 'hi');
-        A.label([-70, surf(-70) + 10, 0], { en: 'rock, 2.65 g/cm³', zh: '岩石 2.65 g/cm³' });
+        A.label([0, -12, 47], { en: 'tunnel', zh: '隧道' }, '', [0, 0, halfLength]);
+        A.label([44, 38, 0], { en: 'hidden void', zh: '隐藏空洞' }, 'neu', VOID.c);
+        A.label([28, -19, 0], { en: 'muon telescope', zh: '缪子望远镜' }, 'hi', TEL);
+        A.label([-70, surf(-70) + 10, 0], { en: 'rock, 2.65 g/cm³', zh: '岩石 2.65 g/cm³' }, '', [-70, surf(-70), 0]);
         S.random = EVD.rng(7);
         S.n = 0; S.hit = 0; S.solid = 0; S.voidHits = 0; S.Esum = 0;
       },
@@ -220,8 +223,7 @@
   (function () {
     var R = EVD.rng(11), LAT = 0.35;   // lateral positions drawn about 10x wider than real
     EVD.scene('shower', {
-      tag: TOY, camera: { pos: [22, 12, 30], target: [0, 10, 0], fov: 38, fitWidth: 24 }, autoRotate: 0.4,
-      bloom: { strength: 1.0, radius: 0.5, threshold: 0.1 },
+      tag: TOY, camera: { pos: [22, 12, 30], target: [0, 10, 0], fov: 38, fitWidth: 24 },
       build: function (A) {
         A.surface(function () { return 0; }, -8, 8, -8, 8, 16, 16, { color: C.det, opacity: 0.3 });
         [[15, { en: '≈ 15 km · first interaction', zh: '≈ 15 km · 首次相互作用' }], [10, { en: '10 km · airliners', zh: '10 km · 民航高度' }], [0, { en: 'sea level', zh: '海平面' }]].forEach(function (h) {
@@ -294,7 +296,7 @@
     }
 
     EVD.scene('w01', {
-      tag: TOY, camera: { pos: [1.15, 0.75, 1.35], target: [0, 0.2, 0], fov: 34, fitWidth: 1.4 }, autoRotate: 0.5,
+      tag: TOY, camera: { pos: [1.15, 0.75, 1.35], target: [0, 0.2, 0], fov: 34, fitWidth: 1.4 },
       build: function (A, S) {
         A.box([0, D, 0], [L, 0.012, L], { color: C.detHi, opacity: 0.8, fillOpacity: 0.08 });
         A.box([0, 0, 0], [L, 0.012, L], { color: C.detHi, opacity: 0.8, fillOpacity: 0.08 });
@@ -358,7 +360,7 @@
     var eyeScale = distance / Math.hypot.apply(null, direction);
     var eye = direction.map(function (v) { return v * eyeScale; });
     EVD.scene('w02', {
-      tag: DATA, camera: { pos: eye, fov: fov, fitWidth: 2 * distance * Math.tan(fov * Math.PI / 360) }, autoRotate: 0.4,
+      tag: DATA, camera: { pos: eye, fov: fov, fitWidth: 2 * distance * Math.tan(fov * Math.PI / 360) },
       build: function (A) {
         A.box([0, 0, 0], [side, side, side], { color: C.det, opacity: 0.52, fill: false });
         A.label([0, 2.12, 0], { en: 'world: 3 m cube, empty', zh: 'world：3 m 立方体，空' });
@@ -407,8 +409,7 @@
     }
 
     EVD.scene('w03', {
-      tag: DATA, camera: { pos: [-8, 36, -2], target: [0, 0, 0], fov: 34, fitWidth: 30 }, autoRotate: 0,
-      bloom: { strength: 0.35, radius: 0.3, threshold: 0.4 },
+      tag: DATA, camera: { pos: [-8, 36, -2], target: [0, 0, 0], fov: 34, fitWidth: 30 },
       build: function (A) {
         A.box([0, 0, 0], [10, 10, 10], { color: C.detHi, opacity: 0.5, fillOpacity: 0.035 });
         A.label([7, 0, 0], { en: 'G4_Pb · 10 cm', zh: 'G4_Pb 铅块 · 10 cm' });
@@ -584,7 +585,7 @@
         '<text x="182" y="28" fill="#8FA0AC" font-size="9">A</text><text x="182" y="62" fill="#8FA0AC" font-size="9">B</text></svg>';
     }
     EVD.scene('w05', {
-      tag: TOY, camera: { pos: [46, 18, 50], target: [0, 4, 0], fov: 34, fitWidth: 60 }, autoRotate: 0.45,
+      tag: TOY, camera: { pos: [46, 18, 50], target: [0, 4, 0], fov: 34, fitWidth: 60 },
       controls: runControls,
       resetRun: resetRun,
       build: function (A, S) {
@@ -665,10 +666,10 @@
     var KEYS = ['01', '02', '05', '10', '20'], ZM = 0.5, B = 1.5;
     function fitLine(z, x) { var n = z.length, sz = 0, sx = 0, szz = 0, szx = 0; for (var k = 0; k < n; k++) { sz += z[k]; sx += x[k]; szz += z[k] * z[k]; szx += z[k] * x[k]; } var b = (n * szx - sz * sx) / (n * szz - sz * sz); return { b: b, a: (sx - b * sz) / n }; }
     EVD.scene('w07', {
-      tag: DATA, camera: { pos: [2.8, 1.5, 1.6], target: [0, 0, 0], fov: 36, fitWidth: 3.0 }, autoRotate: 0.35,
+      tag: DATA, camera: { pos: [3.225, 1.5, -0.014], target: [0, 0, 0], fov: 36, fitWidth: 3.0 },
       build: function (A) {
-        [-1, -0.8, -0.6, 0.6, 0.8, 1].forEach(function (z) { A.box([0, 0, z], [1, 1, 0.006], { color: C.detHi, opacity: 0.55, fillOpacity: 0.05 }); });
-        A.box([0, 0, 0], [1, 1, 1], { color: C.pos, opacity: 0.35, fillOpacity: 0.04 });
+        [-1, -0.8, -0.6, 0.6, 0.8, 1].forEach(function (z) { A.box([0, 0, z], [1, 1, 0.006], { color: C.detHi, opacity: 0.69, fillOpacity: 0.115 }); });
+        A.box([0, 0, 0], [1, 1, 1], { color: C.pos, opacity: 0.32, fillOpacity: 0.065 });
         for (var x = -0.3; x <= 0.31; x += 0.3) for (var z = -0.3; z <= 0.31; z += 0.3) A.arrow([x, -0.35, z], [0, 1, 0], 0.5, { color: C.pos, opacity: 0.35 });
         A.label([0, 0.62, 0], { en: 'magnet 1 m, B = 1.5 T ↑', zh: '磁铁 1 m，B = 1.5 T ↑' }, 'pos');
         A.label([0, 0.6, -0.8], { en: 'tracker 1', zh: '径迹室 1' });
@@ -690,10 +691,10 @@
         pts.push([L2.a + L2.b * 1.25, 0, 1.25]);
         var s1 = L1.b / Math.hypot(1, L1.b), s2 = L2.b / Math.hypot(1, L2.b), prec = 0.299792458 * B * 2 * ZM / Math.abs(s2 - s1);
         var lengths = EVD.pathLengths(pts);
-        var track = { pts: pts, lengths: lengths, t0: 0, t1: 1.8, color: C.neg, headSize: 0.08, samples: 220 };
+        var track = { pts: pts, lengths: lengths, t0: 0, t1: 1.8, color: C.neg, dashed: true, dash: 0.064, gap: 0.022, headSize: 0.08, samples: 220 };
         var hits = crossings.map(function (point) {
           var fraction = lengths[pts.indexOf(point)] / lengths[lengths.length - 1];
-          return { pos: point, t: track.t1 * fraction, color: C.hit, size: 0.09, steady: 0.6 };
+          return { pos: point, t: track.t1 * fraction, color: C.hit, size: 0.125, steady: 0.94 };
         });
         return { dur: 2.3, hold: 1.4, tracks: [track], hits: hits,
           hud: function (t) {
@@ -711,7 +712,7 @@
     var R = EVD.rng(101), TAU = 2.197, F = 1.3554, US = 1.1;   // animation seconds per microsecond
     function inBox(p, c, h) { return Math.abs(p[0] - c[0]) < h[0] && Math.abs(p[1] - c[1]) < h[1] && Math.abs(p[2] - c[2]) < h[2]; }
     EVD.scene('w10', {
-      tag: TOY, camera: { pos: [150, 70, 120], target: [0, 0, -10], fov: 36, fitWidth: 210 }, autoRotate: 0.3,
+      tag: TOY, camera: { pos: [150, 70, 120], target: [0, 0, -10], fov: 36, fitWidth: 210 },
       build: function (A, S) {
         A.box([0, 0, 0], [30, 30, 6], { color: C.detHi, opacity: 0.7, fillOpacity: 0.1 });
         A.box([0, 45, 0], [80, 6, 80], { color: C.pos, opacity: 0.55, fillOpacity: 0.05 });

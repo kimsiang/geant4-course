@@ -94,6 +94,7 @@ html[data-lang="both"] .model-inspector span[lang] + span[lang] { margin-left: .
   cursor: grab;
 }
 .model-stage canvas:active { cursor: grabbing; }
+.model-stage canvas.drag-off { cursor: auto; }
 .model-gauge {
   position: absolute;
   inset: 0 0 0 auto;
@@ -171,19 +172,26 @@ html[data-lang="both"] .model-gauge span[lang] + span[lang] { display: block; ma
 .model-reference { color: #bcd2ea; }
 .model-reserve,
 .model-result:not(:empty) + .model-reference { visibility: hidden; }
-.model-actions {
+.model-actions, .model-actions > div, .model-modes {
   display: flex;
   align-items: center;
+  gap: 5px;
+}
+.model-actions, .model-modes {
   flex-wrap: wrap;
-  gap: 10px;
+  justify-content: space-between;
+}
+.model-actions {
   margin-top: 1rem;
   border-top: 1px solid #334b64;
   padding-top: 1rem;
 }
 .model-actions .model-right svg { transform: scaleX(-1); }
-.model-actions .model-reset:not([hidden]) { border-radius: 1.6em; padding: .25em .8em; margin-left: auto; }
+.model-actions .model-down svg { transform: scaleY(-1); }
+.model-modes { margin-block: .6rem; font-size: .9rem; }
+.model-modes button:not([hidden]) { border-radius: .5rem; padding: .4em .75em; }
+.model-drag-state { display: inline-flex; gap: .3em; font-weight: 750; }
 .model-reset svg { width: 18px; height: 18px; }
-.model-hint { margin: .7rem 0; font-size: .9rem; color: #bcd2ea; }
 .model-inspector .model-lab {
   display: inline-flex;
   flex-wrap: wrap;
@@ -194,7 +202,7 @@ html[data-lang="both"] .model-gauge span[lang] + span[lang] { display: block; ma
   text-underline-offset: .22em;
 }
 .model-lab:hover { color: white; }
-html[data-lang="both"] .model-inspector :is(.model-hint, .model-question, label) span[lang] + span[lang] {
+html[data-lang="both"] .model-inspector .model-question span[lang] + span[lang] {
   display: block;
   margin: .3em 0 0;
 }
@@ -214,13 +222,15 @@ html[data-lang="both"] .model-inspector :is(button, .model-lab) span[lang] + spa
     justify-self: center;
     padding: .5rem 0 0;
   }
-  .model-question { font-size: 1.04rem; }
-  .model-choices { gap: 6px; font-size: .875rem; margin-top: .7rem; }
+  .model-question { font-size: 1rem; }
+  .model-choices { gap: 6px; font-size: .875rem; margin-top: .55rem; }
   .model-choices button:not([hidden]) { padding: .38em .45em; flex: 1 1 4em; }
   html[data-lang="both"] .model-choices button { display: grid; justify-items: center; }
-  .model-bar { margin-top: .8rem; }
+  .model-bar { margin-top: .65rem; }
+  .model-bar input { margin: 2px 0; }
   .model-actions { margin-top: .55rem; padding-top: .75rem; }
-  .model-hint { margin-bottom: .25rem; }
+  .model-modes button:not([hidden]) { padding-inline: .5em; }
+  html[data-lang="both"] .model-modes button { flex: 1 1 auto; }
 }
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
   .model-inspector[open] {

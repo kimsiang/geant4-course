@@ -62,8 +62,8 @@ EVD = {
     "w07": (
         ("Six points, one bend, one momentum.", "六个点、一次弯折、一个动量。"),
         "3D replay of Geant4 spectrometer events: a muon crosses three silicon planes, bends in a 1.5 tesla magnet, crosses three more planes; the momentum is reconstructed from the six crossing points",
-        ("<b>GEANT4 11.4 DATA.</b> The gun sets the kinetic energy T to 1, 2, 5, 10 or 20 GeV. The first run starts at p = 1.10 GeV/c. Six gold points mark measured crossings. The curve between them is interpolated. Each 300 µm silicon plane is shown 20× thicker for visibility. Use the two-line fit in Eq. (7.1) to reconstruct momentum.",
-         "<b>GEANT4 11.4 数据。</b>粒子枪设置的动能 T 为 1、2、5、10 或 20 GeV。第一组的初始动量 p 为 1.10 GeV/c。六个金色点是记录的穿越点，点之间的曲线由插值得到。每层硅实际厚 300 µm，图中厚度放大 20 倍。用式 (7.1) 的两直线法重建动量。"),
+        ("<b>GEANT4 11.4 DATA.</b> The gun sets the kinetic energy T to 1, 2, 5, 10 or 20 GeV. The first run starts at p = 1.10 GeV/c. Six gold points mark measured crossings. The dashed curve between them is interpolated. Each 300 µm silicon plane is shown 20× thicker for visibility. Use the two-line fit in Eq. (7.1) to reconstruct momentum.",
+         "<b>GEANT4 11.4 数据。</b>粒子枪设置的动能 T 为 1、2、5、10 或 20 GeV。第一组的初始动量 p 为 1.10 GeV/c。六个金色点是记录的穿越点，点之间的虚线由插值得到。每层硅实际厚 300 µm，图中厚度放大 20 倍。用式 (7.1) 的两直线法重建动量。"),
     ),
     "w10": (
         ("Watch the spin turn, then see where the positron goes.", "看自旋转动，再看正电子飞向哪里。"),

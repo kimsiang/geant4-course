@@ -651,6 +651,8 @@ html[data-lang="both"] .lab-fix summary [lang="zh-Hans"]::before { content: " / 
 .w1-measurement dd { margin: 4px 0 0; font: 600 1.15rem/1.25 var(--mono); }
 .w1-measurement #r-e { color: var(--hit); }
 .player .w1-measurement + .display { border-radius: 0; border-top: 1px solid var(--display-rule); }
+/* Keep room for all three projected labels at 200% text size. */
+.evd[data-scene="w01"]:not(.evd-fallback) .evd-stage { width: 100%; min-height: 15rem; }
 @container (min-width: 48rem) {
   .evd[data-scene="w01"]:not(.evd-fallback) {
     display: grid;
@@ -663,7 +665,6 @@ html[data-lang="both"] .lab-fix summary [lang="zh-Hans"]::before { content: " / 
     gap: 16px;
   }
   [data-scene="w01"] .evd-hud { font-size: .9rem; line-height: 1.65; }
-  [data-scene="w01"] .evd-ctl { grid-column: 1 / -1; display: flex; flex-wrap: wrap; }
-  [data-scene="w01"] .evd-ctl > button { flex: 1 1 auto; }
+  [data-scene="w01"] .evd-ctl { grid-column: 1 / -1; }
 }
 [data-scene="w01"] .evd-next:disabled { color: var(--display-muted); cursor: default; }

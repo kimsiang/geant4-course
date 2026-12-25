@@ -1218,8 +1218,77 @@
     }
   });
 
+  // tools/record_events.py reads this JSON too. Events are zero-based, and
+  // results describe the last frame, including counts from preceding events.
+  G.eventRecordings = {
+    "muography": {
+      "page": "index.html", "events": [2],
+      "title": {"en": "Muon transmission through rock", "zh": "缪子穿过山体"},
+      "result": {
+        "en": "Of 78 pairs, 2 muons arrive in each model. The void adds 0 arrivals. Survivors started at 68.3 GeV on average.",
+        "zh": "78 对缪子中，实心山体和含空洞山体各有 2 个缪子到达，增加 0 个。到达者的平均初始动能为 68.3 GeV。"
+      }
+    },
+    "shower": {
+      "page": "primer.html", "events": [0],
+      "title": {"en": "Cosmic ray shower", "zh": "宇宙线簇射"},
+      "result": {
+        "en": "The first shower sends 5 muons to sea level.",
+        "zh": "第一次簇射中有 5 个缪子到达海平面。"
+      }
+    },
+    "w01": {
+      "page": "week01.html", "events": [19],
+      "title": {"en": "Two-plane telescope", "zh": "双层缪子望远镜"},
+      "result": {
+        "en": "2 of 160 rays cross both planes. The transmission probability is 0.0125 ± 0.0088.",
+        "zh": "160 条径迹中有 2 条穿过两层探测面。透射概率为 0.0125 ± 0.0088。"
+      }
+    },
+    "w02": {
+      "page": "week02.html", "events": [0],
+      "title": {"en": "Pion decay", "zh": "π 介子衰变"},
+      "result": {
+        "en": "In event 1 the 100 MeV π⁻ decays at z = −0.96 m. The muon and antineutrino leave the world.",
+        "zh": "事例 1 中，100 MeV 的 π⁻ 在 z = −0.96 m 处衰变，缪子和反中微子离开世界体。"
+      }
+    },
+    "w03": {
+      "page": "week03.html", "events": [0],
+      "title": {"en": "Muon steps in lead", "zh": "缪子在铅中的步"},
+      "result": {
+        "en": "Event 1 has 8 primary steps in lead. Six end by ionisation, one by bremsstrahlung and one at the exit. The projection shows 11 secondary tracks of unknown species.",
+        "zh": "事例 1 中初级缪子在铅内走了 8 步，其中 6 步由电离结束，1 步由轫致辐射结束，1 步止于出射面。投影中有 11 条种类未知的次级径迹。"
+      }
+    },
+    "w05": {
+      "page": "week05.html", "events": [5, 6],
+      "title": {"en": "Coincidence trigger", "zh": "双层符合触发"},
+      "result": {
+        "en": "Only A fires in example 6. Both A and B fire in example 7, giving a coincidence. Both examples are excluded from the random sample.",
+        "zh": "示例 6 仅 A 响应。示例 7 中 A、B 均响应并形成符合触发。两个示例都不计入随机抽样。"
+      }
+    },
+    "w07": {
+      "page": "week07.html", "events": [0],
+      "title": {"en": "Magnetic spectrometer", "zh": "磁谱仪"},
+      "result": {
+        "en": "At 1 GeV kinetic energy, six crossings give a reconstructed momentum of 1.10 GeV/c, 0.3% above the true momentum.",
+        "zh": "缪子初始动能为 1 GeV。由 6 个穿越点重建的动量为 1.10 GeV/c，比真实动量高 0.3%。"
+      }
+    },
+    "w10": {
+      "page": "week10.html", "events": [0],
+      "title": {"en": "Muon spin precession", "zh": "缪子自旋进动"},
+      "result": {
+        "en": "The spin turns 145° in 0.30 µs before decay. Neither counter records the positron.",
+        "zh": "缪子衰变前的 0.30 µs 内，自旋转过 145°。上、下计数器都没有探测到正电子。"
+      }
+    }
+  };
+
   /* Keep the original GIF available to download. Only request the pausable clip on Play. */
-  G.recording = function (poster, download, buttonClass) {
+  G.recording = function (poster, download, buttonClass, title) {
     var controls = download.parentElement;
     var button = d.createElement('button');
     button.type = 'button';
@@ -1231,11 +1300,10 @@
     video.playsInline = true;
     video.preload = 'none';
     var description = poster.alt;
-    var caption = poster.closest('figure').querySelector('figcaption [lang="zh-Hans"]');
     function localize() {
-      var label = G.t(description, caption ? caption.textContent : description);
-      poster.alt = label;
-      video.setAttribute('aria-label', label);
+      var name = title || { en: 'Course animation', zh: '课程动画' };
+      poster.alt = G.t(description || name.en + ' preview', name.zh + '预览图');
+      video.setAttribute('aria-label', G.t(name.en + ' recording', name.zh + '录像'));
     }
     localize();
     window.addEventListener('g4c:lang', localize);
@@ -1288,7 +1356,8 @@
   };
 
   qa('.share .recording-controls a[download]').forEach(function (download) {
-    G.recording(download.closest('figure').querySelector('img'), download, 'btn gif-play');
+    var lesson = G.weeks.find(function (week) { return location.pathname.endsWith('/' + week.file); });
+    G.recording(download.closest('figure').querySelector('img'), download, 'btn gif-play', lesson);
   });
 
   // Keep source text intact for copying, browser search and printing.

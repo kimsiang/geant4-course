@@ -16,6 +16,7 @@
     fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="${path}"/></svg>`;
   const turn = icon('M8 4 4 8l4 4M4 8h8c5.5 0 9.5 2.3 9.5 5s-4 5-9.5 5-9.5-2.3-9.5-5');
+  const tilt = icon('M5 11l7-7 7 7M12 4v16');
   opener.setAttribute('aria-haspopup', 'dialog');
   dialog.className = 'model-inspector';
   dialog.setAttribute('aria-labelledby', 'model-title');
@@ -53,8 +54,8 @@
     </div>
     <div class="model-tools">
       <div class="model-question" id="spacing-question">
-        ${bi('Double the plane spacing at a fixed angle. How does the horizontal gap between the outer hits change?',
-          '径迹角度不变，层间距加倍。最外侧两击中点的水平距离如何变化？')}
+        ${bi('At a fixed angle, double the plane spacing. How does the outer hit gap Δx change?',
+          '角度不变，层间距加倍。最外侧两击中点的水平间距 Δx 如何变化？')}
       </div>
       <div class="model-choices" role="group" aria-labelledby="spacing-question">
         <button type="button" data-factor="0.5" aria-pressed="false">${bi('Halves', '减半')}</button>
@@ -68,18 +69,32 @@
       </div>
       <div class="model-feedback">
         <div class="model-result" role="status" aria-atomic="true"></div>
-        <div class="model-reference">${bi('Rings mark the starting hits. Compare their horizontal gap with the gold dots.',
-          '圆环标出起始击中位置。对比圆环与金色亮点的水平间距。')}</div>
+        <div class="model-reference">${bi('Compare the gold dots with the starting rings.',
+          '对比金色亮点与初始圆环。')}</div>
         <div aria-hidden="true" class="model-reserve"></div>
       </div>
       <div class="model-actions">
+        <div>
           <button class="model-left" type="button">${turn}</button>
           <button class="model-right" type="button">${turn}</button>
-          <button class="model-reset" type="button">
-            ${icon('M3 4v6h6M3.5 10A8.5 8.5 0 1 1 5 17')}${bi('Reset', '重置')}
-          </button>
+        </div>
+        <div>
+          <button class="model-up" type="button">${tilt}</button>
+          <button class="model-down" type="button">${tilt}</button>
+        </div>
+        <div>
+          <button class="model-zoom-out" type="button">${icon('M5 12h14')}</button>
+          <button class="model-zoom-in" type="button">${icon('M5 12h14M12 5v14')}</button>
+        </div>
       </div>
-      <div class="model-hint">${bi('Drag to rotate · Pinch or scroll to zoom', '拖动旋转，双指或滚轮缩放')}</div>
+      <div class="model-modes">
+        <button class="model-drag" type="button" aria-pressed="true">
+          ${bi('Drag to rotate', '拖动旋转')}<span class="model-drag-state" aria-hidden="true"></span>
+        </button>
+        <button class="model-reset" type="button">
+          ${icon('M3 4v6h6M3.5 10A8.5 8.5 0 1 1 5 17')}${bi('Reset', '重置')}
+        </button>
+      </div>
       <a class="model-lab" href="week01.html#s-toy">${bi('Try two planes in Week 1', '第 1 周 · 试试双层探测器')}${icon('M4 12h16m-6-6 6 6-6 6')}</a>
     </div>`;
   document.body.appendChild(dialog);
@@ -94,10 +109,14 @@
   const close = dialog.querySelector('.model-close');
   const left = dialog.querySelector('.model-left');
   const right = dialog.querySelector('.model-right');
+  const up = dialog.querySelector('.model-up');
+  const down = dialog.querySelector('.model-down');
+  const zoomIn = dialog.querySelector('.model-zoom-in');
+  const zoomOut = dialog.querySelector('.model-zoom-out');
+  const drag = dialog.querySelector('.model-drag');
   const reset = dialog.querySelector('.model-reset');
-  const reviewHits = bi('Look at the two outer hits.', '观察最外侧的两个击中点。');
-  const explanation = bi('The offset doubles with the spacing. Two planes are enough to check whether a track crosses both.',
-    '水平距离随间距一起加倍。只用两层就能判断一条径迹能否穿过这两层。');
+  const reviewHits = bi('Check the dots.', '再看亮点。');
+  const explanation = bi('The horizontal gap doubles.', '水平间距加倍。');
   // Reserve the longest answer in the current language so the canvas keeps its scale.
   dialog.querySelector('.model-reserve').innerHTML = reviewHits + ' ' + explanation;
 
@@ -126,7 +145,13 @@
     close.title = G4C.t('Close', '关闭');
     left.title = G4C.t('Rotate left', '向左旋转');
     right.title = G4C.t('Rotate right', '向右旋转');
-    for (const button of [close, left, right]) button.setAttribute('aria-label', button.title);
+    up.title = G4C.t('Tilt up', '向上转动');
+    down.title = G4C.t('Tilt down', '向下转动');
+    zoomIn.title = G4C.t('Zoom in', '放大');
+    zoomOut.title = G4C.t('Zoom out', '缩小');
+    for (const button of [close, left, right, up, down, zoomIn, zoomOut]) {
+      button.setAttribute('aria-label', button.title);
+    }
     image.alt = G4C.t('A muon crosses four detector planes. Gold dots mark the hits.',
       '缪子穿过四个探测面，金色亮点表示击中位置。');
     canvas.setAttribute('aria-label', image.alt + G4C.t(' Use arrow keys to rotate and + or − to zoom.',
@@ -199,17 +224,27 @@
   function addTrack(scene, levels) {
     const direction = new THREE.Vector3(0.38, 1, 0.07);
     const updateGauge = sideView(levels, direction);
-    // Keep the path legible even when a hit is behind a rail.
+    // Let the opaque rails occlude the beam. A dashed trace marks hidden segments.
     const ray = new THREE.Group();
     const beam = new THREE.CylinderGeometry(1, 1, 1, 12);
     for (const [radius, opacity] of [[0.07, 0.05], [0.035, 0.2], [0.014, 0.95]]) {
       const light = new THREE.Mesh(beam, new THREE.MeshBasicMaterial({
-        color: 0xff850d, transparent: true, opacity, depthWrite: false, depthTest: false
+        color: 0xff850d, transparent: true, opacity, depthWrite: false
       }));
       light.scale.set(radius, 1, radius);
       light.renderOrder = 1;
       ray.add(light);
     }
+    const axis = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(0, 0.5, 0)
+    ]);
+    const hidden = new THREE.Line(axis, new THREE.LineDashedMaterial({
+      color: 0xffc677, transparent: true, opacity: 0.65,
+      depthWrite: false, depthFunc: THREE.GreaterDepth, dashSize: 0.07, gapSize: 0.05
+    }));
+    hidden.computeLineDistances();
+    hidden.renderOrder = 1;
+    ray.add(hidden);
     ray.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
     scene.add(ray);
 
@@ -224,7 +259,7 @@
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 128, 128);
     const material = new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(spot), depthWrite: false, depthTest: false
+      map: new THREE.CanvasTexture(spot), depthWrite: false
     });
     const hits = levels.map(() => {
       const hit = new THREE.Sprite(material);
@@ -235,6 +270,7 @@
     });
     return function align(spacing) {
       ray.scale.y = 2 * (Math.max(...levels) * spacing + 2.05) * direction.length();
+      hidden.material.scale = ray.scale.y;
       hits.forEach((hit, i) => hit.position.copy(direction).multiplyScalar(levels[i] * spacing));
       updateGauge(hits);
     };
@@ -256,6 +292,7 @@
       if (!part.isMesh || !part.material.transparent) return;
       const material = part.material;
       material.side = THREE.FrontSide;
+      material.depthWrite = false;
       material.color.setRGB(0.002, 0.065, 0.13);
       material.emissive.setRGB(0.001, 0.028, 0.05);
       material.roughness = 0.46;
@@ -270,6 +307,14 @@
     controls.minZoom = 0.55;
     controls.maxZoom = 3;
     controls.rotateSpeed = 0.65;
+    function setDrag(enabled) {
+      controls.enabled = enabled;
+      canvas.style.touchAction = enabled ? 'none' : 'pan-y';
+      canvas.classList.toggle('drag-off', !enabled);
+      drag.setAttribute('aria-pressed', String(enabled));
+      drag.querySelector('.model-drag-state').innerHTML = enabled ? bi('On', '开') : bi('Off', '关');
+    }
+    setDrag(drag.getAttribute('aria-pressed') === 'true');
 
     const planes = model.children;
     const levels = planes.map(plane => plane.position.y);
@@ -327,6 +372,11 @@
     range.addEventListener('input', spacePlanes, options);
     left.addEventListener('click', () => rotate(step), options);
     right.addEventListener('click', () => rotate(-step), options);
+    up.addEventListener('click', () => rotate(0, -step / 2), options);
+    down.addEventListener('click', () => rotate(0, step / 2), options);
+    zoomIn.addEventListener('click', () => zoom(1.1), options);
+    zoomOut.addEventListener('click', () => zoom(1 / 1.1), options);
+    drag.addEventListener('click', () => setDrag(!controls.enabled), options);
     reset.addEventListener('click', restore, options);
     canvas.addEventListener('keydown', event => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
