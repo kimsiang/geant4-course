@@ -9,16 +9,21 @@
   var el = function (id) { return document.getElementById(id); };
   var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
 
+  function method(layer, html) {
+    if (layer.how === layer.howZh) return html ? esc(layer.how) : layer.how;
+    if (html) return G.bi({en: esc(layer.how), zh: esc(layer.howZh)});
+    return G.lang === 'both' ? layer.how + ' · ' + layer.howZh : G.t(layer.how, layer.howZh);
+  }
   var LAYERS = [
-    { en: 'Is the deviation beyond 2–3σ?', zh: '偏差超过 2–3σ 了吗？', how: 'compare with the reference, in units of σ' },
-    { en: 'Was the particle generated?', zh: '粒子产生了吗？', how: '/tracking/verbose 1, first step' },
-    { en: 'Is the geometry correct?', zh: '几何正确吗？', how: 'placement overlap check' },
-    { en: 'Did the particle enter the detector?', zh: '粒子进入探测器了吗？', how: 'NextVolume column of the trace' },
-    { en: 'Is the physics enabled?', zh: '物理过程开启了吗？', how: '/process/list' },
-    { en: 'Is the sensitive detector attached?', zh: '灵敏探测器挂上了吗？', how: 'initialisation messages' },
-    { en: 'Was a hit generated?', zh: '击中产生了吗？', how: 'print Edep and the fired flag per event' },
-    { en: 'Was the data recorded?', zh: '数据记录了吗？', how: 'entries in the ntuple' },
-    { en: 'Is the analysis correct?', zh: '分析正确吗？', how: 'reread the selection' }
+    { en: 'Is the deviation beyond 2–3σ?', zh: '偏差超过 2–3σ 了吗？', howZh: '以标准差 σ 为单位与参考值比较', how: 'compare with the reference, in units of σ' },
+    { en: 'Was the particle generated?', zh: '粒子产生了吗？', howZh: '/tracking/verbose 1，检查第一步', how: '/tracking/verbose 1, first step' },
+    { en: 'Is the geometry correct?', zh: '几何正确吗？', howZh: '检查放置体之间的重叠', how: 'placement overlap check' },
+    { en: 'Did the particle enter the detector?', zh: '粒子进入探测器了吗？', howZh: '查看跟踪记录中的 NextVolume 列', how: 'NextVolume column of the trace' },
+    { en: 'Is the physics enabled?', zh: '物理过程开启了吗？', howZh: '/process/list', how: '/process/list' },
+    { en: 'Is the sensitive detector attached?', zh: '灵敏探测器挂上了吗？', howZh: '查看初始化消息', how: 'initialisation messages' },
+    { en: 'Was a hit generated?', zh: '击中产生了吗？', howZh: '逐事例输出 Edep 与触发标记', how: 'print Edep and the fired flag per event' },
+    { en: 'Was the data recorded?', zh: '数据记录了吗？', howZh: '核对 ntuple 中的条目数', how: 'entries in the ntuple' },
+    { en: 'Is the analysis correct?', zh: '分析正确吗？', howZh: '复查筛选条件', how: 'reread the selection' }
   ];
   var OK_TRACE = 'Step#  Z(mm)  KinE(MeV)  dE(MeV)  NextVolume  ProcName\n    0   -200     4e+03       0      World  initStep\n    1   -105     4e+03  0.0158    Counter  Transportation\n    2    -95     4e+03    1.59      World  Transportation';
   var OK = {
@@ -113,14 +118,34 @@
   });
   el('w11-save').addEventListener('click', function () {
     var key = caseKey(cur);
+    // Leaving this case open in two tabs must not silently replace the
+    // partner's diagnosis when either tab clicks Save.
+    var latest = G.load(key, null);
+    var other = latest && typeof latest === 'object' ? copyDraft(latest) : null;
+    if (JSON.stringify(other) !== JSON.stringify(saved[cur])) {
+      saved[cur] = other;
+      renderRecord();
+      el('w11-status').textContent = G.t(
+        'This case changed in another tab. Your draft is intact. Preview the saved evidence or press Save again to replace it.',
+        '另一标签页更改了此案例。当前草稿已保留。请预览已保存的证据，或再次保存以替换该版本。');
+      return;
+    }
     saved[cur] = copyDraft(drafts[cur]);
-    G.save(key, saved[cur]);
+    // Preserve the checked logs with the student's evidence, without
+    // changing what the decision tree can reveal on a later attempt.
+    var trace = Object.keys(saved[cur].checked).map(function (layer) {
+      var c = CASES[cur], log = c.ev[layer] || OK[layer];
+      return log ? 'L' + layer + ' · ' + method(LAYERS[layer], false) + '\n' + log : '';
+    }).filter(Boolean).join('\n\n');
+    var snapshot = Object.assign({}, saved[cur], { trace: trace });
+    G.save(key, snapshot);
     G.save('w11.lastCase', cur);
     // G.save can fall back to memory, including after a quota error.
-    try { temporary[cur] = localStorage.getItem('g4c.' + key) !== JSON.stringify(saved[cur]); }
+    try { temporary[cur] = localStorage.getItem('g4c.' + key) !== JSON.stringify(snapshot); }
     catch (err) { temporary[cur] = true; }
     undo[cur] = null;
     renderRecord();
+    window.dispatchEvent(new CustomEvent('g4c:evidence'));
   });
   function replaceDraft(record) {
     undo[cur] = drafts[cur];
@@ -165,7 +190,7 @@
       var shown = checked[i], evid = shown ? (c.ev[i] || (i === 0 ? '' : OK[i]) || '') : '';
       if (shown && i === 0 && !c.ev[0]) evid = G.t('No numbers to compare: the run did not finish.', '没有可比较的数字：运行没有结束。');
       var cls = verdict !== null && i > 0 && i === c.broken ? ' is-broken' : '';
-      return '<li class="w11-node' + cls + '"><div class="w11-row"><span class="w11-q" id="w11-layer-' + i + '"><b>L' + i + '</b> ' + G.bi(L) + ' <small>' + esc(L.how) + '</small></span>' +
+      return '<li class="w11-node' + cls + '"><div class="w11-row"><span class="w11-q" id="w11-layer-' + i + '"><b>L' + i + '</b> ' + G.bi(L) + ' <small>' + method(L, true) + '</small></span>' +
         '<span class="w11-act"><button type="button" aria-describedby="w11-layer-' + i + '" data-chk="' + i + '"' + (shown ? ' disabled' : '') + '>' + G.t('check', '检查') + '</button>' +
         '<button type="button" aria-describedby="w11-layer-' + i + '" data-blame="' + i + '"' + (verdict !== null ? ' disabled' : '') + '>' + (i === 0 ? G.t('within uncertainty', '统计涨落') : G.t('broken here', '坏在这里')) + '</button></span></div>' +
         (shown ? '<pre class="w11-ev" tabindex="-1" id="w11-evidence-' + i + '">' + esc(evid) + '</pre>' : '') + '</li>';

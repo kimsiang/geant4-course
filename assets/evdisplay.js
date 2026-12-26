@@ -75,6 +75,7 @@
   function rng(seed) {
     var a = seed >>> 0;
     var f = function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    f.checkpoint = function () { return a >>> 0; };
     f.gauss = function () { var u = 1 - f(), v = f(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
     return f;
   }
@@ -107,6 +108,7 @@
     el.innerHTML =
       '<div class="evd-stage">' +
         '<canvas aria-hidden="true"></canvas><div class="evd-labels"></div>' +
+        '<div class="evd-loading">' + bi({ en: 'Loading 3D display…', zh: '正在加载三维显示…' }) + '</div>' +
       '</div>' +
       '<div class="evd-ctl">' +
         '<div class="evd-actions">' +
@@ -124,6 +126,7 @@
       '<div class="evd-info"><div class="evd-tag"></div><div class="evd-hud"></div></div>' +
       '<span class="sr" role="status" aria-atomic="true"></span>';
     this.stage = el.querySelector('.evd-stage');
+    this.loading = this.stage.querySelector('.evd-loading');
     this.toolbar = el.querySelector('.evd-ctl');
     // A short landscape viewport can show one row alongside the instrument.
     this.strip = document.createElement('div');
@@ -190,6 +193,7 @@
       });
       viewButton.before(this.btnExample);
     }
+    if (this.def && this.def.sampleControls) this.def.sampleControls(this, viewButton);
     var cameraTools = el.querySelector('.evd-camera');
     var turn = 'M8 4 4 8l4 4M4 8h8c5.5 0 9.5 2.3 9.5 5s-4 5-9.5 5-9.5-2.3-9.5-5';
     var tilt = 'M12 20V4m-7 7 7-7 7 7';
@@ -200,7 +204,19 @@
       { name: 'down', key: 'ArrowDown', en: 'Tilt down 15°', zh: '向下倾斜 15°', icon: tilt, elevation: -15 },
       { name: 'reset', key: 'Home', en: 'Reset view', zh: '重置视角', icon: 'M3 4v6h6M3.5 10A8.5 8.5 0 1 1 5 17' }
     ];
-    views.forEach(function (view) {
+    if (this.def && this.def.camera && this.def.camera.maxZoom) {
+      views.splice(4, 0,
+        { name: 'closer', key: '+', en: 'Zoom in', zh: '放大', zoom: 1, icon: 'M4 12h16M12 4v16' },
+        { name: 'farther', key: '-', en: 'Zoom out', zh: '缩小', zoom: -1, icon: 'M4 12h16' });
+    }
+    // Keep each opposing pair together when the camera tray wraps.
+    var pair;
+    views.forEach(function (view, index) {
+      if (index % 2 === 0 && view.name !== 'reset') {
+        pair = document.createElement('div');
+        pair.className = 'evd-camera-pair';
+        cameraTools.append(pair);
+      }
       var button = view.button = document.createElement('button');
       button.type = 'button';
       button.disabled = true;
@@ -208,14 +224,20 @@
       button.setAttribute('aria-keyshortcuts', view.key);
       button.innerHTML = icon(view.icon);
       button.addEventListener('click', function () {
-        if (view.name === 'reset') self.controls.reset();
+        if (view.name === 'reset') {
+          self.controls.reset();
+          if (self.def.camera.maxZoom) self.zoomTo(1);
+        } else if (view.zoom) self.zoomTo(self.camera.zoom + view.zoom * 0.15);
         else self.rotate(view.azimuth || 0, view.elevation || 0);
       });
-      cameraTools.append(button);
+      (view.name === 'reset' ? cameraTools : pair).append(button);
     });
     cameraTools.addEventListener('keydown', function (event) {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      var view = views.find(function (item) { return item.key === event.key; });
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // US keyboards use Shift+= for '+'. Keep browser zoom shortcuts intact.
+      var key = event.key === '=' ? '+' : event.key;
+      if (event.shiftKey && key !== '+') return;
+      var view = views.find(function (item) { return item.key === key; });
       if (!view) return;
       event.preventDefault();
       view.button.click();
@@ -265,13 +287,23 @@
       self.sync();
     });
     this.btnNext.addEventListener('click', function () {
-      self.nextEvent();
+      // After a deliberate restart, the first step completes batch one.
+      if (!(self.def.restart && self.userPaused && self.t === 0 && self.evIndex === 0)) self.nextEvent();
       if (self.userPaused) self.showStill();
       // Announce only deliberate steps, never each frame of the animation.
       self.status.innerHTML = self.hudEl.innerHTML;
     });
     this.btnRot.addEventListener('click', function () { self.rotOn = !self.rotOn; self.setRotLabel(); if (self.controls) self.controls.enabled = self.rotOn; });
   };
+  Display.prototype.zoomTo = function (value) {
+    var camera = this.camera;
+    camera.zoom = Math.max(1, Math.min(this.def.camera.maxZoom, value));
+    camera.updateProjectionMatrix();
+    this.cameraMoved = true;
+    this.status.textContent = G4C.t('Magnification ', '放大倍数 ') + camera.zoom.toFixed(2) + '×';
+    this.render();
+  };
+
   Display.prototype.rotate = function (azimuth, elevation) {
     var target = this.controls.target;
     var offset = this.camera.position.clone().sub(target);
@@ -297,6 +329,9 @@
 
   Display.prototype.start = async function () {
     this.started = true;
+    this.stage.setAttribute('aria-busy', 'true');
+    this.loading.hidden = false;
+    this.status.innerHTML = this.loading.innerHTML;
     var canvas = this.canvas;
     var options = { antialias: true, alpha: true, preserveDrawingBuffer: true };
     try {
@@ -313,10 +348,12 @@
       }
       this.init(context);
       canvas.addEventListener('webglcontextlost', this.fail.bind(this), { once: true });
-      if (this.retry) {
-        this.status.innerHTML = bi({ en: '3D ready.', zh: '三维模型已加载。' });
-        if (restoreFocus) this.btnPlay.focus();
-      }
+      this.loading.hidden = true;
+      this.stage.removeAttribute('aria-busy');
+      this.status.innerHTML = this.restored
+        ? bi({ en: '3D ready. Sample restored and paused.', zh: '三维显示就绪。已恢复抽样并暂停。' })
+        : bi({ en: '3D ready.', zh: '三维显示就绪。' });
+      if (restoreFocus) this.btnPlay.focus();
     } catch (error) {
       this.fail();
     }
@@ -342,6 +379,7 @@
       panel.append(result);
       if (this.def && this.def.recordedData) this.def.recordedData(panel, entry.events[0]);
     }
+    if (this.def && this.def.comparisonLink) panel.append(this.def.comparisonLink(true));
     var download = panel.querySelector('a');
     download.href = gif;
     this.el.append(panel);
@@ -359,6 +397,7 @@
 
   Display.prototype.fail = function () {
     var restoreFocus = this.el.contains(document.activeElement);
+    if (this.ready && this.def.checkpoint) this.recovery = this.def.checkpoint(this);
     this.ready = false;
     this.sync();
     if (this.controls) this.controls.dispose();
@@ -385,7 +424,11 @@
     this.el.classList.add('evd-fallback');
     this.el.replaceChildren(this.recording);
     this.retry.removeAttribute('aria-disabled');
-    this.message.innerHTML = bi({ en: '3D unavailable. Retry or play the recording.', zh: '三维显示暂时不可用，可重试或播放录像。' });
+    this.message.innerHTML = this.recovery
+      ? bi({ en: '3D paused. Retry to restore your sample. The recording is a separate run.',
+        zh: '三维显示已暂停。重试可恢复当前抽样。录像为另一次运行。' })
+      : bi({ en: '3D unavailable. Play the recording or retry 3D from the beginning. Retry resets the event and counts.',
+        zh: '三维显示暂时不可用。可播放录像或重新加载三维显示。重试将重置事例和计数。' });
     if (restoreFocus) this.retry.focus();
   };
 
@@ -423,8 +466,14 @@
     this.ready = true;
     this.strip.lastChild.disabled = false;
     this.el.querySelectorAll('.evd-ctl button').forEach(function (button) { button.disabled = false; });
-    this.nextEvent();
-    if (this.userPaused) this.showStill();
+    this.restored = !!(def.restore && this.recovery);
+    if (this.restored) {
+      def.restore(this, this.recovery);
+      this.recovery = null;
+    } else {
+      this.nextEvent();
+      if (this.userPaused) this.showStill();
+    }
     this.sync();
   };
 
@@ -765,6 +814,7 @@
     if (html !== this.lastHud) {
       this.lastHud = html;
       this.hudEl.innerHTML = html;
+      if (this.def.onReadout) this.def.onReadout(this);
     }
     if (this.E.short) {
       var number = this.def.archiveLength ? this.evIndex % this.def.archiveLength() + 1 : this.evIndex + 1;

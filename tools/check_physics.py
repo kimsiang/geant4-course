@@ -110,7 +110,13 @@ def check_turn(page):
         assert not page.is_visible('#w7-hist')
         assert page.inner_text('#w7-bias') == page.inner_text('#w7-sd') == '—'
         start, momenta = page.evaluate('window.scan')
-        assert 1.19 < start < 1.2 and momenta == [2, 5, 10, 20, 50, 100]
+        assert 2.618 < start < 2.619 and momenta == [5, 10, 20, 50, 100]
+        assert 'side exit' in page.inner_text('#w7-acceptance')
+        change(page, 'w7-B', 2)
+        status = page.inner_text('#w7-acceptance')
+        assert 'fits 0 / 2000' in status and '4 / 6 hits' in status
+        assert not page.is_visible('#w7-hist') and page.inner_text('#w7-sd') == '—'
+        assert 'side exit' not in status
         change(page, 'w7-B', 1.5)
         assert 'fits 2000 / 2000' in page.inner_text('#w7-acceptance')
         assert page.is_visible('#w7-hist') and '%' in page.inner_text('#w7-sd')
@@ -126,20 +132,24 @@ def check_files(page):
         assert f'Entries {entries}' in panel.inner_text() and f'Mean {mean}' in panel.inner_text()
 
     def cleared():
+        assert not page.is_visible('#w8-crossings')
         assert not page.is_visible('#w8-hist') and 'Entries' not in panel.text_content()
 
-    matches(279, '237.0')
+    matches(289, '232.1')
+    assert '279 · Both volumes 297 · Recorded 289' in page.inner_text('#w8-crossings')
     page.uncheck('#w8-merge')
     cleared()
     page.check('#w8-readone')
-    matches(149, '237.5')
+    matches(153, '232.9')
+    assert '149 · Both volumes 157 · Recorded 153' in page.inner_text('#w8-crossings')
     assert 'muons_t0.root' in page.inner_text('#w8-status')
     page.uncheck('#w8-close')
     cleared()
     page.check('#w8-merge')
     cleared()
     page.check('#w8-close')
-    matches(279, '237.0')
+    matches(289, '232.1')
+    assert '279 · Both volumes 297 · Recorded 289' in page.inner_text('#w8-crossings')
     print('Week 8 · reader and spectrum match merged, missing, partial and unreadable files')
 
 

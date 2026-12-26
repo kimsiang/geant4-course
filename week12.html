@@ -257,14 +257,18 @@ A boundless topic ("study every aspect of muon detectors") can never
             <span class="floor"><span lang="en">Systematic floor</span><span lang="zh-Hans">系统误差下限</span></span>
             <span class="target"><span lang="en">Target</span><span lang="zh-Hans">目标</span></span>
           </div>
-          <p class="cap"><span lang="en">For efficiency, the planner shows the statistical and total curves only where at least 10 passes and 10 misses are expected. This is a rule of thumb for using a symmetric uncertainty.</span><span lang="zh-Hans">估算效率时，只有预计通过和未通过的事例各至少 10 个，才绘制统计和总不确定度曲线。这是使用对称不确定度的经验条件。</span></p>
+          <p class="cap"><span lang="en">For efficiency, the planner shows the statistical and total curves only where at least 10 passes and 10 misses are expected. For a mean, the curve starts where the 95% lower count bound reaches 10. No target marker appears for a sparse sample.</span><span lang="zh-Hans">估算效率时，只有预计通过和未通过的事例各至少 10 个，才绘制统计和总不确定度曲线。估算均值时，曲线从 95% 计数下界达到 10 处开始。样本过小时不标注目标点。</span></p>
           <div class="verbose"><pre id="w12-out" tabindex="-1"></pre></div>
         </div>
       </div>
       <div class="toybox" id="w12-model">
         <p><b>TOY MODEL · <span lang="en">approximations</span><span lang="zh-Hans">近似</span></b></p>
-        <p lang="en">Statistical precision: σ/ε = √((1 − ε)/(εN)) for an efficiency, r/√(εN) for a mean. The total is √(stat² + sys²), so it never falls below the systematic. Cost: constant CPU per generated event, with a default of 0.34 ms from our Week 10 run (200 000 muons, about 68 CPU-seconds on two threads). It assumes perfect scaling over cores and no queue, failed jobs or analysis time. "Feasible" means production fits in half the days left. Measure your own ms per event with a pilot run; it changes by orders of magnitude with geometry, energy and optical photons.</p>
-        <p lang="zh-Hans">统计精度：效率为 σ/ε = √((1 − ε)/(εN))，均值为 r/√(εN)。总不确定度为 √(stat² + sys²)，所以永远不会低于系统误差。代价：每个产生事例的 CPU 时间恒定，默认 0.34 ms，取自我们第 10 周的运行（20 万个缪子，双线程约 68 CPU 秒）。假设多核完美扩展，不考虑排队、失败作业和分析时间。“可行”指生产只占剩余天数的一半。请用试跑测出你自己的每事例耗时；它会随几何、能量和光学光子相差几个数量级。</p>
+        <p lang="en">For a mean, first check the expected count μ = Nε. Below 10, the planner shows cost only. The ten-event minimum is a planning heuristic. Check the distribution and RMS in a pilot before claiming precision.</p>
+        <p lang="zh-Hans">估算均值时先检查预期有效事例数 μ = Nε。低于 10 时只给出成本估算。10 是避免样本过小的经验门槛。报告精度前需通过试跑检查分布和 RMS。</p>
+        <p lang="en">For independent trials at fixed ε, P(K = 0) = (1 − ε)ᴺ. The planner budgets for at least 10 accepted events and enough to meet the target. The conservative Chernoff bound K ≥ μ − √(2μ ln 20) holds with probability ≥95% per setting. This 95% bound applies only to the accepted count. The mean needs its own uncertainty estimate and coverage check. For ε = 1, K = N exactly.</p>
+        <p lang="zh-Hans">假设各次试验独立且 ε 固定，则 P(K = 0) = (1 − ε)ᴺ。预算要求至少 10 个有效事例，并满足目标精度。用保守的切尔诺夫界，每个配置有 ≥95% 的概率满足 K ≥ μ − √(2μ ln 20)。这个 95% 下界只针对有效事例数。均值的不确定度和区间覆盖率需另行检验。ε = 1 时，K 恒等于 N。</p>
+        <p lang="en">For an efficiency, σ/ε = √((1 − ε)/(εN)). For a mean, the relative standard error is r/√K for K accepted events. The total is √(stat² + sys²), so it never falls below the systematic. Cost: constant CPU per generated event, with a default of 0.34 ms from our Week 10 run (200 000 muons, about 68 CPU-seconds on two threads). It assumes perfect scaling over cores and no queue, failed jobs or analysis time. A feasible plan passes the count rule and allows half the remaining time for validation and the defence. Time a pilot run. Geometry, energy and optical photons can change the cost per event by orders of magnitude.</p>
+        <p lang="zh-Hans">效率的统计精度为 σ/ε = √((1 − ε)/(εN))。对 K 个有效事例，均值的相对标准误差为 r/√K。总不确定度为 √(stat² + sys²)，所以永远不会低于系统误差。代价：每个产生事例的 CPU 时间恒定，默认 0.34 ms，取自我们第 10 周的运行（20 万个缪子，双线程约 68 CPU 秒）。假设多核完美扩展，不考虑排队、失败作业和分析时间。“可行”表示通过计数检查，且生产耗时不超过剩余时间的一半。请用试跑测出你自己的每事例耗时；它会随几何、能量和光学光子相差几个数量级。</p>
       </div>
       <a class="w12-back" href="#w12-tools"><span lang="en">Plan and results ↑</span><span lang="zh-Hans">计划与结果 ↑</span></a>
       <h3 class="bi" tabindex="-1" id="w12-exposure"><span lang="en">Muography exposure estimate</span><span lang="zh-Hans">缪子成像曝光估算</span></h3>
@@ -544,6 +548,11 @@ EOF</pre></details>
         </li>
       </ol>
       <p class="progress" data-progress-out="w12"></p>
+      <div class="lab-reflection">
+        <p lang="en">How likely is an empty sample in one configuration? State the precision you can defend and the evidence behind it.</p>
+        <p lang="zh-Hans">单个配置下得到空样本的概率是多少？说明你能论证的精度及其依据。</p>
+        <a href="#s-share"><span lang="en">Add your reasoning to the notebook</span><span lang="zh-Hans">在实验记录中写下推理过程</span></a>
+      </div>
     </div>
   </section>
 

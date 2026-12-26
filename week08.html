@@ -153,8 +153,8 @@ analysis-&gt;<mark>CloseFile()</mark>;                       <span class="c">// 
     <p class="cmd">/run/beamOn 20000<span lang="en">interactive toy model</span><span lang="zh-Hans">交互玩具模型</span></p>
     <div>
       <h2 id="h-toy" class="bi"><span lang="en">Break the chain one link at a time and watch what the analyst sees.</span><span lang="zh-Hans">一次断开链路的一环，看分析者看到什么。</span></h2>
-      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">Twenty thousand toy events are dealt to worker threads and written to files. Change the thread count or switch off one line of RunAction, and the right-hand column shows what <code>read_muons.py</code> would print.</p>
-      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">两万个玩具事例被分配到各工作线程并写入文件。改变线程数，或关掉 RunAction 中的某一行，右侧一栏显示 <code>read_muons.py</code> 会打印什么。</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">Twenty thousand toy events are dealt to worker threads and written to files. Change the thread count or switch off one line of RunAction, then check the output from <code>read_muons.py</code>.</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">两万个玩具事例被分配到各工作线程并写入文件。改变线程数，或关掉 RunAction 中的某一行，再查看 <code>read_muons.py</code> 的输出。</p>
       <div class="display" style="margin-top:20px">
         <div class="display-head"><span class="toy">TOY MODEL · <span lang="en">not Geant4</span><span lang="zh-Hans">非 Geant4</span></span><span><span lang="en">yellow: triggered events</span><span lang="zh-Hans">黄色：触发事例</span></span></div>
         <canvas id="w8-display" class="tele" aria-label="Events dealt to threads and written to output files"></canvas>
@@ -169,6 +169,7 @@ analysis-&gt;<mark>CloseFile()</mark>;                       <span class="c">// 
       <div class="panels one">
         <div>
           <p class="panel-title">python3 read_muons.py</p>
+          <p class="cap" id="w8-crossings"></p>
           <div class="verbose"><pre id="w8-out"></pre></div>
         </div>
       </div>
@@ -180,8 +181,8 @@ analysis-&gt;<mark>CloseFile()</mark>;                       <span class="c">// 
       </div>
       <div class="toybox">
         <p><b>TOY MODEL · <span lang="en">approximations</span><span lang="zh-Hans">近似</span></b></p>
-        <p lang="en">Event kinematics follow the week08 app (cos² crossing, 30 × 30 cm source, two 10 × 10 cm counters 20 cm apart). Energy deposit: Moyal approximation to Landau (MPV 1.78 MeV and width 0.086 MeV per cm, the Week 5 values from our Geant4 run); digitization as in Week 5. Events are dealt to threads at random. The file outcomes (per-thread files without merging; a file of normal size with zero readable trees without Write/CloseFile) reproduce what we observed with Geant4 11.4. The toy trigger efficiency is 1.4%, against 1.6 ± 0.1% in our Geant4 run; the toy has no multiple scattering or δ-rays.</p>
-        <p lang="zh-Hans">事例运动学与 week08 程序相同（cos² 穿越分布，30 × 30 cm 源平面，两块相距 20 cm 的 10 × 10 cm 计数器）。能量沉积用朗道分布的 Moyal 近似（最可几值 1.78 MeV/cm、宽度 0.086 MeV/cm，取自第 5 周我们的 Geant4 运行），数字化同第 5 周。事例随机分配给各线程。文件结果（不合并时每线程一个文件；缺少 Write/CloseFile 时文件大小正常但没有可读的树）重现了我们在 Geant4 11.4 中观察到的现象。玩具模型的触发效率为 1.4%，我们的 Geant4 运行为 1.6 ± 0.1%；玩具模型没有多次散射和 δ 电子。</p>
+        <p lang="en">Event kinematics follow the week08 app (cos² crossing, 30 × 30 cm source, two 10 × 10 × 1 cm counters 20 cm apart). Compare the middle planes with the full volumes. A grazing ray may cross both counters but leave too little energy for a trigger. Each deposit scales with the actual path length using the Week 5 Moyal approximation (MPV 1.78 MeV/cm, width 0.086 MeV/cm). Both ADC readings must exceed 70 counts within a 20 ns gate. Events are dealt to threads at random. The file outcomes (per-thread files without merging; a file of normal size with zero readable trees without Write/CloseFile) reproduce what we observed with Geant4 11.4. In the full toy run, 279 rays cross both midplanes, 297 cross both volumes and 289 trigger (1.445%), against 1.6 ± 0.1% in our Geant4 run; the toy has no multiple scattering or δ-rays.</p>
+        <p lang="zh-Hans">事例运动学与 week08 程序相同（cos² 穿越分布，30 × 30 cm 源平面，两块相距 20 cm 的 10 × 10 × 1 cm 计数器）。比较穿过两个中面和穿过两块闪烁体的事例数。擦边径迹可能穿过两块闪烁体，但沉积能量不足以触发。按实际路径长度计算能量沉积，使用第 5 周的 Moyal 近似（最可几值 1.78 MeV/cm、宽度 0.086 MeV/cm）。两路 ADC 均须超过 70 道，且时间差小于 20 ns。事例随机分配给各线程。文件结果（不合并时每线程一个文件；缺少 Write/CloseFile 时文件大小正常但没有可读的树）重现了我们在 Geant4 11.4 中观察到的现象。完整的玩具模拟中，279 条径迹穿过两个中面，297 条穿过两块闪烁体，289 条触发（1.445%），我们的 Geant4 运行为 1.6 ± 0.1%；玩具模型没有多次散射和 δ 电子。</p>
       </div>
     </div>
   </section>
@@ -724,6 +725,11 @@ uproot keys     <span class="bad">{}</span>     <span class="c"># no readable tr
         </li>
       </ol>
       <p class="progress" data-progress-out="w08"></p>
+      <div class="lab-reflection">
+        <p lang="en">After merging the workers, which rows belong in the efficiency denominator? Explain why a track through both counters can fail the trigger.</p>
+        <p lang="zh-Hans">合并各工作线程的数据后，计算效率的分母应包含哪些行？为什么穿过两个计数器的径迹仍可能不触发？</p>
+        <a href="#s-share"><span lang="en">Add your reasoning to the notebook</span><span lang="zh-Hans">在实验记录中写下推理过程</span></a>
+      </div>
     </div>
   </section>
 

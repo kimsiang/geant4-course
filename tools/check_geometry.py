@@ -14,6 +14,21 @@ def check(page):
     macro = page.locator('#w9-macro')
     messages = page.locator('#w9-msgs')
     first = macro.input_value()
+    edit = first + '\n# geometry A'
+    macro.fill(edit)
+    page.locator('#w9-p2').click()
+    other = macro.input_value() + '\n# geometry B'
+    macro.fill(other)
+    page.locator('#w9-p3').click()
+    page.reload()
+    for key, content, axis in [('first', edit, 'x'), ('tf', other, 'y')]:
+        restore = page.locator(f'button[data-restore="{key}"]')
+        restore.focus()
+        page.keyboard.press('Enter')
+        assert macro.input_value() == content and macro.evaluate('e=>e===document.activeElement')
+        assert page.locator('#w9-view').input_value() == axis
+    print('Two independent macro drafts restored after preset changes, reload and keyboard selection.')
+    page.locator('#w9-p1').click()
     assert messages.locator('.ok').count() == 1
     for fields, invalid in [
         ('box Slab 50 -50 5', 'half-y'),

@@ -64,6 +64,16 @@
 
   var DFG = 'rgba(220,227,232,';
   var AMBER = G.css('--thread-amber'), LIGHT = G.css('--display-fg'), RED = G.css('--display-neg');
+  // The energy record is ordered along the primary. A crowded crossing
+  // can have dozens of secondaries at almost the same projected position.
+  var record = document.createElement('details'), header = document.createElement('summary');
+  var energies = document.createElement('ol');
+  record.id = 'w3-energies';
+  record.style.cssText = 'padding:0 14px;color:var(--display-fg);font-size:.94rem;line-height:1.55;overflow-wrap:anywhere';
+  header.className = 'w3-record-heading';
+  header.style.cssText = 'cursor:pointer;min-height:44px;padding:10px 0;color:inherit';
+  energies.style.cssText = 'margin:0 0 1em;padding-inline-start:2em;font-variant-numeric:tabular-nums';
+  record.append(header, energies); cv.closest('.display').append(record);
   function drawDisplay() {
     var r = G.size(cv), x = r[0], w = r[1], h = r[2];
     if (!w) return;
@@ -71,9 +81,11 @@
     var bx = w * 0.18, bw = w * 0.64, by = h * 0.18, bh = h * 0.64, cy = by + bh / 2;
     x.fillStyle = 'rgba(115,147,255,0.10)'; x.fillRect(bx, by, bw, bh);
     x.strokeStyle = DFG + '0.45)'; x.strokeRect(bx + .5, by + .5, bw, bh);
-    x.fillStyle = DFG + '0.55)'; x.font = G.plotFonts.readout; x.textAlign = 'left';
-    x.fillText('Block · ' + st.p.mat + ' · 10 cm', bx + 6, by + 14);
-    x.fillText('World · G4_AIR', 8, 14);
+    x.fillStyle = DFG + '0.94)'; x.font = G.plotFonts.axisTick; x.textAlign = 'center';
+    var fs = parseFloat(x.font), label = st.p.mat + ' · 10 cm';
+    if (x.measureText(label).width > bw - 12) label = '10 cm';
+    x.fillText(label, w / 2, by + fs + 5);
+    x.fillText('World · G4_AIR', w / 2, fs + 6);
     var zx = function (z) { return bx + z / L * bw; };
     /* incoming segment in air */
     x.strokeStyle = LIGHT; x.lineWidth = 1.5; x.setLineDash([5, 4]);
@@ -91,17 +103,27 @@
         x.beginPath(); x.moveTo(zx(d.z), cy);
         x.quadraticCurveTo(zx(d.z) + len * 0.6 * Math.cos(d.a), cy + len * 0.6 * Math.sin(d.a), zx(d.z) + len * Math.cos(d.a) + 6, cy + len * Math.sin(d.a) * 1.1);
         x.stroke();
-        x.fillStyle = DFG + '0.6)'; x.textAlign = 'center';
-        x.fillText((d.T >= 1 ? d.T.toFixed(1) + ' MeV' : (d.T * 1000).toFixed(0) + ' keV'), zx(d.z) + len * Math.cos(d.a), cy + len * Math.sin(d.a) * 1.1 + (d.a > 0 ? 12 : -6));
       }
       z0 = d.z;
     });
-    x.fillStyle = DFG + '0.5)'; x.textAlign = 'left';
-    x.fillText(G.t('μ⁻ 1 track · ', 'μ⁻ 一条径迹 · ') + (ev.length + 1) + G.t(' steps in the block', ' 步在块内'), bx, by + bh + 18);
+    x.fillStyle = DFG + '0.94)'; x.textAlign = 'center';
+    var count = (ev.length + 1) + G.t(ev.length ? ' steps' : ' step', ' 步');
+    x.fillText('μ⁻ · ' + count, w / 2, by + bh + fs + 6);
     el('w3-runlabel').textContent = 'Run ' + st.run + ' · ' + st.N.toLocaleString('en') + G.t(' crossings', ' 次穿越');
   }
   function drawTable() {
     var ev = st.last || [], out = '', z0 = 0;
+    var n = ev.length;
+    header.innerHTML = G.bi({ en: 'Crossing ' + st.N + ' · ' + n + (n === 1 ? ' δ-ray' : ' δ-rays') + ' · energy by step' + (G.lang === 'both' ? ' · ' : ''),
+      zh: '第 ' + st.N + ' 次穿越 · ' + n + ' 条 δ 射线 · 各步能量' });
+    record.hidden = !n;
+    energies.replaceChildren();
+    ev.forEach(function (d) {
+      var row = document.createElement('li');
+      row.textContent = 'z = ' + (d.z * 10).toFixed(2) + ' mm · T = ' +
+        (d.T >= 1 ? d.T.toFixed(2) + ' MeV' : (d.T * 1000).toFixed(0) + ' keV');
+      energies.append(row);
+    });
     ev.concat([{ z: L, end: true }]).forEach(function (d) {
       out += ' step ends via ' + (d.end ? 'Transportation' : 'muIoni        ') + ' in Block trk 1  stepLen=' + ((d.z - z0) * 10).toFixed(2).padStart(6) + ' mm' +
         (d.end ? '   <span class="c">// boundary</span>' : '   <span class="c">// δ-ray, T = ' + (d.T >= 1 ? d.T.toFixed(2) + ' MeV' : (d.T * 1000).toFixed(0) + ' keV') + '</span>') + '\n';
@@ -136,12 +158,26 @@
   function drawAll() { drawDisplay(); drawTable(); drawHist(); }
   G.onRedraw(drawAll);
 
+  var material = document.createElement('code');
+  material.style.overflowWrap = 'anywhere'; material.id = 'w3-name';
+  el('w3-mat').after(material); el('w3-mat').setAttribute('aria-describedby', material.id);
+  function fitMaterial() {
+    var menu = el('w3-mat'), compact = menu.clientWidth / parseFloat(getComputedStyle(menu).fontSize) < 12;
+    Array.from(menu.options).forEach(function (option) {
+      var mat = MAT[option.value];
+      var name = compact && mat.en === 'plastic scintillator' ? 'PVT plastic' :
+        compact && mat.en === 'liquid hydrogen' ? 'liquid H₂' : mat.en;
+      option.textContent = G.t(name, mat.zh);
+    });
+  }
+  G.onRedraw(fitMaterial);
   function fillMats() {
     var v = el('w3-mat').value || 'G4_CONCRETE';
-    el('w3-mat').innerHTML = Object.keys(MAT).map(function (k) { return '<option value="' + k + '">' + k + ' · ' + G.t(MAT[k].en, MAT[k].zh) + '</option>'; }).join('');
-    el('w3-mat').value = v;
+    el('w3-mat').innerHTML = Object.keys(MAT).map(function (k) { return '<option value="' + k + '">' + G.t(MAT[k].en, MAT[k].zh) + '</option>'; }).join('');
+    fitMaterial();
+    el('w3-mat').value = v; material.textContent = v;
   }
-  function sync() { el('w3-T-out').textContent = fmtE(Math.pow(10, +el('w3-T').value)); }
+  function sync() { material.textContent = el('w3-mat').value; el('w3-T-out').textContent = fmtE(Math.pow(10, +el('w3-T').value)); }
   function restart() { sync(); reset(); beamOn(1000); drawAll(); }
   fillMats(); window.addEventListener('g4c:lang', fillMats);
   el('w3-mat').addEventListener('change', restart);

@@ -88,7 +88,7 @@
     <p class="cmd">/vis/open TSG<span lang="en">event display</span><span lang="zh-Hans">事例显示</span></p>
     <div>
       <h2 id="h-evd" class="bi"><span lang="en">Watch the spin turn, then see where the positron goes.</span><span lang="zh-Hans">看自旋转动，再看正电子飞向哪里。</span></h2>
-      <figure class="evd-fig"><div data-scene="w10" data-poster="media/evd-w10.gif" data-label="Muon spin in copper and the path of the decay positron"></div><figcaption class="evd-cap"><span lang="en"><b>TOY MODEL.</b> Step to just before decay to read the time and spin angle. The white arrow holds its direction as the positron leaves. A gold line marks the time bin for a hit. Replaying the same event adds no counts. The tf_musr.mac geometry places counters 45 mm above and below the copper target, with B = 10 mT along x. Each microsecond takes 1.1 s on screen. The display samples decays within the first 6.0 µs. The positron direction is drawn from 1 + (1/3) S·n with no energy threshold and no material, on a straight path (in 10 mT a 30 MeV positron curves with a radius of about 10 m). Each 0.1 µs bin with hits shows A(t) = (D − U)/(D + U). Empty bins have no measured asymmetry. The dashed reference averages the 1.3554 MHz model over each bin, weighted by the exponential decay law. Compare this reference with the Geant4 run below.</span><span lang="zh-Hans"><b>玩具模型。</b>跳至衰变前一刻，读取时间和自旋转角。正电子飞出时，白色箭头标出衰变前的自旋方向。金线标出击中对应的时间区间。回放同一事例不会重复计数。按 tf_musr.mac 的设置，铜靶上下 45 mm 处各有一块计数器，B = 10 mT 沿 x 方向。缪子时间的 1 微秒在动画中持续 1.1 秒。演示只抽取前 6.0 µs 内的衰变。正电子方向按 1 + (1/3) S·n 抽样，无能量阈、无材料，沿直线飞行（10 mT 中 30 MeV 正电子的曲率半径约 10 m）。以 0.1 µs 为一组，有计数时显示 A(t) = (D − U)/(D + U)，空组的不对称度未定义。虚线表示按指数衰变规律加权后，1.3554 MHz 参考模型在各组内的平均值。可与下方的 Geant4 运行结果比较。</span></figcaption></figure>
+      <figure class="evd-fig"><div data-scene="w10" data-poster="media/evd-w10.gif" data-label="Muon spin in copper and the path of the decay positron"></div><figcaption class="evd-cap"><span lang="en"><b>TOY MODEL.</b> Step to just before decay to read the time and spin angle. The white arrow holds its direction as the positron leaves. A gold line marks the time bin for a hit. Replaying the same event adds no counts. The tf_musr.mac geometry places counters 45 mm above and below the copper target, with B = 10 mT along x. Each microsecond takes 1.1 s on screen. The display samples decays within the first 6.0 µs. The positron direction is drawn from 1 + (1/3) S·n with no energy threshold and no material, on a straight path (in 10 mT a 30 MeV positron curves with a radius of about 10 m). Each 0.1 µs bin with hits shows A(t) = (D − U)/(D + U). Empty bins have no measured asymmetry. The dashes show the expected asymmetry for two 80 mm square counters. The model integrates the 1.3554 MHz spin signal over each counter and time bin, with exponential decay weighting. Compare this reference with the Geant4 run below.</span><span lang="zh-Hans"><b>玩具模型。</b>跳至衰变前一刻，读取时间和自旋转角。正电子飞出时，白色箭头标出衰变前的自旋方向。金线标出击中对应的时间区间。回放同一事例不会重复计数。按 tf_musr.mac 的设置，铜靶上下 45 mm 处各有一块计数器，B = 10 mT 沿 x 方向。缪子时间的 1 微秒在动画中持续 1.1 秒。演示只抽取前 6.0 µs 内的衰变。正电子方向按 1 + (1/3) S·n 抽样，无能量阈、无材料，沿直线飞行（10 mT 中 30 MeV 正电子的曲率半径约 10 m）。以 0.1 µs 为一组，有计数时显示 A(t) = (D − U)/(D + U)，空组的不对称度未定义。虚线表示两块边长 80 mm 的方形计数器所预期的不对称度。模型将 1.3554 MHz 自旋信号按指数衰变规律加权，在各计数器和每个时间区间内积分。可与下方的 Geant4 运行结果比较。</span></figcaption></figure>
     </div>
   </section>
 
@@ -957,6 +957,11 @@ python3 asymmetry.py data/musrSim_0_tf.root</pre></div>
         </li>
       </ol>
       <p class="progress" data-progress-out="w10"></p>
+      <div class="lab-reflection">
+        <p lang="en">Choose a 100 ns bin. Which two 50 ns bins does it cover? Explain how the counter geometry affects the expected asymmetry.</p>
+        <p lang="zh-Hans">任选一个 100 ns 区间。它对应哪两个 50 ns 区间？说明计数器几何如何影响预期的不对称度。</p>
+        <a href="#s-share"><span lang="en">Add your reasoning to the notebook</span><span lang="zh-Hans">在实验记录中写下推理过程</span></a>
+      </div>
     </div>
   </section>
 

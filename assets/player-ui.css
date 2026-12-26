@@ -840,3 +840,88 @@ html[data-lang="both"] :is(.note-fields,.note-mode,.note-tools,.note-hint) [lang
   .note-fields { grid-template-columns: minmax(0, 1fr); }
   .note-fields textarea { height: 7rem; }
 }
+
+/* Compare tab-local edits before replacing evidence. */
+.note-review {
+  margin-block-start: 18px;
+  padding: 14px;
+  color: var(--fg);
+  background: var(--reader-paper);
+  border-inline-start: 3px solid var(--reader-teal);
+  overflow-wrap: anywhere;
+}
+.note-review strong { color: var(--reader-teal); }
+.note-copies {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-block-start: 14px;
+}
+#notebook .note-copies pre, #notebook .note-preview pre {
+  background: var(--reader-tint);
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  max-height: 12rem;
+  padding: 12px;
+  font: 400 1rem/1.5 var(--sans);
+  margin-block: 6px 0;
+}
+.note-review small { font-size: .95rem; color: var(--reader-muted); }
+@container (max-width: 48rem) {
+  .note-copies { grid-template-columns: minmax(0, 1fr); }
+}
+.player .note-credit {
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--reader-teal);
+  color: var(--reader-teal);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.note-preview { margin-block-start: 16px; border-block: 1px solid var(--reader-line); }
+.note-preview summary {
+  scroll-margin-block-start: 16px;
+  min-height: 44px;
+  color: var(--reader-teal);
+  font-weight: 650;
+  padding-block: 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.note-preview fieldset { padding: 0; margin: 0; min-width: 0; border: 0; }
+.note-preview legend { color: var(--reader-muted); padding: 0; }
+.note-preview fieldset > div { display: flex; gap: 4px 16px; flex-wrap: wrap; }
+.note-preview label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.note-preview input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--reader-teal); }
+#notebook .note-preview pre {
+  max-height: min(50dvh, 25rem);
+  margin-block-end: 14px;
+  background: var(--reader-paper);
+  font: 400 .94rem/1.55 var(--sans);
+}
+
+/* End each lab with one check the learner can substantiate from the run. */
+.player .lab-reflection {
+  margin: 1.75rem 0 .75rem; padding: .9rem 0 0;
+  border-top: 2px solid var(--reader-teal); max-width: 68ch;
+}
+.player .lab-reflection p { margin: 0 0 .4rem; font-weight: 550; line-height: 1.55; }
+.player .lab-reflection a {
+  min-height: 44px; display: inline-flex; justify-content: center; flex-direction: column;
+  color: var(--reader-blue); text-decoration: underline; text-underline-offset: .2em;
+  padding-block: .5rem; font-weight: 560; overflow-wrap: anywhere;
+}
+.player #s-toy .panels p.cap { max-width: 54ch; }
+.player .run :is(.step-head h3, .q-prompt, .panel-title, .box-label, .study-plan summary),
+.player :is(.step-head h3, .q-prompt, .panel-title, .box-label, .study-plan summary) [lang="en"],
+.player :is(.q-prompt, .step-head h3, .panel-title, .box-label, .lede)[lang="en"] {
+  text-wrap: balance;
+}
+.player .run .prose li, .player .run .toybox p[lang="en"],
+.player .hero .lede[lang="en"],
+.player :is(.prose p, .cap, figcaption, .q-opts, .lab-reflection) { text-wrap: pretty; }
+.note-required { color: var(--neg-ink); font: 650 .94rem/1.4 var(--sans); }
+html[data-lang="both"] .player :is(.display-head,.legend,.btns small,.note-preview summary,.note-preview legend,.note-required,.note-reviews strong,.note-reviews small) [lang="en"] + [lang="zh-Hans"]::before {
+  content: " / ";
+}

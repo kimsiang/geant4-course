@@ -156,9 +156,9 @@
           bi(label) + '</div>';
       }
       var summary = '<div class="evd-pair">' + section(false) + section(true) + '</div>' +
-        bi({ en: 'Matched ray · x–y view', zh: '同一缪子 · x–y 投影' }) + ' · ' + fmt(ray.energy, 2) + ' GeV · ' +
+        bi({ en: 'Selected example · x–y view', zh: '选取的示例 · x–y 投影' }) + ' · ' + fmt(ray.energy, 2) + ' GeV · ' +
         fmt(ray.angle, 2) + '°<br>' +
-        bi({ en: 'Only the void lets this muon reach the telescope. Sample paused.', zh: '有空洞时，这个缪子才能到达望远镜。抽样已暂停。' });
+        bi({ en: 'Only the void lets this muon reach the telescope. This preview adds no counts.', zh: '有空洞时，这个缪子才能到达望远镜。预览不计入抽样。' });
       return { dur: 2.0, hold: 2, pair: ray,
         tracks: [{ pts: [ray.start, ray.arrival], t0: 0, t1: 1.8, color: qcol(ray.charge), headSize: 6 }],
         hits: [{ pos: ray.arrival, t: 1.8, color: C.hit, size: 6, steady: 1 }],
@@ -166,11 +166,36 @@
         hud: function () { return summary; } };
     }
 
+    function jumpToTable() {
+      var study = document.getElementById('hill-study');
+      study.open = true;
+      study.querySelector('summary').focus({ preventScroll: true });
+      study.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+
+    function comparisonLink() {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn hill-compare';
+      button.setAttribute('aria-controls', 'hill-study');
+      button.innerHTML = bi({ en: 'Beyond the 78 recorded pairs · compare 20,000',
+        zh: '录像仅含 78 对 · 比较完整的 20,000 对' });
+      button.onclick = jumpToTable;
+      return button;
+    }
+
     // The paired experiment also works alongside the recorded WebGL fallback.
     document.addEventListener('DOMContentLoaded', function () {
       var study = document.querySelector('.hill-study');
       if (!study) return;
       var fill = study.querySelector('input');
+      var guess = document.getElementById('hill-choice');
+      document.querySelector('.hill-question button').onclick = jumpToTable;
+      function labelChoice() {
+        guess.options[0].textContent = G4C.lang === 'both' ? 'Predict / 预测' : G4C.t('Predict', '预测');
+      }
+      labelChoice();
+      window.addEventListener('g4c:lang', labelChoice);
       var results = study.querySelector('.hill-results');
       var inspect = document.createElement('button');
       inspect.type = 'button';
@@ -195,21 +220,44 @@
       preview.tabIndex = -1;
       preview.hidden = true;
       results.before(inspect, preview);
+      var back = document.createElement('a');
+      back.href = '#hill-choice';
+      back.className = 'hill-back';
+      back.innerHTML = bi({ en: 'Return to your prediction', zh: '返回预测' });
+      study.append(back);
       function compare() {
         var bins = compareHill(20000, !fill.checked);
+        var example = firstGain();
         var extra = bins.reduce(function (sum, bin) { return sum + bin.arrived - bin.solid; }, 0);
         inspect.hidden = !extra;
         preview.hidden = true;
         inspect.innerHTML = bi({ en: 'Inspect one of the ' + extra + ' extra arrivals', zh: '查看 ' + extra + ' 个新增到达中的一个' });
+        var chosen = guess.value === '' ? null : bins[Number(guess.value)];
+        var peak = bins.reduce(function (a, b) { return b.arrived - b.solid > a.arrived - a.solid ? b : a; });
+        var matching = chosen === peak;
+        var range = peak.lo + '°–' + peak.hi + '°';
+        var n = peak.arrived - peak.solid;
+        var verdict = fill.checked ? {
+          en: 'Both columns use solid rock. The animation still shows the void.',
+          zh: '两列均为实心岩石。动画仍显示空洞。'
+        } : {
+          en: (chosen ? (matching ? 'Your prediction matched. ' : 'Your range added ' + (chosen.arrived - chosen.solid) + '. ') : '') +
+            range + ' added the most (' + n + ').',
+          zh: (chosen ? (matching ? '你的预测与结果相符。' : '所选区间新增 ' + (chosen.arrived - chosen.solid) + ' 个。') : '') +
+            range + ' 新增最多（' + n + ' 个）。'
+        };
         study.querySelector('[role="status"]').innerHTML = bi({
-          en: extra + ' extra arrivals in 20,000 pairs',
-          zh: '20,000 对中多到达 ' + extra + ' 个缪子'
+          en: extra + ' extra arrivals in 20,000 pairs. ' + verdict.en,
+          zh: '20,000 对中多到达 ' + extra + ' 个缪子。' + verdict.zh
         });
         var comparison = fill.checked ? bi({ en: 'solid → filled', zh: '实心 → 填充' }) : bi({ en: 'solid → void', zh: '实心 → 空洞' });
         var rows = bins.map(function (bin) {
           var interval = fmt(100 * bin.low, 2) + '–' + fmt(100 * bin.high, 2) + '%';
-          return '<tr><th scope="row">' + bin.lo + '° – ' + bin.hi + '°<small>' + bin.rays + '</small></th>' +
-            '<td>' + bin.solid + ' → ' + bin.arrived + '</td><td><strong>' + fmt(100 * bin.gain, 2) +
+          var marked = !fill.checked && bin.lo <= example.angle && example.angle < bin.hi;
+          var label = marked ? '<small>' + bi({ en: 'Example', zh: '示例' }) + ' ' + fmt(example.angle, 2) + '°</small>' : '';
+          if (bin === chosen) label += '<small>' + bi({ en: 'Your prediction', zh: '你的预测' }) + '</small>';
+          return '<tr' + (marked ? ' class="hill-matched"' : '') + '><th scope="row">' + bin.lo + '° – ' + bin.hi + '°<small>' + bin.rays + '</small>' + label + '</th>' +
+            '<td>' + bin.solid + ' → ' + bin.arrived + '<small>+' + (bin.arrived - bin.solid) + '</small></td><td><strong>' + fmt(100 * bin.gain, 2) +
             '%</strong><small>' + (fill.checked ? bi({ en: 'exact', zh: '精确值' }) : interval) + '</small></td></tr>';
         });
         results.innerHTML = '<table><thead><tr><th scope="col">' + bi({ en: 'Angle', zh: '角度' }) +
@@ -221,9 +269,10 @@
           rows.join('') + '</tbody></table>';
       }
       study.addEventListener('toggle', function () {
-        if (study.open && !results.firstChild) compare();
+        if (study.open) compare();
       });
       fill.addEventListener('change', compare);
+      guess.addEventListener('change', function () { if (study.open) compare(); });
     });
 
     // Sparse stands of trees give the 32 m ridge a scale reference. Batch
@@ -409,20 +458,74 @@
     }
 
 
+    function resetHill(S) {
+      S.random = EVD.rng(7);
+      S.n = 0; S.hit = 0; S.solid = 0; S.voidHits = 0; S.Esum = 0;
+    }
+
+    // Recreate only the current 26-track batch. The counters stored by
+    // timedHud are ahead of the playhead, so save the state before the draw.
+    function saveHill(d) {
+      return { before: d.state.before, index: d.evIndex, time: d.savedSample ? d.savedSample.time : d.t };
+    }
+    function restoreHill(d, saved) {
+      var s = saved.before;
+      Object.assign(d.state, { n: s.n, hit: s.hit, solid: s.solid, voidHits: s.voidHits, Esum: s.Esum, random: EVD.rng(s.seed) });
+      d.userPaused = true;
+      d.setPlayLabel();
+      d.nextEvent(saved.index);
+      d.t = saved.time;
+      d.applyTime(d.t);
+      d.updateHud(true);
+      d.render();
+    }
+    function sampleControls(d, view) {
+      var restart = document.createElement('button');
+      restart.type = 'button';
+      restart.disabled = true;
+      restart.className = 'hill-restart';
+      restart.innerHTML = bi({ en: 'Restart sample', zh: '重新抽样' });
+      restart.onclick = function () {
+        if (d.savedSample) d.toggleExample();
+        d.userPaused = true;
+        d.setPlayLabel();
+        d.sync();
+        resetHill(d.state);
+        d.nextEvent(0);
+        d.render();
+        d.status.innerHTML = bi({ en: 'Sample reset to zero. Press Play or Next 26 muons.', zh: '计数已归零。请播放或选择下一组 26 个缪子。' });
+      };
+      d.counter = document.createElement('span');
+      d.counter.className = 'hill-delta';
+      d.counter.innerHTML = '<span>' + bi({ en: 'Extra arrivals', zh: '新增到达' }) + '</span><b>+0</b>';
+      d.btnNext.after(d.counter);
+      view.before(restart);
+    }
+    function onReadout(d) {
+      if (!d.counter) return;
+      var el = d.hudEl.querySelector('.hill-readout');
+      var n = d.counter.querySelector('b');
+      if (el && n.textContent !== el.dataset.gain) n.textContent = el.dataset.gain;
+      d.counter.classList.toggle('is-preview', !!d.savedSample);
+    }
+
     EVD.scene('muography', {
       compare: compareHill, xray: true, example: matchedPair,
-      exampleTitle: { en: 'Replay first extra arrival', zh: '回放首次新增到达' },
-      tag: TOY, camera: { pos: [113, 107, 263], target: [9, 17, 0], fov: 22, fitWidth: 218 },
+      exampleTitle: { en: 'Preview an example', zh: '预览示例' },
+      checkpoint: saveHill, restore: restoreHill, restart: resetHill, comparisonLink: comparisonLink,
+      sampleControls: sampleControls, onReadout: onReadout,
+      glossary: '<span class="hill-key"><b>μ⁺</b> <b>μ⁻</b> <b>● ' + bi({ en: 'Arrival', zh: '到达' }) + '</b></span>',
+      tag: TOY, camera: { pos: [113, 107, 263], target: [9, 17, 0], fov: 22, fitWidth: 218, maxZoom: 1.6 },
       build: function (A, S) {
         if (A.THREE) buildCutaway(A, S);
         S.tunnel = A.label([-54, -29, 24], { en: 'tunnel', zh: '隧道' }, '', [0, 0, halfLength]);
         A.label([75, 49, 0], { en: 'hidden void', zh: '隐藏空洞' }, 'neu', VOID.c);
         A.label([36, -25, 0], { en: 'muon telescope', zh: '缪子望远镜' }, 'hi', TEL);
         A.label([-68, 45, 0], { en: 'rock, 2.65 g/cm³', zh: '岩石 2.65 g/cm³' }, '', [-52, surf(-52) - 5, 0]);
-        S.random = EVD.rng(7);
-        S.n = 0; S.hit = 0; S.solid = 0; S.voidHits = 0; S.Esum = 0;
+        resetHill(S);
       },
       event: function (i, A, S) {
+        S.before = { n: S.n, hit: S.hit, solid: S.solid, voidHits: S.voidHits, Esum: S.Esum, seed: S.random.checkpoint() };
         var tracks = [], hits = [], outcomes = [], N = 26;
         for (var k = 0; k < N; k++) {
           var ray = incident(S.random, true), up = ray.up, p0 = ray.p, path = ray.path;
@@ -458,7 +561,7 @@
                 if (result.viaVoid) S.voidHits++;
               }
             }
-            return '<div class="hill-readout">' +
+            return '<div class="hill-readout" data-gain="+' + (S.hit - S.solid) + '">' +
               '<span>' + bi({ en: 'Completed pairs', zh: '已完成配对' }) + ' ' + S.n + '</span>' +
               '<dl><div><dt>' + bi({ en: 'With void', zh: '有空洞' }) + '</dt><dd><b>' + S.hit + '</b></dd></div>' +
               '<div><dt>' + bi({ en: 'Solid rock', zh: '实心山体' }) + '</dt><dd>' + S.solid + '</dd></div>' +
@@ -582,7 +685,16 @@
       group.className = 'evd-branch';
       var focus = document.createElement('button');
       focus.type = 'button';
+      var context = document.createElement('label');
+      context.className = 'evd-ghost';
+      context.innerHTML = '<input type="checkbox"><span>' +
+        bi({ en: 'Keep faint branches', zh: '淡显其他分支' }) + '</span>';
+      context.firstChild.onchange = function () {
+        state.context = context.firstChild.checked;
+        display.inspectResult();
+      };
       function name() {
+        context.hidden = !state.single;
         focus.setAttribute('aria-pressed', String(!!state.single));
         focus.innerHTML = bi(state.single ? { en: 'Full shower', zh: '完整簇射' } :
           { en: 'Follow one pion', zh: '跟踪一个 π 介子' });
@@ -593,7 +705,7 @@
         name();
         display.inspectResult();
       };
-      group.append(button, focus);
+      group.append(button, focus, context);
       return group;
     }
 
@@ -680,7 +792,8 @@
             });
             continue;
           }
-          if (!family) family = { track: tracks.length, hit: hits.length };
+          if (!family) family = { track: tracks.length, hit: hits.length, number: k + 1,
+            decay: q > 0 ? 'π⁺ → μ⁺ + νμ' : 'π⁻ → μ⁻ + ν̄μ' };
           var lpi = 1.5 + R() * 4, dec = [vtx[0] + dir[0] * lpi, vtx[1] - lpi, vtx[2] + dir[2] * lpi];
           tracks.push({ pts: [vtx, dec], t0: 0.95, t1: 0.95 + lpi * 0.12, color: qcol(q), headSize: 0.45, opacity: 0.85, fadeAfter: 3, fadeTo: 0.58 });
           var tm = 0.95 + lpi * 0.12, mdir = [dir[0] + (R() - 0.5) * 0.06, -1, dir[2] + (R() - 0.5) * 0.06], h = dec[1];
@@ -698,21 +811,29 @@
           update: function () {
             showScale(this, S.trueScale);
             var active = !!(S.single && family);
-            if (this.focused === active || (!this.focused && !active)) return;
+            // applyTime has already refreshed the moving heads, fades and hits.
+            // A hidden sibling may be shown as context without changing a draw.
+            if (!active && !this.focused) return;
             this.focused = active;
             this.tracks.forEach(function (t, j) {
-              t.line.visible = !active || !j || (j >= family.track && j < family.track + 3);
-              if (t.head) t.head.material.visible = t.line.visible;
+              var selected = !active || !j || (j >= family.track && j < family.track + 3);
+              t.line.visible = selected || !!S.context;
+              if (t.T.fadeAfter == null) t.line.material.opacity = t.T.opacity == null ? (t.T.dashed ? 0.9 : 0.95) : t.T.opacity;
+              if (!selected && S.context) t.line.material.opacity *= 0.2;
+              if (t.head) t.head.material.visible = selected;
             });
             this.hits.forEach(function (h, j) {
-              h.sprite.visible = !active || !j || j === family.hit || j === family.hit + 1;
+              var selected = !active || !j || j === family.hit || j === family.hit + 1;
+              h.sprite.visible = selected || !!S.context;
+              if (!selected && S.context) h.sprite.material.opacity *= 0.2;
             });
           },
           hud: function (t) {
             var nMu = arrivals.filter(function (time) { return time <= t; }).length;
-            var branch = !S.single ? '' : bi(family
-              ? { en: 'One branch shown · count includes the full shower', zh: '只显示一支 · 计数含整个簇射' }
-              : { en: 'No charged pion in this shower', zh: '本次簇射没有带电 π 介子' }) + '<br>';
+            var branch = !S.single ? '' : (family ?
+              bi({ en: 'Pion', zh: 'π 介子' }) + ' #' + family.number + ' · <b>' + family.decay + '</b><br>' +
+                bi({ en: 'Count includes the full shower', zh: '计数含整个簇射' }) :
+              bi({ en: 'No charged pion in this shower', zh: '本次簇射没有带电 π 介子' })) + '<br>';
             return branch + bi({ en: 'cosmic proton → pions → muons', zh: '宇宙线质子 → π 介子 → 缪子' }) + '<br>' +
               '<span class="pos">p</span> · <span class="pos">π⁺ μ⁺</span> · <span class="neg">π⁻ μ⁻</span> · <span class="neu">π⁰→γγ, ν</span><br>' +
               '<span class="m">' + bi({ en: 'muons reaching the ground', zh: '到达地面的缪子' }) + '</span> <b>' + nMu + '</b>';
@@ -743,7 +864,25 @@
       return { t: resolved, ok: ok };
     }
 
+    function stations() {
+      var item = document.createElement('div');
+      item.className = 'evd-stations';
+      item.innerHTML = '<svg viewBox="0 0 52 52" aria-hidden="true" fill="none">' +
+        '<path d="M3 5H49M3 47H49" stroke="var(--display-action)" stroke-width="3"/>' +
+        '<path d="M3 19H49M3 33H49" stroke="var(--display-muted)" stroke-dasharray="3 3"/>' +
+        '<path d="M11 0L41 52" stroke="var(--display-fg)"/>' +
+        '<g fill="var(--hit)"><circle cx="14" cy="5" r="3"/><circle cx="38" cy="47" r="3"/></g></svg>' +
+        '<span>' + bi({ en: 'Number the four planes from the top. Here we keep the outer pair, 1 and 4, and set their separation to 50 cm.',
+                         zh: '从上往下给四个探测面编号。这里保留最外侧的第 1 和第 4 面，间距设为 50 cm。' }) +
+        ' <a href="index.html#model-caption">' + bi({ en: 'See all four planes', zh: '查看四面模型' }) + '</a></span>';
+      return item;
+    }
+    function telescopeEvidence(id) {
+      return 'W01 · ' + id + ' · 30 × 30 cm · d = 50 cm · ' + G4C.t('uniform cos θ', 'cos θ 均匀分布');
+    }
+
     EVD.scene('w01', {
+      controls: stations,
       tag: TOY, camera: { pos: [1.15, 1.02, 1.35], target: [0, 0.23, 0], fov: 30, fitWidth: 1.08 },
       build: function (A, S) {
         instrument(A, function (part) {
@@ -756,8 +895,8 @@
           }
           A.segments(ticks, { color: C.detHi, opacity: 0.78 });
         });
-        A.label([0.35, D + 0.11, -0.16], { en: 'upper layer 30 × 30 cm', zh: '上层 30 × 30 cm' }, '', [L / 2, D, -L / 2]);
-        A.label([0.35, -0.07, -0.15], { en: 'lower layer', zh: '下层' }, '', [L / 2, 0, -L / 2]);
+        A.label([0.35, D + 0.11, -0.16], { en: '1 · upper', zh: '1 · 上层' }, '', [L / 2, D, -L / 2]);
+        A.label([0.35, -0.07, -0.15], { en: '4 · lower', zh: '4 · 下层' }, '', [L / 2, 0, -L / 2]);
         A.line([[-0.2, 0, 0.2], [-0.2, D, 0.2]], { color: C.detHi, opacity: 0.8 });
         A.label([-0.33, D / 2, 0.25], 'd = 50 cm');
         S.random = EVD.rng(21);
@@ -768,6 +907,7 @@
         ray(tracks, hits, -0.06, 0.04, 0.24, -0.16, 1, 0);
         hits.forEach(function (hit) { hit.steady = 0.95; hit.size = 0.1; });
         return {
+          evidence: function () { return telescopeEvidence(G4C.t('fixed demonstration', '固定示例')); },
           short: function () { return bi({ en: 'Both layers', zh: '两层均击中' }); },
           dur: 1.5, tracks: tracks, hits: hits,
           hud: function () {
@@ -785,6 +925,9 @@
           outcomes.push(ray(tracks, hits, x0, z0, dx, dz, R() < 0.56 ? 1 : -1, r * 0.42));
         }
         return {
+          evidence: function () {
+            return telescopeEvidence(G4C.t('seed 21 · batch ', '种子 21 · 批次 ') + (i + 1));
+          },
           short: function (t) { return bi({ en: 'Both layers', zh: '两层均击中' }) + ' ' +
             outcomes.filter(function (r) { return r.t <= t && r.ok; }).length + ' / 8'; },
           dur: N * 0.42 + 0.9, tracks: tracks, hits: hits, timed: true,
@@ -827,7 +970,30 @@
       button.type = 'button';
       button.className = 'evd-vertex';
       readout.setAttribute('role', 'status');
-      panel.append(button, readout);
+      var list = document.createElement('div');
+      list.className = 'evd-track-list';
+      panel.append(button, readout, list);
+      // Keep a full x–z map anchored in the corner of the magnified world.
+      // Its points come from the same archived coordinates as the 3D tracks.
+      var map = display.stage.querySelector('.evd-world-map') || document.createElement('div');
+      map.className = 'evd-world-map';
+      map.setAttribute('aria-hidden', 'true');
+      display.stage.append(map);
+      function worldMap(rows, vertex, selection) {
+        function project(p) { return [53 + p[2] * .03, 53 - p[0] * .03]; }
+        var spot = project(vertex);
+        map.innerHTML = '<svg viewBox="0 0 106 106" fill="none" aria-hidden="true">' +
+          '<rect x="8" y="8" width="90" height="90" stroke="var(--display-det-hi)"/>' +
+          rows.map(function (r) {
+            var chosen = selection == null || selection === r.id;
+            var points = r.xyz.map(function (p) { return project(p).join(','); }).join(' ');
+            return '<polyline points="' + points + '" stroke="' +
+              (NAMES[r.p][1] ? 'var(--display-neg)' : 'var(--display-neu)') + '" stroke-width="2" opacity="' +
+              (chosen ? 1 : 0.2) + '"' + (NAMES[r.p][1] ? '' : ' stroke-dasharray="5 3"') + '/>';
+          }).join('') +
+          '<circle cx="' + spot[0] + '" cy="' + spot[1] + '" r="4" fill="var(--hit)"/></svg>' +
+          '<span>x–z · 3 m</span>';
+      }
       var active = false, original;
       function reset() {
         if (active) {
@@ -839,6 +1005,13 @@
           display.labelsEl.style.visibility = '';
           display.cameraMoved = true;
         }
+        display.state.trackID = null;
+        map.replaceChildren();
+        list.replaceChildren();
+        if (display.E) display.E.tracks.forEach(function (t) {
+          t.line.material.opacity = t.T.opacity;
+          if (t.head) t.head.material.opacity = 1;
+        });
         active = false;
         button.setAttribute('aria-pressed', 'false');
         button.innerHTML = bi({ en: 'Inspect tracks', zh: '检查径迹' });
@@ -863,15 +1036,38 @@
           display.controls.target.set(xyz[0] / 1000, xyz[1] / 1000, xyz[2] / 1000);
           display.camera.position.sub(original.target).add(display.controls.target);
           display.camera.zoom = 6;
+          worldMap(rows, xyz, null);
           display.labelsEl.style.visibility = 'hidden';
           display.camera.updateProjectionMatrix();
           display.controls.update();
         }
-        readout.innerHTML = '<b>' + intro + '</b>' + rows.map(function (r) {
-          return '<br>#' + r.id + ' ' + (NAMES[r.p] || [r.p])[0] + ' · ' +
+        var heading = '<b>' + intro + '</b>';
+        readout.innerHTML = heading;
+        rows.forEach(function (r) {
+          var item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'evd-track' + (NAMES[r.p][1] ? '' : ' evd-track-neutral');
+          item.setAttribute('aria-pressed', 'false');
+          item.innerHTML = '#' + r.id + ' ' + NAMES[r.p][0] + ' · ' +
             (r.par ? bi({ en: 'parent', zh: '母粒子' }) + ' #' + r.par : bi({ en: 'primary', zh: '初级粒子' })) +
             ' · ' + r.end;
-        }).join('');
+          item.onclick = function () {
+            display.inspectResult();
+            var id = display.state.trackID = display.state.trackID === r.id ? null : r.id;
+            rows.forEach(function (row, j) {
+              var track = display.E.tracks[j], selected = id === row.id;
+              item.parentElement.children[j].setAttribute('aria-pressed', String(selected));
+              track.line.material.opacity = id == null ? track.T.opacity : selected ? 1 : .13;
+              if (track.head) track.head.material.opacity = id == null || selected ? 1 : .13;
+            });
+            if (vertex) worldMap(rows, xyz, id);
+            readout.innerHTML = heading + '<br>' + (id == null ? bi({ en: 'All tracks', zh: '全部径迹' }) :
+              bi({ en: 'Highlighted', zh: '突出显示' }) + ' #' + r.id + ' ' + NAMES[r.p][0] + ' · ' + r.end);
+            display.render();
+            display.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+          };
+          list.append(item);
+        });
         display.render();
         display.stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       };
@@ -924,6 +1120,11 @@
         var title = bi({ en: 'event', zh: '事例' }) + ' <b>' + (i % window.EVD_DATA.w02.length + 1) + '</b> · π⁻ 100 MeV';
         var resolved = [];
         return { dur: dur + 0.2, tracks: tracks, hits: hits, timed: true,
+          evidence: function () {
+            return 'W02 · ' + G4C.t('archive', '存档') + ' #' + (i % window.EVD_DATA.w02.length + 1) +
+              ' · π⁻ 100 MeV · z₀ = −1 m · 3 × 3 × 3 m' +
+              (S && S.trackID != null ? G4C.t(' · track #', ' · 径迹 #') + S.trackID : '');
+          },
           short: function (t) { return 'π⁻ · ' + (t >= tracks[0].t1 ? ev[0].end : '…'); },
           hud: timedHud(endings, function (ending) {
             if (ending) resolved.push(ending.text);
@@ -961,6 +1162,22 @@
         '</summary><div class="evd-step-index"></div><div role="status"></div>';
       var index = box.querySelector('.evd-step-index'), out = box.lastElementChild;
       var rows, selected;
+      var adjacent = document.createElement('div');
+      adjacent.className = 'evd-adjacent';
+      box.append(adjacent);
+      function neighbour(direction) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.onclick = function () { highlight(selected + direction); };
+        adjacent.append(button);
+        return button;
+      }
+      var previous = neighbour(-1), next = neighbour(1);
+      function describe(button, step, index, label) {
+        button.disabled = !step;
+        button.innerHTML = bi(label) + (step ? ' · ' + (index + 1) + '<br>' + step.process +
+          ' · z = ' + step.xyz_cm[2] + ' cm' : ' —');
+      }
       function highlight(i) {
         display.inspectResult();
         selected = i;
@@ -971,6 +1188,10 @@
           else hit.sprite.material.opacity *= 0.4;
         });
         var step = rows[i];
+        display.state.step = i;
+        adjacent.hidden = false;
+        describe(previous, rows[i - 1], i - 1, { en: 'Previous', zh: '上一步' });
+        describe(next, rows[i + 1], i + 1, { en: 'Next', zh: '下一步' });
         out.innerHTML = bi({ en: 'Visible point', zh: '可见点' }) + ' ' + (i + 1) +
           ' · (x, z) = (' + step.xyz_cm[0] + ', ' + step.xyz_cm[2] + ') cm · ' + step.process +
           ' · ' + bi({ en: 'Start volume', zh: '起始体积' }) + ' ' + step.pre_volume;
@@ -978,7 +1199,8 @@
       }
       display.state.listSteps = function (steps) {
         rows = steps;
-        selected = null;
+        selected = display.state.step = null;
+        adjacent.hidden = true;
         out.replaceChildren();
         index.replaceChildren();
         if (!box.open) return;
@@ -995,7 +1217,10 @@
         if (box.open) {
           display.state.listSteps(rows);
           highlight(Math.max(0, rows.findIndex(function (s) { return s.pre_volume === 'Block'; })));
-        } else if (selected !== null) display.inspectResult();
+        } else if (selected !== null) {
+          display.state.step = null;
+          display.inspectResult();
+        }
       };
       return box;
     }
@@ -1054,6 +1279,11 @@
         var identity = projected ? bi({ en: 'species unknown', zh: '粒子种类未知' }) :
           Object.keys(species).map(function (p) { return p + ' ' + species[p]; }).join(' · ');
         return { dur: 3.4, tracks: tracks, hits: hits, timed: true,
+          evidence: function () {
+            return 'W03 · ' + G4C.t('archive', '存档') + ' #' + (i % events.length + 1) +
+              ' · μ⁻ 1 GeV · G4_Pb 10 cm · ' + (projected ? 'x–z' : '3D') +
+              (S && S.step != null ? G4C.t(' · point ', ' · 可见点 ') + (S.step + 1) : '');
+          },
           short: function (t) { return bi({ en: 'Steps', zh: '步数' }) + ' ' +
             hits.slice(0, primary.length).filter(function (h) { return h.t <= t; }).length; },
           hud: function (t) {
@@ -1158,7 +1388,80 @@
         }
       };
       syncRun();
+      gateControls(display);
       return row;
+    }
+
+    function gateControls(display) {
+      var state = display.state;
+      // Keep focus on the slider when the event's scope is redrawn. The
+      // inspector is outside the HUD, which is replaced during playback.
+      var row = display.info.querySelector('.evd-gate') || document.createElement('div');
+      row.className = 'evd-gate';
+      row.innerHTML =
+        '<button class="evd-freeze" type="button">' +
+          bi({ en: 'Freeze at first crossing', zh: '停在首次越过阈值的时刻' }) + '</button>' +
+        '<span class="evd-gate-hint">' +
+          bi({ en: 'Test the same pulses. Only the 20 ns gate counts toward the sample.', zh: '用原脉冲测试。累计计数仍按 20 ns 计算。' }) + '</span>' +
+        '<div hidden class="evd-test">' +
+          '<label><span>' + bi({ en: 'Test gate', zh: '测试符合窗' }) + '</span><span class="evd-gate-value" aria-hidden="true"></span>' +
+          '<input type="range" min="0" max="40" step="0.1" value="20"></label>' +
+          '<div role="status" aria-atomic="true"></div></div>';
+      display.info.append(row);
+      var freeze = row.querySelector('.evd-freeze'), test = row.querySelector('.evd-test');
+      var slider = test.querySelector('input'), amount = test.querySelector('.evd-gate-value');
+      var feedback = test.querySelector('[role=status]');
+      function show(enabled) {
+        test.hidden = !enabled;
+        slider.value = gate;
+        freeze.setAttribute('aria-expanded', String(enabled));
+        freeze.innerHTML = bi(enabled ? { en: 'Return to 20 ns', zh: '返回 20 ns' } :
+          { en: 'Freeze at first crossing', zh: '停在首次越过阈值的时刻' });
+        feedback.replaceChildren();
+      }
+      function compare() {
+        var e = display.E, ns = slider.valueAsNumber;
+        amount.textContent = fmt(ns, 1) + ' ns';
+        slider.setAttribute('aria-valuetext', amount.textContent);
+        var decision = e.testGate(ns);
+        feedback.innerHTML = bi({ en: 'First crossing', zh: '首次越阈' }) + ' · ' +
+          e.first.channel + ' ' + fmt(e.first.ns, 3) + ' ns · ' +
+          (e.delta == null ? bi({ en: 'Only one pulse fired', zh: '仅一个脉冲越阈' }) :
+            '|Δt| = ' + fmt(e.delta, 3) + ' ns') + '<br><strong>' +
+          bi(decision ? { en: 'Would trigger', zh: '可触发' } : { en: 'Would not trigger', zh: '不可触发' }) +
+          '</strong> · ' + bi({ en: 'Both pulses must fire with |Δt| < gate.', zh: '两路越阈且 |Δt| 小于符合窗宽才触发。' });
+        display.updateHud(true);
+      }
+      freeze.onclick = function () {
+        var e = display.E;
+        if (!test.hidden) {
+          e.testGate(null);
+          show(false);
+          display.inspectResult();
+          return;
+        }
+        display.singleEvent = false;
+        display.userPaused = true;
+        display.setPlayLabel();
+        display.sync();
+        if (!e.first) {
+          display.showStill();
+          display.status.innerHTML = bi({ en: 'No pulse crossed the threshold. Try the next event.', zh: '本次没有脉冲越过阈值，请查看下一事例。' });
+          return;
+        }
+        show(true);
+        display.t = e.first.frame;
+        display.applyTime(display.t);
+        compare();
+        display.render();
+      };
+      slider.oninput = compare;
+      // Never give away a missed threshold before its signal has resolved.
+      state.clearGate = function () { show(false); freeze.disabled = false; };
+      state.noCrossing = function () {
+        freeze.disabled = true;
+        freeze.innerHTML = bi({ en: 'No threshold crossing', zh: '未越过阈值' });
+      };
     }
 
     // The discriminator and scope see the same sampled signal. A pulse's
@@ -1177,7 +1480,7 @@
       return { samples: samples, crossing: crossing };
     }
 
-    function pulseSvg(a, b) {
+    function pulseSvg(a, b, width, frozen) {
       var peak = Math.max.apply(null, a.samples.concat(b.samples));
       var scale = Math.min(22, 27 / peak);
       function trace(signal, base) {
@@ -1188,12 +1491,13 @@
         return '<line x1="0" x2="180" y1="' + y + '" y2="' + y + '" stroke="var(--display-det-hi)" stroke-dasharray="3 3"/>' +
           '<path d="' + path + '" fill="none" stroke="var(--hit)" stroke-width="1.4"/>';
       }
-      function time(value) { return value === null ? '–' : fmt(value, 2); }
+      function time(value) { return value === null ? '–' : fmt(value, 3); }
       var delta = a.crossing !== null && b.crossing !== null ? Math.abs(a.crossing - b.crossing) : null;
       var first = Math.min(a.crossing === null ? Infinity : a.crossing, b.crossing === null ? Infinity : b.crossing);
       return '<svg viewBox="0 0 198 86" aria-hidden="true">' +
-        (isFinite(first) ? '<rect x="' + (first * 1.8) + '" y="2" width="' + Math.min(gate, 100 - first) * 1.8 + '" height="66" fill="var(--display-neu)" opacity="0.15"/>' : '') +
+        (isFinite(first) ? '<rect x="' + (first * 1.8) + '" y="2" width="' + Math.min(width, 100 - first) * 1.8 + '" height="66" fill="var(--display-neu)" opacity="0.15"/>' : '') +
         trace(a, 30) + trace(b, 64) +
+        (frozen ? '<path d="M' + (first * 1.8) + ' 2v66" stroke="var(--display-fg)" stroke-width="1.4"/>' : '') +
         '<g fill="currentColor" font-size="12"><text x="187" y="28">A</text><text x="187" y="62">B</text>' +
         '<text y="82">0</text><text x="90" y="82" text-anchor="middle">50</text>' +
         '<text x="180" y="82" text-anchor="end">100 ns</text></g></svg>' +
@@ -1265,7 +1569,24 @@
         var paths = bi({ en: 'Path', zh: '路径' }) + ' · A ' + fmt(pathA ? 10 * pathA.length : 0, 2) +
           ' / B ' + fmt(pathB ? 10 * pathB.length : 0, 2) + ' mm';
         if (noise && !pathA) paths += ' · ' + bi({ en: 'noise on A', zh: 'A 有噪声' });
-        var scope = pulseSvg(a, b);
+        // The final 0.7 s of the illustration represents the 100 ns trace.
+        // A trial gate reads the very same sampled voltages and never calls
+        // the RNG or updates the sample decision.
+        var delta = fa && fb ? Math.abs(a.crossing - b.crossing) : null;
+        var first = null, testWidth = null;
+        if (fa || fb) {
+          var aFirst = fa && (!fb || a.crossing <= b.crossing);
+          var earliest = aFirst ? a.crossing : b.crossing;
+          first = { channel: aFirst ? 'A' : 'B', ns: earliest, frame: 1.4 + .7 * earliest / 100 };
+        }
+        var baseline = pulseSvg(a, b, gate, false), scope = baseline;
+        function testGate(width) {
+          testWidth = first ? width : null;
+          scope = testWidth == null ? baseline : pulseSvg(a, b, width, true);
+          return delta != null && delta < width;
+        }
+        if (S.clearGate) S.clearGate();
+        var markedMiss = false;
         S.N++;
         if (trig) S.trig++;
         var total = S.N, triggers = S.trig;
@@ -1273,8 +1594,27 @@
           ? bi({ en: 'Random seed', zh: '随机种子' }) + ' ' + S.seed
           : bi({ en: 'Selected example', zh: '精选示例' }) + ' ' + total;
         var examplesOnly = bi({ en: 'Favours hits on A · excluded from sample', zh: '优先展示 A 击中 · 不计入抽样' });
-        var randomSample = S.sample;
-        return { dur: 2.1, tracks: tracks, hits: hits,
+        var randomSample = S.sample, seed = randomSample ? S.seed : exampleSeed;
+        return { dur: 2.1, tracks: tracks, hits: hits, first: first, delta: delta, testGate: testGate,
+          evidence: function () {
+            var info = 'W05 · ' + G4C.t('seed ', '种子 ') + seed + ' · #' + total +
+              ' · ' + G4C.t('threshold 0.25 · gate 20 ns', '阈值 0.25 · 符合窗 20 ns');
+            if (testWidth == null) return info;
+            var accepted = delta != null && delta < testWidth;
+            return info + G4C.t(' · first crossing ', ' · 首次越阈 ') + first.channel + ' ' + fmt(first.ns, 3) +
+              ' ns · ' + G4C.t('test gate ', '测试符合窗 ') + fmt(testWidth, 1) + ' ns · ' +
+              (accepted ? G4C.t('would trigger', '可触发') : G4C.t('would not trigger', '不可触发'));
+          },
+          update: function (t) {
+            if (!first && markedMiss !== (t > 1.4) && S.noCrossing) {
+              markedMiss = t > 1.4;
+              if (markedMiss) S.noCrossing(); else S.clearGate();
+            }
+            if (testWidth != null && t !== first.frame) {
+              testGate(null);
+              if (S.clearGate) S.clearGate();
+            }
+          },
           short: function (t) { return t <= 1.4 ? '…' : bi(trig ? { en: 'Coincidence', zh: '符合' } : { en: 'No coincidence', zh: '未符合' }); },
           hud: function (t) {
             var show = t > 1.4;
@@ -1285,7 +1625,7 @@
               : examplesOnly;
             return '<div class="evd-observation">' + source + '<br>' + result + '<br>' +
               '<span class="m">A</span> ' + (show ? (fa ? '<b>' + bi({ en: 'fired', zh: '响应' }) + '</b>' : '–') : '…') + ' · <span class="m">B</span> ' + (show ? (fb ? '<b>' + bi({ en: 'fired', zh: '响应' }) + '</b>' : '–') : '…') +
-              '<br><span class="m">' + bi({ en: 'coincidence', zh: '符合' }) + '</span> ' + (show ? (trig ? '<span class="neu">' + bi({ en: 'YES', zh: '是' }) + '</span>' : bi({ en: 'no', zh: '否' })) : '…') +
+              '<br><span class="m">' + bi({ en: 'coincidence', zh: '符合' }) + ' · 20 ns</span> ' + (show ? (trig ? '<span class="neu">' + bi({ en: 'YES', zh: '是' }) + '</span>' : bi({ en: 'no', zh: '否' })) : '…') +
               (show ? '<br>' + paths : '') + '</div><div class="evd-scope' + (show ? '' : ' awaiting') + '">' + scope + '</div>';
           } };
       }
@@ -1371,6 +1711,12 @@
       var details = fitTable();
       var panel = details.querySelector('.evd-fit-data');
       var readout = details.querySelector('.evd-residual');
+      // This short duplicate stays next to the detector, even when the full
+      // table opens below the fold. Only the detailed row is announced.
+      var summary = document.createElement('div');
+      summary.className = 'evd-plane-summary';
+      summary.setAttribute('aria-hidden', 'true');
+      display.strip.after(summary);
       details.addEventListener('toggle', function () {
         if (details.open && !display.userPaused) display.btnPlay.click();
       });
@@ -1383,6 +1729,7 @@
         state.plane = null;
         marker.hidden = true;
         readout.innerHTML = '';
+        summary.replaceChildren();
         showFit(panel, fit, true);
       };
       function choose(index) {
@@ -1393,6 +1740,8 @@
           button.setAttribute('aria-pressed', String(index === i));
         });
         readout.innerHTML = planeResult(display.E.fit, index);
+        summary.innerHTML = planeSummary(display.E.fit, index);
+        display.updateHud(true);
         display.render();
       }
       panel.onclick = function (event) {
@@ -1441,6 +1790,14 @@
       details.innerHTML = '<summary>' + bi({ en: 'Inspect the six crossings and fit', zh: '查看六个穿越点与拟合结果' }) + '</summary>' +
         '<div class="evd-residual" role="status" aria-atomic="true"></div><div class="evd-fit-data"></div>';
       return details;
+    }
+
+    function planeSummary(fit, i) {
+      var d = fit.diagnostics[i];
+      var change = d.refit - fit.p;
+      return '<strong>' + bi({ en: 'Plane', zh: '探测面' }) + ' ' + (i + 1) + '</strong>' +
+        '<span>Δx = ' + fmt(d.residual, 5) + ' mm</span>' +
+        '<span>Δp = ' + fmt(Math.abs(change) < 5e-7 ? 0 : change, 6) + ' GeV/c</span>';
     }
 
     function planeResult(fit, i) {
@@ -1575,7 +1932,15 @@
             moving.line.visible = !S.hideCurve;
             moving.head.visible = !S.hideCurve && t > 0 && t < track.t1;
           },
-          short: function (t) { return 'p = ' + (t > 1.8 ? fmt(prec, 3) + ' GeV/c' : '…'); },
+          evidence: function () {
+            return 'W07 · T = ' + Number(key) + ' GeV · ' + G4C.t('archive row ', '存档行号 ') +
+              (fit.index + 1) + ' · B = 1.5 T · L = 1 m' +
+              (S && S.plane != null ? G4C.t(' · plane ', ' · 探测面 ') + (S.plane + 1) : '');
+          },
+          short: function (t) {
+            return S && S.plane != null && t >= hits[S.plane].t ? planeSummary(fit, S.plane) :
+              'p = ' + (t > 1.8 ? fmt(prec, 3) + ' GeV/c' : '…');
+          },
           hud: function (t) {
             return 'μ⁻ · ' + bi({ en: 'gun', zh: '粒子枪' }) + ' T = <b>' + Number(key) + ' GeV</b> · ' +
               bi({ en: 'true', zh: '真实' }) + ' p = <b>' + fmt(p, 3) + ' GeV/c</b><br>' +
@@ -1591,21 +1956,62 @@
     var TAU = 2.197, F = 1.3554, US = 1.1;   // animation seconds per microsecond
     var WIDTH = 0.1, BINS = 60, WINDOW = WIDTH * BINS;
     var CDF = -Math.expm1(-WINDOW / TAU);
-    // Mean of 0.26 sin(ωt) in [a, b), weighted by the decay-time density.
-    // An independent illustrative reference, not a fit to the counter hits.
-    function binMean(a, b) {
-      var k = 1 / TAU, w = 2 * Math.PI * F;
-      function primitive(t) {
-        return -Math.exp(-k * t) * (k * Math.sin(w * t) + w * Math.cos(w * t)) / (k * k + w * w);
+    // The model and the prediction use the same square counters and stopping
+    // patch (all lengths in mm). Stops are inside both squares in projection,
+    // so every ray into either solid enters through its inner face.
+    var centre = 45, halfSide = 40, thickness = 6, spot = 3, stopZ = -2.9;
+    // Positive nodes and weights of 16-point Gauss–Legendre quadrature.
+    // Integrate over two stop coordinates and the two face coordinates.
+    var nodes = [.09501250983763744, .2816035507792589, .4580167776572274, .6178762444026438,
+                 .755404408355003, .8656312023878318, .9445750230732326, .9894009349916499];
+    var weights = [.1894506104550685, .1826034150449236, .16915651939500254, .14959598881657674,
+                   .12462897125553387, .09515851168249278, .06225352393864789, .027152459411754095];
+    function integrateFace() {
+      var area = 0, alongY = 0, alongZ = 0, q = [], w = [];
+      nodes.forEach(function (x, i) { q.push(-x, x); w.push(weights[i], weights[i]); });
+      // Common area and stop-density factors cancel in each moment.
+      for (var i = 0; i < q.length; i++) {
+        var dy = centre - thickness / 2 - spot * q[i];
+        for (var j = 0; j < q.length; j++) {
+          var dz = halfSide * q[j] - stopZ, yz = dy * dy + dz * dz;
+          for (var k = 0; k < q.length; k++) {
+            var wx = w[i] * w[j] * w[k] * dy;
+            for (var l = 0; l < q.length; l++) {
+              var dx = halfSide * q[k] - spot * q[l], r2 = yz + dx * dx;
+              var dOmega = wx * w[l] / (r2 * Math.sqrt(r2));
+              area += dOmega;
+              alongY += dOmega * dy / Math.sqrt(r2);
+              alongZ += dOmega * dz / Math.sqrt(r2);
+            }
+          }
+        }
       }
-      return 0.26 * (primitive(b) - primitive(a)) / (TAU * (Math.exp(-k * a) - Math.exp(-k * b)));
+      return { y: alongY / (3 * area), z: alongZ / (3 * area) };
+    }
+    // Sum the expected D−U and D+U counts separately before dividing.
+    // The reflected face flips n_y but leaves n_z unchanged. The stop offset
+    // therefore produces a small cosine term in the denominator.
+    var moments;
+    function binMean(a, b) {
+      if (!moments) moments = integrateFace();
+      var k = 1 / TAU, w = 2 * Math.PI * F;
+      function primitive(t, cosine) {
+        var sin = Math.sin(w * t), cos = Math.cos(w * t);
+        return Math.exp(-k * t) * (cosine ? w * sin - k * cos : -k * sin - w * cos) / (k * k + w * w);
+      }
+      var decay = TAU * (Math.exp(-k * a) - Math.exp(-k * b));
+      return moments.y * (primitive(b, false) - primitive(a, false)) /
+        (decay - moments.z * (primitive(b, true) - primitive(a, true)));
     }
     var reference = '', pitch = 180 / BINS;
-    for (var j = 0; j < BINS; j++) {
-      var y = 44 - 32 * binMean(j * WIDTH, (j + 1) * WIDTH);
-      reference += 'M' + (24 + j * pitch + 0.2) + ' ' + y.toFixed(4) + 'h' + (pitch - 0.4);
-    }
     function asymmetry(S, selected) {
+      // No quadrature or SVG construction until this scene is opened.
+      if (!reference) {
+        for (var j = 0; j < BINS; j++) {
+          var y = 44 - 32 * binMean(j * WIDTH, (j + 1) * WIDTH);
+          reference += 'M' + (24 + j * pitch + 0.2) + ' ' + y.toFixed(4) + 'h' + (pitch - 0.4);
+        }
+      }
       var bars = '', values = [];
       for (var bin = 0; bin < BINS; bin++) {
         var total = S.hU[bin] + S.hD[bin];
@@ -1633,7 +2039,7 @@
         '<text x="19" y="16">+1</text><text x="19" y="48">0</text><text x="19" y="80">−1</text>' +
         '<text x="24" y="96" text-anchor="middle">0</text><text x="114" y="96" text-anchor="middle">3</text>' +
         '<text x="204" y="96">6 µs</text></g></svg>' +
-        '<span class="evd-reference">' + bi({ en: 'Dashes · model per 0.1 µs bin', zh: '短线 · 每 0.1 µs 的模型均值' }) +
+        '<span class="evd-reference">' + bi({ en: 'Dashes · square-counter prediction per 0.1 µs bin', zh: '短线 · 方形计数器每 0.1 µs 的预期值' }) +
         '</span><br>' + bi(observed);
     }
 
@@ -1667,14 +2073,15 @@
       return row;
     }
     EVD.scene('w10', {
+      binMean: binMean,
       tag: TOY, camera: { pos: [150, 70, 120], target: [0, -6, -7], fov: 42, fitWidth: 190 },
       controls: spinControls,
       build: function (A, S) {
         S.random = EVD.rng(101);
         slab(A, [0, 0, 0], [30, 30, 6], 0xe59f6b, 0.43);
         instrument(A, function (part) {
-          counter(A, part, 45, 80, 6, C.pos);
-          counter(A, part, -45, 80, 6, C.neg);
+          counter(A, part, centre, 2 * halfSide, thickness, C.pos);
+          counter(A, part, -centre, 2 * halfSide, thickness, C.neg);
         });
         A.label([-52, 52, 30], 'U · ID 11', 'pos', [-40, 45, 40]);
         A.label([-60, -63, 49], 'D · ID 1', 'neg', [-40, -45, 40]);
@@ -1688,13 +2095,14 @@
       event: function (i, A, S) {
         var R = S.random;
         // Invert the exponential CDF over exactly the window plotted below.
-        var td = -TAU * Math.log1p(-R() * CDF), stopZ = -2.9;
+        var td = -TAU * Math.log1p(-R() * CDF);
         var tStop = 0.9, tDec = tStop + td * US, w = 2 * Math.PI * F;
         var sy = -Math.sin(w * td), sz = -Math.cos(w * td), n;
         do { var cz = 2 * R() - 1, s = Math.sqrt(1 - cz * cz), ph = 2 * Math.PI * R(); n = [s * Math.cos(ph), s * Math.sin(ph), cz]; }
         while (R() * (4 / 3) > 1 + (1 / 3) * (sy * n[1] + sz * n[2]));
-        var o = [(R() - 0.5) * 6, (R() - 0.5) * 6, stopZ], end = [o[0] + 130 * n[0], o[1] + 130 * n[1], o[2] + 130 * n[2]];
-        var hitU = crossing(o, end, 45, 80, 6), hitD = crossing(o, end, -45, 80, 6);
+        var o = [(R() - 0.5) * 2 * spot, (R() - 0.5) * 2 * spot, stopZ], end = [o[0] + 130 * n[0], o[1] + 130 * n[1], o[2] + 130 * n[2]];
+        var hitU = crossing(o, end, centre, 2 * halfSide, thickness);
+        var hitD = crossing(o, end, -centre, 2 * halfSide, thickness);
         var tracks = [{ pts: [[o[0], o[1], -90], o], t0: 0, t1: tStop, color: C.pos, headSize: 4 },
           { pts: [o, end], t0: tDec, t1: tDec + 0.5, color: C.pos, headSize: 3.5, opacity: 0.9 }];
         var hits = [{ pos: o, t: tDec, color: '#ffffff', size: 5, steady: 0, decay: 3 }];
@@ -1716,12 +2124,21 @@
         function readout(t) {
           var tu = Math.max(0, Math.min(td, (t - tStop) / US));
           var angle = fmt((w * tu * 180 / Math.PI) % 360, 0);
+          var start = bin * 100, mid = start + 50, end = start + 100;
+          var bins = '<br>' + bi({ en: 'Bin', zh: '计数区间' }) + ' ' + fmt(bin * WIDTH, 1) + '–' + fmt((bin + 1) * WIDTH, 1) + ' µs' +
+            '<br>' + bi({ en: 'Analysis', zh: '分析区间' }) + ' · ' +
+            (td * 1000 < mid ? '<b>' + start + '–' + mid + '</b> / ' + mid + '–' + end :
+              start + '–' + mid + ' / <b>' + mid + '–' + end + '</b>') + ' ns';
           return '#' + (i + 1) + ' · <b>' + bi(outcome(t)) + '</b><br>' +
             't = ' + (t < tStop ? '–' : fmt(tu, 2) + ' µs') + ' · ' +
             bi({ en: 'Spin', zh: '自旋' }) + ' ' + (t < tStop ? '–' : angle + '°') +
-            (resultBin(t) == null ? '' : '<br>' + bi({ en: 'Bin', zh: '计数区间' }) + ' ' + fmt(bin * WIDTH, 1) + '–' + fmt((bin + 1) * WIDTH, 1) + ' µs');
+            (resultBin(t) == null ? '' : bins);
         }
         return { dur: tDec + 0.7, hold: 0.9, tracks: tracks, hits: hits,
+          evidence: function () {
+            return 'W10 · ' + G4C.t('seed', '种子') + ' 101 · #' + (i + 1) +
+              ' · B = 10 mT · τ = 2.197 µs · 80 × 80 × 6 mm · y = ±45 mm';
+          },
           short: function (t) { return bi(outcome(t)); },
           stopTime: tStop, beforeDecay: Math.max(tStop, tDec - 1e-7), readout: readout,
           update: function (t) {

@@ -1,6 +1,6 @@
 /* Week 12 — toy feasibility planner and defence-weight calculator.
    TOY MODEL. Statistical precision: for an efficiency, sigma/eps = sqrt((1-eps)/(eps N));
-   for a mean, sigma/mean = r / sqrt(N eps), with r the relative RMS of the per-event quantity.
+   for a mean, sigma/mean = r / sqrt(K), with K accepted events and r the per-event relative RMS.
    Total relative uncertainty = sqrt(stat^2 + sys^2): beyond the systematic floor, more events do
    not help. Cost: constant CPU time per generated event (default 0.34 ms, measured in our Week 10
    Geant4 run: 200 000 muons in 67 CPU-seconds), perfect scaling over cores, no queueing, no
@@ -18,20 +18,45 @@
       eps: +el('w12-eps').value / 100, r: +el('w12-r').value, ms: +el('w12-ms').value, cores: +el('w12-cores').value,
       pts: +el('w12-pts').value, vars: +el('w12-vars').value, days: +el('w12-days').value };
   }
-  function statRel(p, N) { return p.kind === 'eff' ? Math.sqrt((1 - p.eps) / (p.eps * N)) : p.r / Math.sqrt(N * p.eps); }
-  function enoughCounts(p, n) {
-    // Compare in tenths of a percent so the threshold includes exactly 10 expected misses.
-    var eps = Math.round(1000 * p.eps);
-    return p.kind !== 'eff' || n * Math.min(eps, 1000 - eps) >= 10000;
+  // For independent trials with fixed acceptance, the multiplicative Chernoff
+  // bound gives Pr[K < mu - sqrt(2 mu ln 20)] <= 0.05. Use a conservative
+  // accepted count per setting. With eps = 1 the count is deterministic.
+  var LOG20 = Math.log(20), MIN_MEAN = 10;
+  function countBound(p, n) {
+    var mu = n * p.eps;
+    return p.eps === 1 ? n : Math.max(0, mu - Math.sqrt(2 * mu * LOG20));
   }
-  function solveN(p) {
-    if (p.sys >= p.prec) return Infinity;
-    // Slider increments are integral in parts per thousand. Round up once, before costing.
+  function statRel(p, n) {
+    return p.kind === 'eff' ? Math.sqrt((1 - p.eps) / (p.eps * n)) : p.r / Math.sqrt(countBound(p, n));
+  }
+  function enoughCounts(p, n) {
+    if (p.kind === 'mean') return countBound(p, n) >= MIN_MEAN;
+    var eps = Math.round(1000 * p.eps);
+    return n * Math.min(eps, 1000 - eps) >= 10000;
+  }
+  function planCounts(p) {
+    if (p.sys >= p.prec) return { n: Infinity };
+    // Inputs are exact multiples of 0.001. Avoid an extra trial at integer boundaries.
     var eps = Math.round(1000 * p.eps), r = Math.round(1000 * p.r);
     var target = Math.round(1000 * p.prec), sys = Math.round(1000 * p.sys);
-    var numerator = p.kind === 'eff' ? (1000 - eps) * 1e6 : r * r * 1000;
-    var n = Math.ceil(numerator / (eps * (target * target - sys * sys)));
-    return enoughCounts(p, n) ? n : null;
+    var variance = target * target - sys * sys;
+    if (p.kind === 'eff') {
+      var n = Math.ceil((1000 - eps) * 1e6 / (eps * variance));
+      return { n: enoughCounts(p, n) ? n : null };
+    }
+    var nominal = Math.ceil(r * r * 1000 / (eps * variance));
+    var required = Math.max(MIN_MEAN, Math.ceil(r * r / variance));
+    var mu = required + LOG20 + Math.sqrt(LOG20 * LOG20 + 2 * required * LOG20);
+    var safe = eps === 1000 ? required : Math.ceil(mu * 1000 / eps);
+    // Preserve the failed nominal estimate as a cost-only example. Do not
+    // silently replace a near-empty sample with a passing recommendation.
+    var sparse = nominal * eps < MIN_MEAN * 1000;
+    return { n: sparse ? nominal : safe, sparse: sparse, required: required, safe: safe };
+  }
+  function emptyProbability(p, n) {
+    var pct = p.eps === 1 ? 0 : 100 * Math.exp(n * Math.log1p(-p.eps));
+    if (p.eps < 1 && pct < 0.005) return '≤0.005%';
+    return pct.toFixed(2) + '%';
   }
   function fmtT(h) {
     if (!isFinite(h)) return '∞';
@@ -88,7 +113,7 @@
   if (el('w12m-out')) runMu();
 
   // Keep one detailed live region. Nearby visual summaries also link to its calculation.
-  function updateBudget(p, n, runs, time, ok) {
+  function updateBudget(p, n, runs, time, ok, meanSparse) {
     function link(key, en, zh, warning) {
       var node = el('w12-' + key);
       node.innerHTML = G.bi({ en: en, zh: zh });
@@ -98,10 +123,15 @@
     var count = Number.isFinite(n) ? n.toLocaleString('en-US') : '';
     var decision = ok ? { en: 'Feasible', zh: '可行' } : { en: 'Over budget', zh: '超出预算' };
     if (sparse) decision = { en: 'Too few misses · use an exact interval', zh: '未通过事例太少，请用精确区间' };
+    if (meanSparse) {
+      var risk = emptyProbability(p, n);
+      decision = { en: 'Too few accepted · ' + risk + ' chance of zero', zh: '有效事例不足 · 零事例概率 ' + risk };
+    }
     if (impossible) decision = { en: 'Systematic floor blocks target', zh: '系统误差下限使目标无法达到' };
     el('w12-cost-summary').innerHTML = G.bi(decision) + (Number.isFinite(n) ? ' · ' + fmtT(time) : '');
-    link('quick', decision.en, decision.zh, !ok);
-    link('limit', count ? count + ' events per setting' : 'Revise the precision plan',
+    link('quick', decision.en, decision.zh, !ok || meanSparse);
+    if (meanSparse) link('limit', 'Precision withheld · check the sample', '暂不报告精度，请核对样本量', true);
+    else link('limit', count ? count + ' events per setting' : 'Revise the precision plan',
       count ? '每个配置 ' + count + ' 个事例' : '请调整精度计划', !count);
     link('configs', runs + ' configurations', runs + ' 个配置');
     link('time', Number.isFinite(n) ? fmtT(time) + ' on ' + p.cores + ' cores' : 'Cost unavailable',
@@ -121,8 +151,8 @@
     el('w12-vars-out').textContent = String(p.vars);
     el('w12-days-out').textContent = p.days + ' d';
     el('w12-r-row').style.display = p.kind === 'eff' ? 'none' : '';
-    var N = solveN(p), runs = p.pts * (1 + p.vars);
-    st = { p: p, N: N };
+    var plan = planCounts(p), N = plan.n, runs = p.pts * (1 + p.vars);
+    st = { p: p, N: N, sparse: plan.sparse };
     draw();
     var verdict;
     if (N === null) {
@@ -141,11 +171,19 @@
     }
     var cpuH = N * runs * p.ms / 3.6e6, wallH = cpuH / p.cores;
     var ok = isFinite(wallH) && wallH <= p.days * 24 * 0.5;
-    updateBudget(p, N, runs, wallH, ok);
+    updateBudget(p, N, runs, wallH, ok, plan.sparse);
     if (!isFinite(N)) {
       verdict = {
         en: 'Impossible: the systematic floor meets or exceeds the target. Reduce the systematic or loosen the target.',
         zh: '无法达到：系统误差下限已达到或超过目标。请降低系统误差或放宽目标。'
+      };
+    } else if (plan.sparse) {
+      var recommended = plan.safe.toLocaleString('en-US');
+      var safeHours = plan.safe * runs * p.ms / (3.6e6 * p.cores), cost = fmtT(safeHours);
+      var fits = safeHours <= p.days * 12;
+      verdict = {
+        en: 'Precision withheld. The nominal sample is too small. For the 95% count rule, generate ' + recommended + ' per setting (' + cost + ' total, ' + (fits ? 'within budget' : 'over budget') + '). Validate the RMS in a pilot.',
+        zh: '暂不报告精度。名义样本过小。按 95% 计数准则，每个配置可产生 ' + recommended + ' 个事例（总用时 ' + cost + '，' + (fits ? '在预算内' : '超出预算') + '），并用试跑验证 RMS。'
       };
     } else if (ok) {
       verdict = {
@@ -165,8 +203,23 @@
       { en: 'CPU time   ' + fmtT(cpuH), zh: 'CPU 时间   ' + fmtT(cpuH) },
       { en: 'Wall time on ' + p.cores + ' cores   ' + fmtT(wallH), zh: '墙钟时间（' + p.cores + ' 核）   ' + fmtT(wallH) }
     ];
-    showReadout('w12-out', rows, verdict, ok ? 'ok' : 'bad');
-    var summary = [rows[0], rows[2], rows[3], verdict];
+    if (p.kind === 'mean' && Number.isFinite(N)) {
+      var accepted = (N * p.eps).toLocaleString('en-US', { maximumFractionDigits: 3 });
+      var needed = plan.required.toLocaleString('en-US'), empty = emptyProbability(p, N);
+      if (plan.sparse) rows[0] = { en: 'Nominal events per setting   ' + N.toLocaleString('en-US'),
+        zh: '每个配置的名义事例数   ' + N.toLocaleString('en-US') };
+      rows.splice(1, 0,
+        { en: 'Expected accepted per setting   ' + accepted, zh: '每个配置的预计有效事例数   ' + accepted },
+        { en: 'Chance of zero accepted   ' + empty, zh: '零有效事例的概率   ' + empty },
+        { en: 'Require ≥ ' + needed + ' accepted with ≥95% probability per setting',
+          zh: '每个配置须有 ≥95% 的概率获得至少 ' + needed + ' 个有效事例' });
+      rows.push(ok ? { en: 'Computing · Within time budget', zh: '计算 · 在时间预算内' } :
+        { en: 'Computing · Over budget', zh: '计算 · 超出时间预算' });
+      rows.push(plan.sparse ? { en: 'Statistics · Too few accepted', zh: '统计 · 有效事例不足' } :
+        { en: 'Statistics · Count rule met', zh: '统计 · 满足计数准则' });
+    }
+    showReadout('w12-out', rows, verdict, ok && !plan.sparse ? 'ok' : 'bad');
+    var summary = rows.concat([verdict]);
     report(summary.map(function (row) { return G.t(row.en, row.zh); }).join('. '));
   }
 
@@ -202,7 +255,7 @@
       }
       x.stroke();
     });
-    if (Number.isFinite(st.N)) { x.fillStyle = G.css('--neg'); x.beginPath(); x.arc(X(st.N), Y(p.prec), 5, 0, 2 * Math.PI); x.fill(); }
+    if (Number.isFinite(st.N) && !st.sparse) { x.fillStyle = G.css('--neg'); x.beginPath(); x.arc(X(st.N), Y(p.prec), 5, 0, 2 * Math.PI); x.fill(); }
     x.restore();
     frame.axes();
   }
@@ -306,7 +359,7 @@
     }
     if (valid(current)) {
       apply(current);
-      status(JSON.stringify(current) === JSON.stringify(record) ? 'restored' : 'draft');
+      status(valid(record) && fields.every(function (f) { return current[f.id] === record[f.id]; }) ? 'restored' : 'draft');
     } else if (valid(record)) {
       apply(record);
       status('restored');
@@ -315,7 +368,9 @@
   el('w12-save').addEventListener('click', function () {
     var record = values();
     try {
+      record.r11Report = { en: planText('en'), zh: planText('zh') };
       localStorage.setItem('g4c.' + savedKey, JSON.stringify(record));
+      window.dispatchEvent(new CustomEvent('g4c:evidence'));
       checkpoint();
       draft('saved');
     } catch (_) { status('blocked'); }
@@ -343,38 +398,44 @@
   });
   resume();
 
-  function exportPlan() {
-    var title = G.lang === 'both' ? 'Week 12 · 提案计划' : G.t('Week 12 · Proposal plan', '第 12 周 · 提案计划');
-    var lines = ['# ' + title, '', new Date().toISOString()];
-    // Use the displayed units and explanations. Include the precise slider setting for logarithmic transmission.
-    var groups = [
-      ['w12-budget', 'w12-out', 'w12-model'],
-      ['w12-exposure', 'w12m-out', 'w12-flux'],
-      ['w12-defence', 'w12-grade', null]
-    ];
+  // Build each language from its own text nodes, including hidden translations.
+  // The notebook can then export an unchanged checkpoint on any course page.
+  function planText(language) {
+    var en = language === 'en', selector = '[lang="' + (en ? 'en' : 'zh-Hans') + '"]';
+    function translated(node) {
+      return Array.from(node.querySelectorAll(selector)).map(function (n) {
+        var copy = n.cloneNode(true), note = copy.querySelector('.verdict');
+        if (note) note.before(document.createTextNode('  \n'));
+        return copy.textContent.trim().replace(/([^ ])\n/g, '$1  \n');
+      }).join('\n');
+    }
+    var lines = [];
+    var groups = [['w12-budget', 'w12-out', 'w12-model'], ['w12-exposure', 'w12m-out', 'w12-flux'], ['w12-defence', 'w12-grade', null]];
     groups.forEach(function (group, i) {
-      lines.push('', '## ' + el(group[0]).innerText.replace(/\n/g, ' · '), '');
+      lines.push('', '### ' + translated(el(group[0])), '');
       fields.forEach(function (input) {
         var section = input.id.startsWith('w12m-') ? 1 : input.id.startsWith('w12-g') ? 2 : 0;
         if (section !== i || (input.id === 'w12-r' && el('w12-kind').value === 'eff')) return;
-        var labels = input.closest('label').querySelectorAll('.ctl-row > span');
-        var label = Array.from(labels).filter(function (s) {
-          return getComputedStyle(s).display !== 'none';
-        }).map(function (s) { return s.textContent; }).join(' · ');
+        var label = input.closest('label').querySelector('.ctl-row > span' + selector).textContent;
         var value;
         if (input.id === 'w12-kind') {
-          var efficiency = input.value === 'eff';
-          var en = efficiency ? 'Efficiency ε = k/N' : 'Mean per event', zh = efficiency ? '效率 ε = k/N' : '事例均值';
-          value = G.lang === 'both' ? en + ' · ' + zh : G.t(en, zh);
+          value = input.value === 'eff' ? (en ? 'Efficiency ε = k/N' : '效率 ε = k/N') : (en ? 'Mean per event' : '事例均值');
         } else value = el(input.id + '-out').textContent;
         if (input.id === 'w12m-tr') value += ' (10^' + input.value + ')';
         lines.push('- ' + label + ' — ' + value);
       });
-      lines.push('', el(group[1]).innerText.trim().replace(/\n/g, '  \n'));
-      if (i === 1) lines.push('', 'N = Iᵥ cos²θ × A⊥ × ΔΩ × T × ' + G.t('transmission', '透射率'), '',
+      lines.push('', translated(el(group[1])) + (i === 2 ? ' ' + el('w12-score-summary').textContent : ''));
+      if (i === 1) lines.push('', 'N = Iᵥ cos²θ × A⊥ × ΔΩ × T × ' + (en ? 'transmission' : '透射率'), '',
         'Z ≈ (ΔN/N) / √(1/N + sys²)');
-      if (group[2]) lines.push('', el(group[2]).innerText.trim());
+      if (group[2]) lines.push('', translated(el(group[2])));
     });
+    return lines.join('\n').trim();
+  }
+  function exportPlan() {
+    var title = G.lang === 'both' ? 'Week 12 · 提案计划' : G.t('Week 12 · Proposal plan', '第 12 周 · 提案计划');
+    var lines = ['# ' + title, '', new Date().toISOString()];
+    if (G.lang !== 'zh') lines.push('', planText('en'));
+    if (G.lang !== 'en') lines.push('', planText('zh'));
     var file = new Blob([lines.join('\n') + '\n'], { type: 'text/markdown;charset=utf-8' });
     var anchor = document.createElement('a');
     anchor.href = URL.createObjectURL(file);

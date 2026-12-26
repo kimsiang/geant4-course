@@ -122,7 +122,7 @@ function checkSpin() {
   assert.match(first.readout(first.beforeDecay), /Before decay/);
   assert.match(first.readout(first.dur), /Missed both/);
   const emptyChart = first.hud(first.dur);
-  assert.match(emptyChart, />\+1<.*>0<.*>−1<.*Dashes · model per 0\.1 µs bin.*No counter hits yet/);
+  assert.match(emptyChart, />\+1<.*>0<.*>−1<.*Dashes · square-counter prediction per 0\.1 µs bin.*No counter hits yet/);
   assert.match(emptyChart, /role="img" aria-label="Asymmetry.*Undefined for empty bins/);
   browser.G4C.lang = 'zh';
   assert.match(first.hud(first.dur), /无计数时不对称度未定义/);
@@ -130,6 +130,9 @@ function checkSpin() {
   assert.doesNotMatch(emptyChart, /<rect/);
   assert.equal(state.hU.length, 60);
   assert.equal(state.hD.length, 60);
+  // Independent 48-point quadrature over the stop patch and the square
+  // face gives <n_y>/3 = 0.2797563446516483, <n_z>/3 = 0.008990258482762045.
+  assert.ok(Math.abs(scene.binMean(0.1, 0.2) - 0.2601906713882274) < 1e-12);
   // Compare every plotted dash with direct midpoint integration, independent
   // of the analytic primitive. A reference at the bin centre would fail.
   const dashes = [...emptyChart.matchAll(/M([\d.]+) ([\d.]+)h2\.6/g)];
@@ -138,8 +141,9 @@ function checkSpin() {
     let weight = 0, sum = 0;
     for (let j = 0; j < 1000; j++) {
       const t = 0.1 * (bin + (j + 0.5) / 1000), w = Math.exp(-t / 2.197);
-      weight += w;
-      sum += w * 0.26 * Math.sin(2 * Math.PI * 1.3554 * t);
+      const phase = 2 * Math.PI * 1.3554 * t;
+      weight += w * (1 - 0.008990258482762045 * Math.cos(phase));
+      sum += w * 0.2797563446516483 * Math.sin(phase);
     }
     assert.ok(Math.abs(+dash[1] - (24.2 + bin * 3)) < 1e-9);
     assert.ok(Math.abs((44 - +dash[2]) / 32 - sum / weight) < 2e-6);
@@ -152,6 +156,8 @@ function checkSpin() {
   assert.ok(Math.abs((last.tracks[1].t0 - last.stopTime) / 1.1 - 6) < 1e-7);
   last.update(last.dur);
   assert.equal(state.hU[59], 1);
+  assert.match(last.readout(last.dur), /5900–5950 .+<b>5950–6000<\/b> ns/);
+  assert.match(last.evidence(), /seed 101 · #2/);
   assert.match(last.hud(last.dur), /5\.9–6\.0 µs, U 1, D 0, A -1\.000/);
   assert.equal(state.hU.length, 60);
   console.log('Week 10 · 60 integrated model bins, last 5.9–6.0 µs bin populated');
@@ -333,9 +339,24 @@ function checkTrigger() {
     assert.equal(chart.includes('>YES<'), coincidence);
     if (coincidence) triggers++;
     assert.equal(state.trig, triggers);
+    const first = Math.min(a ?? Infinity, b ?? Infinity);
+    if (isFinite(first)) {
+      assert.ok(Math.abs(first - event.first.ns) < 1e-4);
+      assert.ok(Math.abs(event.first.frame - (1.4 + 0.007 * first)) < 1e-6);
+    } else assert.equal(event.first, null);
+    const baseline = JSON.stringify(event.tracks);
+    for (const gate of [0, 0.5, 1, 20, 40]) {
+      assert.equal(event.testGate(gate), a !== null && b !== null && Math.abs(a - b) < gate);
+      if (event.first) assert.match(event.evidence(), /first crossing/);
+    }
+    event.testGate(null);
+    assert.equal(event.hud(event.dur), chart);
+    assert.equal(JSON.stringify(event.tracks), baseline);
+    assert.equal(state.trig, triggers);
+    assert.equal(state.N, i);
   }
   assert.ok(triggers > 0 && triggers < 200);
-  console.log('Week 5 · 400 plotted pulses agree with 200 decisions, %d coincidences', triggers);
+  console.log('Week 5 · 400 pulses, 200 decisions, 1,000 independent gate checks, %d coincidences', triggers);
 }
 
 function checkTriggerSample() {

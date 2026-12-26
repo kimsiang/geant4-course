@@ -180,10 +180,10 @@ fEventAction-&gt;AddEdep(step-&gt;<mark>GetTotalEnergyDeposit()</mark>);        
     <p class="cmd">/run/beamOn 3000<span lang="en">interactive toy model</span><span lang="zh-Hans">交互玩具模型</span></p>
     <div>
       <h2 id="h-toy" class="bi"><span lang="en">Move along the curve, then watch the peak and the mean part ways.</span><span lang="zh-Hans">沿着曲线移动，看峰值与均值如何分道扬镳。</span></h2>
-      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">The upper plot is Eq. (4.1) for the chosen material; for plastic it also shows our five Geant4 points. The histogram is a toy straggling simulation of the energy deposited in a slab: thin slabs give a skewed Landau-like peak, and δ-rays that leave through the back face pull the deposit below the loss.</p>
-      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">上图是所选材料的式 (4.1)；选塑料时还会显示我们的五个 Geant4 点。直方图是板中沉积能量的玩具涨落模拟：薄板给出偏斜的类朗道峰，从后表面逃出的 δ 电子使沉积低于损失。</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch;margin-top:14px" lang="en">The Bethe curve shows Eq. (4.1) for the chosen material. For plastic, it also shows our five Geant4 points. The histogram is a toy straggling simulation of the energy deposited in a slab: thin slabs give a skewed Landau-like peak, and δ-rays that leave through the back face pull the deposit below the loss.</p>
+      <p class="prose" style="color:var(--muted);max-width:64ch" lang="zh-Hans">贝特曲线给出所选材料的式 (4.1) 结果。选塑料时还会显示我们的五个 Geant4 点。直方图是板中沉积能量的玩具涨落模拟：薄板给出偏斜的类朗道峰，从后表面逃出的 δ 电子使沉积低于损失。</p>
       <div class="controls" style="border-top:1px solid var(--rule);border-radius:4px 4px 0 0;margin-top:20px">
-        <label class="ctl" for="w4-mat"><span class="ctl-row"><span lang="en">material</span><span lang="zh-Hans">材料</span></span><select id="w4-mat"></select></label>
+        <label class="ctl" for="w4-mat"><span class="ctl-row"><span lang="en">material</span><span lang="zh-Hans">材料</span></span><select id="w4-mat" aria-describedby="w4-name"></select><code id="w4-name" style="overflow-wrap:anywhere"></code></label>
         <label class="ctl" for="w4-T"><span class="ctl-row"><span>/gun/energy</span><output id="w4-T-out" for="w4-T">1 GeV</output></span><input id="w4-T" type="range" min="1" max="5" step="any" value="3"></label>
         <label class="ctl" for="w4-t"><span class="ctl-row"><span lang="en">slab thickness</span><span lang="zh-Hans">板厚</span><output id="w4-t-out" for="w4-t">10 cm</output></span><input id="w4-t" type="range" min="-1" max="1.3" step="any" value="1"></label>
       </div>
@@ -686,6 +686,11 @@ wrote bethe_scan.png</pre></div>
         </li>
       </ol>
       <p class="progress" data-progress-out="w04"></p>
+      <div class="lab-reflection">
+        <p lang="en">Find an event where the primary loses more energy than the slab absorbs. Where did the difference go?</p>
+        <p lang="zh-Hans">找出一个初级粒子损失的能量大于薄板吸收能量的事例。能量差去了哪里？</p>
+        <a href="#s-share"><span lang="en">Add your reasoning to the notebook</span><span lang="zh-Hans">在实验记录中写下推理过程</span></a>
+      </div>
     </div>
   </section>
 
